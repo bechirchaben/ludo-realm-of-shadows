@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Refuse les messages de commit qui ne suivent pas Conventional Commits.
+# Activation : git config core.hooksPath .githooks
+
+msg_file="$1"
+first_line=$(head -n1 "$msg_file")
+
+# Laisser passer les commits générés par Git (merge, revert, fixup, squash)
+if [[ "$first_line" =~ ^(Merge|Revert|fixup!|squash!) ]]; then
+  exit 0
+fi
+
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .{3,}'
+
+if [[ ! "$first_line" =~ $pattern ]]; then
+  echo ""
+  echo "✖ Message de commit refusé : \"$first_line\""
+  echo ""
+  echo "  Format attendu : type(portée): description"
+  echo "  Exemple        : feat(php): ajoute le routeur avec paramètres dynamiques"
+  echo "  Types          : feat fix docs style refactor perf test build ci chore revert"
+  echo "  Portées        : php js sass api front db nocode ia docker docs ci demo"
+  echo ""
+  exit 1
+fi

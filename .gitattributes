@@ -1,0 +1,22 @@
+# Fins de ligne LF partout : évite les faux conflits entre Windows, Mac et Linux
+* text=auto eol=lf
+
+# Scripts shell : toujours LF
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Fichiers binaires
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.woff binary
+*.woff2 binary
+
+# Fichiers de verrouillage : résolus en régénérant, pas à la main
+composer.lock -diff linguist-generated
+package-lock.json -diff linguist-generated

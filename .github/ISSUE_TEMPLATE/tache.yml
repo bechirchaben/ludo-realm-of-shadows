@@ -1,0 +1,26 @@
+name: Tâche
+description: Une fonctionnalité, un document ou un travail à faire
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Ce qu'il faut faire, en quelques phrases.
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Comment sait-on que c'est terminé ?
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: branche
+    attributes:
+      label: Branche
+      placeholder: feat/<numéro>-description-courte

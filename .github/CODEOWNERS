@@ -1,0 +1,26 @@
+# Le responsable de chaque zone est ajouté automatiquement en relecteur des PR qui la touchent.
+# Les lignes du bas l'emportent sur celles du haut.
+
+*                           @bechirchaben @OTCHO00 @Florian-lu
+
+# Back-end — Bach
+/framework-php/             @bechirchaben
+/game/api/                  @bechirchaben
+/docker-compose.yml         @bechirchaben
+/.env.example               @bechirchaben
+
+# Front-end JS — OTCHO00
+/framework-js/              @OTCHO00
+/game/front/src/            @OTCHO00
+/docs/openapi/              @OTCHO00 @bechirchaben
+
+# Styles, design, no code — Florian-lu
+/framework-sass/            @Florian-lu
+/game/front/styles/         @Florian-lu
+/no-code/                   @Florian-lu
+
+# Mini-application de généricité — partagée
+/demo-app/                  @OTCHO00 @Florian-lu
+
+# Configuration du dépôt
+/.github/                   @bechirchaben

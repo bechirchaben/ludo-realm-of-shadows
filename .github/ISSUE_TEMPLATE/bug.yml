@@ -1,0 +1,40 @@
+name: Anomalie
+description: Signaler un bug (alimente le tableau de suivi des anomalies)
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+    validations:
+      required: true
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: Gravité
+      options:
+        - Bloquante
+        - Majeure
+        - Mineure
+    validations:
+      required: true
+  - type: input
+    id: cas
+    attributes:
+      label: Identifiant du cas de test (si applicable)
+      placeholder: CT-API-012

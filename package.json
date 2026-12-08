@@ -1,0 +1,10 @@
+{
+  "name": "ludo-realm-of-shadows",
+  "private": true,
+  "type": "module",
+  "description": "Front-end et outils du projet Ludo: Realm of Shadows",
+  "scripts": {
+    "sass:build": "sass --no-source-map game/front/styles/main.scss public/build/app.css",
+    "sass:watch": "sass --watch game/front/styles/main.scss public/build/app.css"
+  }
+}

@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dépendances
+/vendor/
+node_modules/
+
+# Builds
+/public/build/
+*.css.map
+dist/
+
+# Données Docker locales
+/.docker-data/
+pgdata/
+
+# Éditeurs et systèmes
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs et caches
+*.log
+.phpstan-cache/
+.phpunit.result.cache
+
+# Python
+__pycache__/

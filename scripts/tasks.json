@@ -1,0 +1,1369 @@
+{
+  "weeks": {
+    "1": {
+      "title": "Semaine 1 — fondations et conception",
+      "dates": "7 → 13 déc."
+    },
+    "2": {
+      "title": "Semaine 2 — frameworks v0.1.0",
+      "dates": "14 → 20 déc."
+    },
+    "3": {
+      "title": "Semaine 3 — tranche verticale",
+      "dates": "21 → 27 déc."
+    },
+    "4": {
+      "title": "Semaine 4 — richesse du jeu",
+      "dates": "28 déc. → 3 janv."
+    },
+    "5": {
+      "title": "Semaine 5 — no code, IA, qualité",
+      "dates": "4 → 10 janv."
+    },
+    "6": {
+      "title": "Semaine 6 — livraison",
+      "dates": "11 → 19 janv."
+    }
+  },
+  "tasks": [
+    {
+      "week": 1,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Corriger les règles du jeu (8 points du tableau)",
+      "desc": "Trancher les 8 points du plan dans `docs/regles.md` : 3–4 joueurs ; égalité, déconnexion, abandon ; délai de 45 s par tour et action automatique ; un seul nom par paquet ; « 6 exact » du Chevalier ; calcul des rayons ; Voleur non ciblable ; paquet vide (mélange de la défausse).",
+      "crit": [
+        "Chaque point a une règle écrite sans ambiguïté",
+        "Relu et validé par les 3 membres"
+      ],
+      "branch": "docs/regles-du-jeu",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "design",
+      "type": "docs",
+      "prio": "must",
+      "title": "Fixer l'identité du studio (nom, public, durée d'une partie)",
+      "desc": "Nom du studio, public visé, durée cible d'une partie, ton et univers visuel. Sert de base aux maquettes et au dossier.",
+      "crit": [
+        "`docs/identite.md` rédigé",
+        "Validé en équipe"
+      ],
+      "branch": "docs/identite-studio",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "devops",
+      "type": "chore",
+      "prio": "must",
+      "title": "Initialiser le dépôt, protéger main et créer le tableau GitHub Projects",
+      "desc": "Lancer `scripts/setup-github.py`, inviter @OTCHO00 et @Florian-lu, vérifier la protection de `main` et la vue Board du projet.",
+      "crit": [
+        "Les 3 membres ont accès en écriture",
+        "`main` refuse les pushs directs",
+        "Les issues apparaissent sur le tableau"
+      ],
+      "branch": "chore/setup-depot",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "devops",
+      "type": "chore",
+      "prio": "must",
+      "title": "Docker Compose : PHP 8.3, PostgreSQL, n8n — lancement en une commande",
+      "desc": "`docker compose up -d --build` lance l'API, le front, PostgreSQL et n8n. Variables lues depuis `.env` (modèle : `.env.example`).",
+      "crit": [
+        "Fonctionne sur les 3 machines de l'équipe",
+        "README à jour"
+      ],
+      "branch": "chore/docker-compose",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Machines à états de la partie et du tour",
+      "desc": "Partie : `waiting → ready → playing ⇄ night → finished` (ou `abandoned`). Tour : `draw → action → roll → move → resolve` + expiration du délai. Diagrammes + transitions autorisées dans `docs/etats.md`.",
+      "crit": [
+        "Diagrammes des deux machines",
+        "Tableau des transitions et des événements déclencheurs"
+      ],
+      "branch": "docs/machines-etats",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "15 user stories priorisées (MoSCoW) et 3 parcours visualisés",
+      "desc": "User stories au format « En tant que…, je veux…, afin de… », priorisées MoSCoW, et 3 parcours utilisateur visualisés.",
+      "crit": [
+        "15 user stories avec critères d'acceptation",
+        "3 parcours schématisés"
+      ],
+      "branch": "docs/user-stories",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "db",
+      "type": "docs",
+      "prio": "must",
+      "title": "MCD, MLD et dictionnaire des données (12 tables)",
+      "desc": "Tables : users, games, game_players, turns, actions, cards, hands, traps, messages, message_reports, invitations, webhook_logs. Contraintes CHECK, colonne `games.version` pour le verrouillage optimiste.",
+      "crit": [
+        "MCD et MLD exportés dans `docs/`",
+        "Dictionnaire des données complet"
+      ],
+      "branch": "docs/modele-donnees",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "api",
+      "type": "docs",
+      "prio": "must",
+      "title": "Contrat OpenAPI (au moins 15 points d'accès)",
+      "desc": "Un fichier par groupe de routes dans `docs/openapi/paths/` (auth, lobby, games, chat, admin), assemblés par `docs/openapi/openapi.yaml`. Inclure `GET /games/{id}/state?since=` (204 si rien de neuf).",
+      "crit": [
+        "≥ 15 points d'accès décrits avec schémas et codes d'erreur",
+        "Relu par @bechirchaben"
+      ],
+      "branch": "docs/openapi",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "ADR : base de données, authentification, conteneur",
+      "desc": "Trois ADR dans `docs/adr/` : PostgreSQL, jeton à durée limitée + clé admin, conteneur d'injection par Reflection.",
+      "crit": [
+        "3 ADR au format Contexte / Décision / Conséquences / Alternatives"
+      ],
+      "branch": "docs/adr-back",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "ADR : synchronisation et DOM virtuel",
+      "desc": "ADR interrogation courte avec numéro de version (vs interrogation longue et SSE) et ADR algorithme du DOM virtuel.",
+      "crit": [
+        "2 ADR rédigés dans `docs/adr/`"
+      ],
+      "branch": "docs/adr-front",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "ADR : SASS (7-1, BEM) et no code (n8n vs Make)",
+      "desc": "ADR architecture SASS et ADR outil no code avec grille de comparaison sur 5 critères (n8n vs Make).",
+      "crit": [
+        "2 ADR rédigés dans `docs/adr/`",
+        "Grille 5 critères remplie"
+      ],
+      "branch": "docs/adr-sass-nocode",
+      "sprint": 1
+    },
+    {
+      "week": 1,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "design",
+      "type": "docs",
+      "prio": "must",
+      "title": "Maquettes basse fidélité des 6 écrans",
+      "desc": "Wireframes Figma : connexion, salon, salle d'attente, partie, fin de partie/rejeu, administration/modération.",
+      "crit": [
+        "6 écrans en mobile et ordinateur",
+        "Lien Figma partagé dans l'issue"
+      ],
+      "branch": "docs/wireframes",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-php : point d'entrée unique, Request/Response, exceptions, .env",
+      "desc": "Front controller unique, objets Request/Response, gestion centralisée des exceptions (réponses JSON), chargement du `.env`.",
+      "crit": [
+        "Aucune dépendance externe",
+        "Exemples dans la doc du framework"
+      ],
+      "branch": "feat/php-noyau",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-php : routeur (paramètres dynamiques, méthodes HTTP)",
+      "desc": "Routes par méthode, paramètres `{id}`, 404/405, chargement d'un fichier de routes par module.",
+      "crit": [
+        "Tests unitaires du routeur",
+        "Aucun mot propre au jeu"
+      ],
+      "branch": "feat/php-routeur",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-php : conteneur d'injection (Reflection)",
+      "desc": "Résolution automatique des dépendances par Reflection, singletons, liaisons interface → implémentation.",
+      "crit": [
+        "Tests unitaires",
+        "Explicable ligne par ligne par chaque membre"
+      ],
+      "branch": "feat/php-conteneur",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-php : PDO, constructeur de requêtes et migrations",
+      "desc": "Connexion PDO, constructeur de requêtes (select/insert/update/delete, where, transactions), commande CLI de migration.",
+      "crit": [
+        "Requêtes préparées partout",
+        "`php bin/console migrate` fonctionne"
+      ],
+      "branch": "feat/php-bdd",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-js : composants et DOM virtuel avec comparaison",
+      "desc": "`h()` / createElement, rendu, algorithme de comparaison (diff) avec clés, mise à jour minimale du DOM.",
+      "crit": [
+        "Tests du diff",
+        "Explicable ligne par ligne par chaque membre"
+      ],
+      "branch": "feat/js-vdom",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-js : store et routeur History",
+      "desc": "Store avec abonnements, routeur basé sur l'API History (paramètres, navigation, 404).",
+      "crit": [
+        "Tests unitaires",
+        "Aucun mot propre au jeu"
+      ],
+      "branch": "feat/js-store-routeur",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-js : client HTTP (Promises) et type_checker",
+      "desc": "Client HTTP fondé sur les Promises (fetch, JSON, jeton, erreurs) et type_checker pour valider les props et les réponses.",
+      "crit": [
+        "Gestion des codes 204, 401, 409",
+        "Tests unitaires"
+      ],
+      "branch": "feat/js-http",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-sass : tokens, mixins, fonctions, grille",
+      "desc": "Architecture 7-1 : tokens (couleurs, espacements, typo), mixins (responsive, focus visible), fonctions, grille.",
+      "crit": [
+        "Compile sans erreur en CI",
+        "Contrastes AA pour les couleurs de base"
+      ],
+      "branch": "feat/sass-fondations",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "feature",
+      "prio": "must",
+      "title": "framework-sass : premiers composants (bouton, carte, formulaire, modale)",
+      "desc": "Composants BEM, un partiel par composant, états `:focus-visible`, `:disabled`.",
+      "crit": [
+        "Page d'exemple des composants",
+        "Aucun mot propre au jeu"
+      ],
+      "branch": "feat/sass-composants",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "design",
+      "type": "docs",
+      "prio": "must",
+      "title": "Maquettes haute fidélité (6 écrans, mobile et ordinateur)",
+      "desc": "Maquettes Figma haute fidélité à partir des wireframes et des tokens SASS.",
+      "crit": [
+        "6 écrans × 2 formats",
+        "Validées par l'équipe"
+      ],
+      "branch": "docs/maquettes-hf",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier php-v0.1.0 (tag + CHANGELOG)",
+      "desc": "Mettre à jour `framework-php/CHANGELOG.md` puis poser le tag `php-v0.1.0` sur `main`.",
+      "crit": [
+        "Tag poussé",
+        "CHANGELOG à jour"
+      ],
+      "branch": "chore/php-v0.1.0",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier js-v0.1.0 (tag + CHANGELOG)",
+      "desc": "Mettre à jour `framework-js/CHANGELOG.md` puis poser le tag `js-v0.1.0` sur `main`.",
+      "crit": [
+        "Tag poussé",
+        "CHANGELOG à jour"
+      ],
+      "branch": "chore/js-v0.1.0",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier sass-v0.1.0 (tag + CHANGELOG)",
+      "desc": "Mettre à jour `framework-sass/CHANGELOG.md` puis poser le tag `sass-v0.1.0` sur `main`.",
+      "crit": [
+        "Tag poussé",
+        "CHANGELOG à jour"
+      ],
+      "branch": "chore/sass-v0.1.0",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Revue et rétrospective du sprint 1",
+      "desc": "Revue (démonstration des frameworks v0.1.0) puis rétrospective : ce qui marche, ce qui bloque, actions. Chacun présente le framework d'un AUTRE membre.",
+      "crit": [
+        "Compte rendu en commentaire de l'issue",
+        "Actions d'amélioration notées"
+      ],
+      "branch": "—",
+      "sprint": 1
+    },
+    {
+      "week": 2,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Mettre à jour CLAUDE.md (sprint 1)",
+      "desc": "Ajouter les conventions décidées pendant le sprint 1.",
+      "crit": [
+        "PR dédiée fusionnée"
+      ],
+      "branch": "docs/claude-md-s1",
+      "sprint": 1
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "API : inscription, connexion et jeton à durée limitée",
+      "desc": "Inscription (hash du mot de passe), connexion, jeton à durée limitée, middleware d'authentification.",
+      "crit": [
+        "Conforme au contrat OpenAPI",
+        "Erreurs 401/422 gérées"
+      ],
+      "branch": "feat/api-auth",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "API : salon, création de partie, invitations, salle d'attente",
+      "desc": "Créer/rejoindre une partie (3–4 joueurs), invitations, passage `waiting → ready → playing`.",
+      "crit": [
+        "Fichier de routes `routes/lobby.php`",
+        "Impossible de rejoindre une partie pleine"
+      ],
+      "branch": "feat/api-salon",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "API : dé serveur, déplacements, historique des actions, verrouillage optimiste",
+      "desc": "Lancer de dé côté serveur, déplacement validé par les règles, chaque action stockée avec numéro de séquence, `UPDATE … WHERE version = ?` en transaction.",
+      "crit": [
+        "Deux actions simultanées : une seule appliquée, l'autre reçoit 409",
+        "Historique rejouable"
+      ],
+      "branch": "feat/api-deplacements",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "API : état de partie filtré (GET /games/{id}/state?since=)",
+      "desc": "Tâche croisée (côté serveur) : vue filtrée par joueur (mains adverses = nombre de cartes), 204 si la version n'a pas changé.",
+      "crit": [
+        "Aucune carte adverse visible dans la réponse",
+        "Relu par @bechirchaben"
+      ],
+      "branch": "feat/api-etat",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Écrans inscription et connexion",
+      "desc": "Formulaires accessibles, stockage du jeton, redirections.",
+      "crit": [
+        "Messages d'erreur lisibles par lecteur d'écran",
+        "Navigation au clavier"
+      ],
+      "branch": "feat/front-auth",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Écrans salon et salle d'attente (interrogation toutes les 4 s)",
+      "desc": "Liste des parties, création, invitation, salle d'attente mise à jour toutes les 4 s, pause quand l'onglet est masqué.",
+      "crit": [
+        "Interrogation suspendue via `visibilitychange`"
+      ],
+      "branch": "feat/front-salon",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Écran de partie : déplacements et synchronisation (1 s)",
+      "desc": "Affichage de l'état, aperçu des déplacements possibles (calcul JS revérifié par le serveur), interrogation toutes les 1 s.",
+      "crit": [
+        "Synchronisé entre 3 navigateurs"
+      ],
+      "branch": "feat/front-partie",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Composant visuel du plateau et des pions (SVG accessible)",
+      "desc": "Plateau et pions en SVG stylés avec le framework-sass, libellés ARIA, focus visible ; intégré par @OTCHO00 dans l'écran de partie.",
+      "crit": [
+        "Utilisable au clavier",
+        "Responsive mobile"
+      ],
+      "branch": "feat/front-plateau",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "feature",
+      "prio": "must",
+      "title": "Styles des écrans de la tranche verticale",
+      "desc": "Connexion, salon, salle d'attente, partie — fidèles aux maquettes haute fidélité.",
+      "crit": [
+        "Mobile et ordinateur",
+        "Contrastes AA"
+      ],
+      "branch": "feat/styles-tranche",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "qualite",
+      "type": "chore",
+      "prio": "must",
+      "title": "Mettre en place le cahier de tests et le tableau des anomalies",
+      "desc": "Format unique : identifiant, objectif, étapes, résultat attendu, résultat obtenu, statut, date, testeur. Anomalies = issues « Anomalie » + vue filtrée du projet.",
+      "crit": [
+        "Modèle dans `docs/tests/`",
+        "Vue « Anomalies » sur le tableau"
+      ],
+      "branch": "docs/cahier-tests",
+      "sprint": 2
+    },
+    {
+      "week": 3,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "qualite",
+      "type": "test",
+      "prio": "must",
+      "title": "Recette de la tranche verticale : partie sur 3 navigateurs",
+      "desc": "Jalon critique : inscription → salon → partie à 3 avec déplacements synchronisés. Garantit la démo même si la suite prend du retard.",
+      "crit": [
+        "Partie complète jouée à 3",
+        "Anomalies ouvertes en issues"
+      ],
+      "branch": "—",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "Règles : capacités des 4 personnages",
+      "desc": "Capacités côté serveur (Mage, Voleur, Chevalier, …) selon `docs/regles.md`, rayons comptés en cases du circuit dans les deux sens.",
+      "crit": [
+        "Tests unitaires par capacité"
+      ],
+      "branch": "feat/api-capacites",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "Règles : cartes Jour/Nuit, pièges, paquet vide",
+      "desc": "V1 : ~6 cartes Jour, 3 cartes Nuit, 2 pièges. Paquet vide → mélange de la défausse.",
+      "crit": [
+        "Tests unitaires",
+        "Mains secrètes respectées"
+      ],
+      "branch": "feat/api-cartes",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "Minuteur 45 s, action automatique, déconnexion, abandon, égalité",
+      "desc": "Expiration du délai → lancer + déplacement du pion le plus avancé. Gestion déconnexion/abandon (`abandoned`) et égalité.",
+      "crit": [
+        "Cas testés en recette"
+      ],
+      "branch": "feat/api-minuteur",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "Tour Nocturne simplifié",
+      "desc": "Tâche croisée (côté serveur) : transition `playing ⇄ night`, effets du paquet Nuit, fichier dédié dans `game/api/src/`.",
+      "crit": [
+        "Tests unitaires",
+        "Relu par @bechirchaben"
+      ],
+      "branch": "feat/api-nuit",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Interface : main de cartes, capacités, minuteur",
+      "desc": "Main du joueur, cartes jouables, bouton de capacité, minuteur visible et annoncé (ARIA live).",
+      "crit": [
+        "Jouable au clavier"
+      ],
+      "branch": "feat/front-cartes",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Chat de partie (API + interface)",
+      "desc": "Messages en partie, signalement d'un message. Côté API : `routes/chat.php` + contrôleur dédié.",
+      "crit": [
+        "Signalement enregistré dans `message_reports`"
+      ],
+      "branch": "feat/chat",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "front",
+      "type": "feature",
+      "prio": "must",
+      "title": "Écran de fin de partie et rejeu pas à pas",
+      "desc": "Tâche croisée (JS) : classement final, rejeu par relecture de l'historique des actions (précédent/suivant).",
+      "crit": [
+        "Rejeu fidèle à la partie jouée"
+      ],
+      "branch": "feat/front-rejeu",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "db",
+      "type": "feature",
+      "prio": "must",
+      "title": "Données de démonstration : 50 joueurs et 1 000 parties",
+      "desc": "Tâche croisée (PHP/SQL) : script de seed dans `game/api/seeds/`, données cohérentes avec les règles.",
+      "crit": [
+        "Lancement en une commande",
+        "Sert à l'optimisation SQL de la semaine 5"
+      ],
+      "branch": "feat/seed-demo",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier php-v0.2.0 (tag + CHANGELOG)",
+      "desc": "CHANGELOG puis tag `php-v0.2.0`.",
+      "crit": [
+        "Tag poussé"
+      ],
+      "branch": "chore/php-v0.2.0",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier js-v0.2.0 (tag + CHANGELOG)",
+      "desc": "CHANGELOG puis tag `js-v0.2.0`.",
+      "crit": [
+        "Tag poussé"
+      ],
+      "branch": "chore/js-v0.2.0",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "chore",
+      "prio": "must",
+      "title": "Publier sass-v0.2.0 (tag + CHANGELOG)",
+      "desc": "CHANGELOG puis tag `sass-v0.2.0`.",
+      "crit": [
+        "Tag poussé"
+      ],
+      "branch": "chore/sass-v0.2.0",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Revue et rétrospective du sprint 2",
+      "desc": "Démo de la partie complète, rétrospective, ajustement du périmètre du sprint 3.",
+      "crit": [
+        "Compte rendu en commentaire"
+      ],
+      "branch": "—",
+      "sprint": 2
+    },
+    {
+      "week": 4,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Mettre à jour CLAUDE.md (sprint 2)",
+      "desc": "Règles du jeu et conventions API ajoutées.",
+      "crit": [
+        "PR dédiée fusionnée"
+      ],
+      "branch": "docs/claude-md-s2",
+      "sprint": 2
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "feature",
+      "prio": "should",
+      "title": "Middlewares et répartiteur d'événements PHP (bonus 1)",
+      "desc": "Pipeline de middlewares et event dispatcher génériques, utilisés pour émettre les webhooks.",
+      "crit": [
+        "Aucun mot propre au jeu",
+        "Documentés"
+      ],
+      "branch": "feat/php-middlewares",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "api",
+      "type": "feature",
+      "prio": "must",
+      "title": "Webhooks HMAC (3 événements) et routes d'administration",
+      "desc": "Webhooks signés HMAC vers n8n sur 3 événements, journalisés dans `webhook_logs`. Routes admin protégées par clé dédiée à portée limitée.",
+      "crit": [
+        "Signature vérifiable côté n8n",
+        "Accès admin refusé sans clé"
+      ],
+      "branch": "feat/api-webhooks",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "db",
+      "type": "feature",
+      "prio": "must",
+      "title": "Optimisation SQL : EXPLAIN ANALYZE avant/après",
+      "desc": "Sur les données de démo, identifier les requêtes lentes, ajouter les index, mesurer avant/après.",
+      "crit": [
+        "Captures EXPLAIN ANALYZE avant/après dans le rapport qualité"
+      ],
+      "branch": "perf/sql-index",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "ia",
+      "type": "feature",
+      "prio": "must",
+      "title": "Modération IA du chat (Mistral) avec repli local",
+      "desc": "Appel à l'API Mistral, repli sur un filtre local si panne ou délai dépassé, coût et volume mesurés.",
+      "crit": [
+        "Le chat fonctionne API coupée",
+        "Mesures notées dans le dossier"
+      ],
+      "branch": "feat/ia-moderation",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "demo",
+      "type": "feature",
+      "prio": "must",
+      "title": "Mini-application de généricité (demo-app, < 300 lignes)",
+      "desc": "Petite application sans rapport avec le jeu, utilisant les 3 frameworks, pour prouver leur généricité.",
+      "crit": [
+        "< 300 lignes",
+        "Lancée avec Docker Compose"
+      ],
+      "branch": "feat/demo-app",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "ia",
+      "type": "feature",
+      "prio": "could",
+      "title": "Joueur virtuel IA (bonus 2)",
+      "desc": "Complète une partie à 3 joueurs. À faire seulement si le reste est terminé.",
+      "crit": [
+        "Joue un tour valide dans le délai"
+      ],
+      "branch": "feat/joueur-virtuel",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "nocode",
+      "type": "feature",
+      "prio": "must",
+      "title": "n8n : signalements → masquage + alerte ; récapitulatif hebdomadaire",
+      "desc": "Scénario 1 : 3 signalements sur un message → masquage via route admin + alerte. Scénario 2 : récapitulatif hebdomadaire. Exports JSON dans `no-code/`.",
+      "crit": [
+        "Signature HMAC vérifiée",
+        "Exports versionnés"
+      ],
+      "branch": "feat/n8n",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "nocode",
+      "type": "feature",
+      "prio": "must",
+      "title": "Outil de modération Airtable et note d'amélioration",
+      "desc": "Base Airtable de modération alimentée par n8n + note d'amélioration.",
+      "crit": [
+        "Accès invité prêt pour le jury"
+      ],
+      "branch": "feat/airtable",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "qualite",
+      "type": "test",
+      "prio": "must",
+      "title": "Audit RGAA (NVDA), régions ARIA live, jeu au clavier",
+      "desc": "Audit des écrans avec NVDA, corrections, rapport dans `docs/qualite/`.",
+      "crit": [
+        "Partie jouable entièrement au clavier"
+      ],
+      "branch": "test/audit-rgaa",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "qualite",
+      "type": "test",
+      "prio": "must",
+      "title": "Cas de tests — API et règles (15 cas)",
+      "desc": "15 cas au format du cahier de tests.",
+      "crit": [
+        "15 cas exécutés et datés"
+      ],
+      "branch": "test/cas-api",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "qualite",
+      "type": "test",
+      "prio": "must",
+      "title": "Cas de tests — front et frameworks (15 cas) + 5 scénarios de recette",
+      "desc": "15 cas au format du cahier de tests et 5 scénarios de recette de bout en bout.",
+      "crit": [
+        "Cas et scénarios exécutés"
+      ],
+      "branch": "test/cas-front",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "qualite",
+      "type": "test",
+      "prio": "must",
+      "title": "Cas de tests — no code et accessibilité (15 cas)",
+      "desc": "15 cas au format du cahier de tests.",
+      "crit": [
+        "15 cas exécutés et datés"
+      ],
+      "branch": "test/cas-nocode",
+      "sprint": 3
+    },
+    {
+      "week": 5,
+      "assignees": [],
+      "area": "front",
+      "type": "feature",
+      "prio": "could",
+      "title": "Mode spectateur avec délai (bonus 3)",
+      "desc": "Uniquement si tout le reste est fini. Délai d'affichage pour éviter la triche.",
+      "crit": [
+        "Le spectateur ne voit aucune main"
+      ],
+      "branch": "feat/spectateur",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "php",
+      "type": "docs",
+      "prio": "must",
+      "title": "framework-php v1.0.0 : documentation + tag",
+      "desc": "Documentation complète du framework, CHANGELOG, tag `php-v1.0.0`.",
+      "crit": [
+        "Doc avec exemples",
+        "Tag poussé"
+      ],
+      "branch": "docs/php-v1",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "js",
+      "type": "docs",
+      "prio": "must",
+      "title": "framework-js v1.0.0 : documentation + tag",
+      "desc": "Documentation complète du framework, CHANGELOG, tag `js-v1.0.0`.",
+      "crit": [
+        "Doc avec exemples",
+        "Tag poussé"
+      ],
+      "branch": "docs/js-v1",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "sass",
+      "type": "docs",
+      "prio": "must",
+      "title": "framework-sass v1.0.0 : documentation + tag",
+      "desc": "Documentation complète du framework, CHANGELOG, tag `sass-v1.0.0`.",
+      "crit": [
+        "Doc avec exemples",
+        "Tag poussé"
+      ],
+      "branch": "docs/sass-v1",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Documentation utilisateur (2 formats) et support d'accompagnement (10 min)",
+      "desc": "Guide joueur en 2 formats (ex. PDF + page web/vidéo) et support d'accompagnement de 10 minutes.",
+      "crit": [
+        "Relu par l'équipe"
+      ],
+      "branch": "docs/doc-utilisateur",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Dossier de conception et de développement (PDF, 25–40 pages)",
+      "desc": "Assemblage par @bechirchaben ; chacun rédige les parties de sa zone.",
+      "crit": [
+        "25 à 40 pages",
+        "Relu par les 3"
+      ],
+      "branch": "docs/dossier",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "qualite",
+      "type": "docs",
+      "prio": "must",
+      "title": "Rapport qualité et accessibilité",
+      "desc": "Tests, anomalies, optimisation SQL, audit RGAA.",
+      "crit": [
+        "PDF prêt"
+      ],
+      "branch": "docs/rapport-qualite",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Vidéo de démonstration (3 min)",
+      "desc": "Parcours complet d'une partie + points forts techniques.",
+      "crit": [
+        "3 min maximum"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Support de soutenance",
+      "desc": "Support pour le 26 janvier ; répartition de la parole.",
+      "crit": [
+        "Répétition chronométrée faite"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Note de positionnement individuelle — @bechirchaben",
+      "desc": "Note individuelle de 3 à 5 pages.",
+      "crit": [
+        "Rendue"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Note de positionnement individuelle — @OTCHO00",
+      "desc": "Note individuelle de 3 à 5 pages.",
+      "crit": [
+        "Rendue"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "docs",
+      "type": "docs",
+      "prio": "must",
+      "title": "Note de positionnement individuelle — @Florian-lu",
+      "desc": "Note individuelle de 3 à 5 pages.",
+      "crit": [
+        "Rendue"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 6,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Vérification finale des livrables du 19 janvier",
+      "desc": "Checklist complète des livrables (dossier, dépôt public, lancement en une commande + 4 comptes de test, docs, no code, vidéo…). Revue et rétrospective du sprint 3.",
+      "crit": [
+        "Tous les livrables cochés"
+      ],
+      "branch": "—",
+      "sprint": 3
+    },
+    {
+      "week": 0,
+      "assignees": [
+        "bechirchaben"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Journal de contribution hebdomadaire — @bechirchaben",
+      "desc": "Chaque vendredi, compléter `docs/journaux/bechirchaben.md`. Issue à garder ouverte jusqu'à la fin.",
+      "crit": [
+        "6 semaines remplies"
+      ],
+      "branch": "—",
+      "sprint": null
+    },
+    {
+      "week": 0,
+      "assignees": [
+        "OTCHO00"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Journal de contribution hebdomadaire — @OTCHO00",
+      "desc": "Chaque vendredi, compléter `docs/journaux/OTCHO00.md`. Issue à garder ouverte jusqu'à la fin.",
+      "crit": [
+        "6 semaines remplies"
+      ],
+      "branch": "—",
+      "sprint": null
+    },
+    {
+      "week": 0,
+      "assignees": [
+        "Florian-lu"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Journal de contribution hebdomadaire — @Florian-lu",
+      "desc": "Chaque vendredi, compléter `docs/journaux/Florian-lu.md`. Issue à garder ouverte jusqu'à la fin.",
+      "crit": [
+        "6 semaines remplies"
+      ],
+      "branch": "—",
+      "sprint": null
+    },
+    {
+      "week": 0,
+      "assignees": [
+        "bechirchaben",
+        "OTCHO00",
+        "Florian-lu"
+      ],
+      "area": "gestion",
+      "type": "chore",
+      "prio": "must",
+      "title": "Journal des sessions d'assistant IA (au moins 5)",
+      "desc": "Noter chaque session notable dans `docs/journaux/sessions-ia.md` avec analyse critique.",
+      "crit": [
+        "≥ 5 sessions documentées"
+      ],
+      "branch": "—",
+      "sprint": null
+    }
+  ]
+}

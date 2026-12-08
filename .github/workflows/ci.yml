@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: Titre de PR (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier le format du titre
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::Titre invalide : '$TITLE'. Format attendu : type(portée): description"
+            exit 1
+          fi
+
+  php:
+    name: PHP (syntaxe + PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - name: Vérification de syntaxe
+        run: |
+          files=$(git ls-files '*.php')
+          if [ -z "$files" ]; then echo "Aucun fichier PHP pour l'instant."; exit 0; fi
+          echo "$files" | xargs -n1 php -l
+      - name: PHPStan
+        run: |
+          if [ -f composer.json ]; then
+            composer install --no-interaction --no-progress
+            if [ -x vendor/bin/phpstan ] && ls phpstan.neon* >/dev/null 2>&1; then
+              vendor/bin/phpstan analyse --no-progress
+            else
+              echo "PHPStan pas encore configuré (phpstan.neon absent)."
+            fi
+          else
+            echo "Pas encore de composer.json."
+          fi
+
+  js:
+    name: JavaScript (syntaxe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vérification de syntaxe des modules ES
+        run: |
+          files=$(git ls-files '*.js' '*.mjs')
+          if [ -z "$files" ]; then echo "Aucun fichier JS pour l'instant."; exit 0; fi
+          echo "$files" | xargs -n1 node --check
+      - name: Tests
+        run: |
+          if [ -f package.json ] && npm pkg get scripts.test | grep -qv '{}'; then
+            npm ci 2>/dev/null || npm install
+            npm test --if-present
+          fi
+
+  sass:
+    name: SASS (compilation)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compiler les points d'entrée
+        run: |
+          entries=$(git ls-files | grep -E '^(framework-sass|game/front/styles)/(.*/)?main\.scss$' || true)
+          if [ -z "$entries" ]; then echo "Aucun main.scss pour l'instant."; exit 0; fi
+          for f in $entries; do npx --yes sass --no-source-map "$f" > /dev/null && echo "OK $f"; done
+
+  secrets:
+    name: Pas de secret commité
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuser les fichiers .env
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "::error::Un fichier .env est versionné. Retirez-le (git rm --cached .env)."
+            exit 1
+          fi
