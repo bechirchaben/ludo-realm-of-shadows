@@ -12,10 +12,14 @@ Utilisation (depuis la racine du dépôt) :
     python3 scripts/setup-github.py --assign-only   # (re)assigner les issues après
                                                     # acceptation des invitations
     python3 scripts/setup-github.py --docs-only     # régénérer docs/TACHES.md
+    python3 scripts/setup-github.py --sync-sprints  # réaligner les issues existantes
+                                                    # (jalon, label de sprint, période)
+                                                    # après une modification de tasks.json
 
 Le script est rejouable : il ne recrée pas ce qui existe déjà (labels, jalons,
 issues de même titre).
 """
+import re
 import argparse
 import json
 import subprocess
@@ -30,13 +34,19 @@ COLLABORATORS = ["OTCHO00", "Florian-lu"]
 PROJECT_TITLE = "Ludo: Realm of Shadows — tableau"
 
 MILESTONES = {
-    1: ("Sprint 1 — conception et frameworks v0.1.0", "2026-12-20T22:59:00Z",
-        "Semaines 1-2 (7 → 20 déc.) : règles, conception, ADR, frameworks v0.1.0, maquettes."),
-    2: ("Sprint 2 — tranche verticale et richesse du jeu", "2027-01-03T22:59:00Z",
-        "Semaines 3-4 (21 déc. → 3 janv.) : partie synchronisée à 3, capacités, cartes, chat, rejeu."),
-    3: ("Sprint 3 — no code, IA, qualité, livraison", "2027-01-19T22:59:00Z",
-        "Semaines 5-6 (4 → 19 janv.) : webhooks, n8n, IA, tests, RGAA, v1.0.0, dossier."),
+    0: ("Sprint 0 — cadrage et conception", "2026-12-13T12:00:00Z",
+        "7 → 13 déc. : règles, Docker, modèle de données, OpenAPI, ADR, user stories, maquettes basse fidélité."),
+    1: ("Sprint 1 — frameworks v0.1.0", "2026-12-20T12:00:00Z",
+        "14 → 20 déc. : les 3 frameworks en v0.1.0, maquettes haute fidélité, cahier de tests."),
+    2: ("Sprint 2 — tranche verticale jouable", "2026-12-27T12:00:00Z",
+        "21 → 27 déc. : inscription, salon, partie synchronisée à 3, webhooks, demo-app, données de démo."),
+    3: ("Sprint 3 — jeu complet (fin du jeu)", "2027-01-04T12:00:00Z",
+        "28 déc. → 4 janv. : capacités, cartes, minuteur, nuit, chat, rejeu, IA, no code, RGAA, tests. "
+        "Le jeu est terminé le 4 janvier."),
+    4: ("Sprint 4 — livraison", "2027-01-19T12:00:00Z",
+        "5 → 19 janv. : frameworks v1.0.0, dossier, rapport qualité, vidéo, soutenance."),
 }
+PERIOD_LABEL = re.compile(r"^(semaine \d+|sprint \d+|récurrent)$")
 
 LABELS = {
     # zones
@@ -64,8 +74,8 @@ LABELS = {
     "priorité: must": ("B60205", "Indispensable pour le rendu"),
     "priorité: should": ("D93F0B", "Important, bonus noté"),
     "priorité: could": ("FBCA04", "Seulement si le temps le permet"),
-    # semaines
-    **{f"semaine {i}": ("E4E669" if i % 2 else "C2E0C6", f"Semaine {i} du plan") for i in range(1, 7)},
+    # sprints
+    **{f"sprint {k}": ("E4E669" if k % 2 else "C2E0C6", MILESTONES[k][0]) for k in MILESTONES},
     "récurrent": ("EDEDED", "Tâche continue sur tout le projet"),
 }
 
@@ -100,12 +110,11 @@ def load_tasks():
 
 
 def issue_body(t, weeks):
-    wk = weeks.get(str(t["week"]))
     lines = [t["desc"], "", "### Critères d'acceptation"]
     lines += [f"- [ ] {c}" for c in t["crit"]]
     lines.append("")
-    if wk:
-        lines.append(f"**Quand :** {wk['title']} ({wk['dates']})")
+    if when_line(t, weeks):
+        lines.append(when_line(t, weeks))
     if t["branch"] != "—":
         prefix, slug = t["branch"].split("/", 1)
         lines.append(f"**Branche :** `{prefix}/<numéro-de-cette-issue>-{slug}`")
@@ -114,9 +123,14 @@ def issue_body(t, weeks):
     return "\n".join(lines)
 
 
+def when_line(t, weeks):
+    wk = weeks.get(str(t["week"]))
+    return f"**Quand :** {wk['title']} ({wk['dates']})" if wk else None
+
+
 def issue_labels(t):
     labels = [f"zone: {t['area']}", f"type: {t['type']}", f"priorité: {t['prio']}"]
-    labels.append(f"semaine {t['week']}" if t["week"] else "récurrent")
+    labels.append(f"sprint {t['sprint']}" if t["sprint"] is not None else "récurrent")
     return labels
 
 
@@ -163,16 +177,23 @@ def step_labels(repo, dry):
     print("\n3. Labels")
     for name, (color, desc) in LABELS.items():
         gh(["label", "create", name, "--repo", repo, "--color", color, "--description", desc, "--force"], dry=dry)
+    obsolete = [f"semaine {i}" for i in range(1, 7)]  # anciens labels, remplacés par « sprint N »
     for default in ["bug", "documentation", "duplicate", "enhancement", "good first issue",
-                    "help wanted", "invalid", "question", "wontfix"]:
+                    "help wanted", "invalid", "question", "wontfix", *obsolete]:
         gh(["label", "delete", default, "--repo", repo, "--yes"], dry=dry, check=False)
-    print(f"   ✓ {len(LABELS)} labels (zones, types, priorités MoSCoW, semaines)")
+    print(f"   ✓ {len(LABELS)} labels (zones, types, priorités MoSCoW, sprints)")
+
+
+def list_milestones(repo):
+    try:
+        return gh_api("GET", f"repos/{repo}/milestones?state=all&per_page=100") or []
+    except GhError:
+        return []  # dépôt pas encore créé (simulation)
 
 
 def step_milestones(repo, dry):
     print("\n4. Jalons (sprints)")
-    existing = {} if dry else {m["title"]: m["number"] for m in
-                               (gh_api("GET", f"repos/{repo}/milestones?state=all&per_page=100") or [])}
+    existing = {m["title"]: m["number"] for m in list_milestones(repo)}
     numbers = {}
     for sprint, (title, due, desc) in MILESTONES.items():
         if title in existing:
@@ -181,7 +202,7 @@ def step_milestones(repo, dry):
             continue
         m = gh_api("POST", f"repos/{repo}/milestones",
                    {"title": title, "due_on": due, "description": desc}, dry=dry)
-        numbers[sprint] = m["number"] if m else sprint
+        numbers[sprint] = m["number"] if m else f"<nouveau sprint {sprint}>"
         print(f"   ✓ {title}")
     return numbers
 
@@ -205,7 +226,7 @@ def step_issues(repo, milestones, data, dry):
         if t["title"] in known:
             continue
         payload = {"title": t["title"], "body": issue_body(t, weeks), "labels": issue_labels(t)}
-        if t["sprint"]:
+        if t["sprint"] is not None:
             payload["milestone"] = milestones[t["sprint"]]
         if t["assignees"]:
             payload["assignees"] = t["assignees"]
@@ -245,6 +266,46 @@ def step_assign(repo, data, dry):
         except GhError:
             ko += 1
     print(f"   ✓ {ok} issues assignées" + (f", ⚠ {ko} encore incomplètes (invitations en attente ?)" if ko else ""))
+
+
+def step_sync(repo, milestones, data, dry):
+    """Réaligne les issues existantes sur tasks.json : jalon, label de sprint et ligne « Quand ».
+    Les cases cochées et le reste de la description ne sont pas touchés."""
+    print("\n5. Synchronisation des issues existantes")
+    weeks = data["weeks"]
+    out = gh(["api", "--paginate", f"repos/{repo}/issues?state=all&per_page=100", "--jq",
+              ".[] | select(.pull_request == null) | "
+              "{number, title, body, labels: [.labels[].name], milestone: .milestone.number}"])
+    current = {i["title"]: i for i in map(json.loads, out.splitlines())}
+    changed = 0
+    for t in data["tasks"]:
+        issue = current.get(t["title"])
+        if issue is None:
+            continue
+        payload = {}
+        want_ms = milestones[t["sprint"]] if t["sprint"] is not None else None
+        if want_ms != issue["milestone"]:
+            payload["milestone"] = want_ms
+        labels = {n for n in issue["labels"] if not PERIOD_LABEL.match(n)} | set(issue_labels(t))
+        if labels != set(issue["labels"]):
+            payload["labels"] = sorted(labels)
+        body = issue["body"] or ""
+        line = when_line(t, weeks)
+        if line:
+            new_body = re.sub(r"^\*\*Quand :\*\*.*$", lambda _: line, body, count=1, flags=re.M)
+            if new_body != body:
+                payload["body"] = new_body
+        if payload:
+            gh_api("PATCH", f"repos/{repo}/issues/{issue['number']}", payload, dry=dry)
+            changed += 1
+            print(f"   ~ #{issue['number']} {t['title']}  ({', '.join(payload)})")
+    print(f"   ✓ {changed} issues mises à jour")
+
+    planned = {title for title, _, _ in MILESTONES.values()}
+    for m in list_milestones(repo):
+        if m["title"] not in planned and m["open_issues"] + m["closed_issues"] == 0:
+            gh_api("DELETE", f"repos/{repo}/milestones/{m['number']}", dry=dry)
+            print(f"   − ancien jalon vide supprimé : {m['title']}")
 
 
 def step_protection(repo, dry):
@@ -320,6 +381,15 @@ def write_taches_md(data):
         solo = sum(1 for t in data["tasks"] if t["assignees"] == [p])
         shared = sum(1 for t in data["tasks"] if p in t["assignees"] and len(t["assignees"]) > 1)
         md.append(f"| @{p} | {solo} | {shared} |")
+    md += ["", "## Les sprints de chacun", "",
+           "> Objectifs et démonstrations de fin de sprint : voir [SPRINTS.md](SPRINTS.md)."]
+    for p in people:
+        md += ["", f"### @{p}", "", "| Sprint | Tâches |", "|---|---|"]
+        for k, (title, _, _) in MILESTONES.items():
+            mine = [t["title"] + (" _(partagée)_" if len(t["assignees"]) > 1 else "")
+                    + (f" _({t['prio']})_" if t["prio"] != "must" else "")
+                    for t in data["tasks"] if t["sprint"] == k and p in t["assignees"]]
+            md.append(f"| {title} | {'<br>'.join(mine) or '—'} |")
     for w in ["1", "2", "3", "4", "5", "6", "0"]:
         tasks = [t for t in data["tasks"] if str(t["week"]) == w]
         if not tasks:
@@ -344,6 +414,8 @@ def main():
     ap.add_argument("--assign-only", action="store_true", help="assigne seulement les issues existantes")
     ap.add_argument("--docs-only", action="store_true", help="régénère seulement docs/TACHES.md")
     ap.add_argument("--skip-project", action="store_true", help="ne crée pas le tableau GitHub Projects")
+    ap.add_argument("--sync-sprints", action="store_true",
+                    help="réaligne labels, jalons et issues existantes sur tasks.json")
     a = ap.parse_args()
 
     data = load_tasks()
@@ -358,6 +430,13 @@ def main():
 
     if a.assign_only:
         step_assign(a.repo, data, a.dry_run)
+        return
+
+    if a.sync_sprints:
+        print(f"Synchronisation des sprints de {a.repo}" + (" (simulation)" if a.dry_run else ""))
+        step_labels(a.repo, a.dry_run)
+        milestones = step_milestones(a.repo, a.dry_run)
+        step_sync(a.repo, milestones, data, a.dry_run)
         return
 
     print(f"Mise en place de {a.repo}" + (" (simulation)" if a.dry_run else ""))

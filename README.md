@@ -39,7 +39,7 @@ CLAUDE.md          instructions pour les assistants de code
 ## Travailler sur le projet
 
 1. Lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : branches, commits, pull requests, stratégie anti-conflits.
-2. Consulter **[docs/TACHES.md](docs/TACHES.md)** : qui fait quoi, sprint par sprint.
+2. Consulter **[docs/TACHES.md](docs/TACHES.md)** : qui fait quoi, sprint par sprint (plan détaillé : [docs/SPRINTS.md](docs/SPRINTS.md)).
 3. Suivre l'avancement sur le tableau **GitHub Projects** du dépôt.
 
 ## Équipe
@@ -52,7 +52,9 @@ CLAUDE.md          instructions pour les assistants de code
 
 | Jalon | Date |
 |---|---|
-| Fin sprint 1 (conception + frameworks v0.1.0) | 20 décembre 2026 |
-| Fin sprint 2 (tranche verticale + richesse du jeu) | 3 janvier 2027 |
+| Fin sprint 0 (cadrage et conception) | 13 décembre 2026 |
+| Fin sprint 1 (frameworks v0.1.0) | 20 décembre 2026 |
+| Fin sprint 2 (tranche verticale jouable) | 27 décembre 2026 |
+| Fin sprint 3 — **jeu terminé** | **4 janvier 2027** |
 | Rendu final | **19 janvier 2027** |
 | Soutenance | 26 janvier 2027 |

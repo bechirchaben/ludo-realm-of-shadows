@@ -1,28 +1,24 @@
 {
   "weeks": {
     "1": {
-      "title": "Semaine 1 — fondations et conception",
+      "title": "Sprint 0 — cadrage et conception",
       "dates": "7 → 13 déc."
     },
     "2": {
-      "title": "Semaine 2 — frameworks v0.1.0",
+      "title": "Sprint 1 — frameworks v0.1.0",
       "dates": "14 → 20 déc."
     },
     "3": {
-      "title": "Semaine 3 — tranche verticale",
+      "title": "Sprint 2 — tranche verticale jouable",
       "dates": "21 → 27 déc."
     },
     "4": {
-      "title": "Semaine 4 — richesse du jeu",
-      "dates": "28 déc. → 3 janv."
-    },
-    "5": {
-      "title": "Semaine 5 — no code, IA, qualité",
-      "dates": "4 → 10 janv."
+      "title": "Sprint 3 — jeu complet (fin du jeu)",
+      "dates": "28 déc. → 4 janv."
     },
     "6": {
-      "title": "Semaine 6 — livraison",
-      "dates": "11 → 19 janv."
+      "title": "Sprint 4 — livraison",
+      "dates": "5 → 19 janv."
     }
   },
   "tasks": [
@@ -41,7 +37,7 @@
         "Relu et validé par les 3 membres"
       ],
       "branch": "docs/regles-du-jeu",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -58,7 +54,7 @@
         "Validé en équipe"
       ],
       "branch": "docs/identite-studio",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -76,7 +72,7 @@
         "Les issues apparaissent sur le tableau"
       ],
       "branch": "chore/setup-depot",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -93,7 +89,7 @@
         "README à jour"
       ],
       "branch": "chore/docker-compose",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -110,7 +106,7 @@
         "Tableau des transitions et des événements déclencheurs"
       ],
       "branch": "docs/machines-etats",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -127,7 +123,7 @@
         "3 parcours schématisés"
       ],
       "branch": "docs/user-stories",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -144,7 +140,7 @@
         "Dictionnaire des données complet"
       ],
       "branch": "docs/modele-donnees",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -161,7 +157,7 @@
         "Relu par @bechirchaben"
       ],
       "branch": "docs/openapi",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -177,7 +173,7 @@
         "3 ADR au format Contexte / Décision / Conséquences / Alternatives"
       ],
       "branch": "docs/adr-back",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -193,7 +189,7 @@
         "2 ADR rédigés dans `docs/adr/`"
       ],
       "branch": "docs/adr-front",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -210,7 +206,7 @@
         "Grille 5 critères remplie"
       ],
       "branch": "docs/adr-sass-nocode",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 1,
@@ -227,7 +223,7 @@
         "Lien Figma partagé dans l'issue"
       ],
       "branch": "docs/wireframes",
-      "sprint": 1
+      "sprint": 0
     },
     {
       "week": 2,
@@ -637,7 +633,7 @@
       "sprint": 2
     },
     {
-      "week": 3,
+      "week": 2,
       "assignees": [
         "Florian-lu"
       ],
@@ -651,7 +647,7 @@
         "Vue « Anomalies » sur le tableau"
       ],
       "branch": "docs/cahier-tests",
-      "sprint": 2
+      "sprint": 1
     },
     {
       "week": 3,
@@ -686,7 +682,7 @@
         "Tests unitaires par capacité"
       ],
       "branch": "feat/api-capacites",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -703,7 +699,7 @@
         "Mains secrètes respectées"
       ],
       "branch": "feat/api-cartes",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -719,7 +715,7 @@
         "Cas testés en recette"
       ],
       "branch": "feat/api-minuteur",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -736,7 +732,7 @@
         "Relu par @bechirchaben"
       ],
       "branch": "feat/api-nuit",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -752,7 +748,7 @@
         "Jouable au clavier"
       ],
       "branch": "feat/front-cartes",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -768,7 +764,7 @@
         "Signalement enregistré dans `message_reports`"
       ],
       "branch": "feat/chat",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -784,10 +780,10 @@
         "Rejeu fidèle à la partie jouée"
       ],
       "branch": "feat/front-rejeu",
-      "sprint": 2
+      "sprint": 3
     },
     {
-      "week": 4,
+      "week": 3,
       "assignees": [
         "Florian-lu"
       ],
@@ -798,7 +794,7 @@
       "desc": "Tâche croisée (PHP/SQL) : script de seed dans `game/api/seeds/`, données cohérentes avec les règles.",
       "crit": [
         "Lancement en une commande",
-        "Sert à l'optimisation SQL de la semaine 5"
+        "Sert à l'optimisation SQL du sprint 3"
       ],
       "branch": "feat/seed-demo",
       "sprint": 2
@@ -817,7 +813,7 @@
         "Tag poussé"
       ],
       "branch": "chore/php-v0.2.0",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -833,7 +829,7 @@
         "Tag poussé"
       ],
       "branch": "chore/js-v0.2.0",
-      "sprint": 2
+      "sprint": 3
     },
     {
       "week": 4,
@@ -849,10 +845,10 @@
         "Tag poussé"
       ],
       "branch": "chore/sass-v0.2.0",
-      "sprint": 2
+      "sprint": 3
     },
     {
-      "week": 4,
+      "week": 3,
       "assignees": [
         "bechirchaben",
         "OTCHO00",
@@ -862,7 +858,7 @@
       "type": "chore",
       "prio": "must",
       "title": "Revue et rétrospective du sprint 2",
-      "desc": "Démo de la partie complète, rétrospective, ajustement du périmètre du sprint 3.",
+      "desc": "Démo de la tranche verticale jouable, rétrospective, ajustement du périmètre du sprint 3 (jeu terminé le 4 janvier).",
       "crit": [
         "Compte rendu en commentaire"
       ],
@@ -870,7 +866,7 @@
       "sprint": 2
     },
     {
-      "week": 4,
+      "week": 3,
       "assignees": [
         "bechirchaben"
       ],
@@ -886,7 +882,7 @@
       "sprint": 2
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "bechirchaben"
       ],
@@ -903,7 +899,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 3,
       "assignees": [
         "bechirchaben"
       ],
@@ -917,10 +913,10 @@
         "Accès admin refusé sans clé"
       ],
       "branch": "feat/api-webhooks",
-      "sprint": 3
+      "sprint": 2
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "bechirchaben"
       ],
@@ -936,7 +932,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "OTCHO00"
       ],
@@ -953,7 +949,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 3,
       "assignees": [
         "OTCHO00"
       ],
@@ -967,10 +963,10 @@
         "Lancée avec Docker Compose"
       ],
       "branch": "feat/demo-app",
-      "sprint": 3
+      "sprint": 2
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "OTCHO00"
       ],
@@ -986,7 +982,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "Florian-lu"
       ],
@@ -1003,7 +999,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 3,
       "assignees": [
         "Florian-lu"
       ],
@@ -1016,10 +1012,10 @@
         "Accès invité prêt pour le jury"
       ],
       "branch": "feat/airtable",
-      "sprint": 3
+      "sprint": 2
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "Florian-lu"
       ],
@@ -1035,7 +1031,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "bechirchaben"
       ],
@@ -1051,7 +1047,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "OTCHO00"
       ],
@@ -1067,7 +1063,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [
         "Florian-lu"
       ],
@@ -1083,7 +1079,7 @@
       "sprint": 3
     },
     {
-      "week": 5,
+      "week": 4,
       "assignees": [],
       "area": "front",
       "type": "feature",
@@ -1111,7 +1107,7 @@
         "Tag poussé"
       ],
       "branch": "docs/php-v1",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1128,7 +1124,7 @@
         "Tag poussé"
       ],
       "branch": "docs/js-v1",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1145,7 +1141,7 @@
         "Tag poussé"
       ],
       "branch": "docs/sass-v1",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1161,7 +1157,7 @@
         "Relu par l'équipe"
       ],
       "branch": "docs/doc-utilisateur",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1180,7 +1176,7 @@
         "Relu par les 3"
       ],
       "branch": "docs/dossier",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1197,7 +1193,7 @@
         "PDF prêt"
       ],
       "branch": "docs/rapport-qualite",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1213,7 +1209,7 @@
         "3 min maximum"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1231,7 +1227,7 @@
         "Répétition chronométrée faite"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1247,7 +1243,7 @@
         "Rendue"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1263,7 +1259,7 @@
         "Rendue"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1279,7 +1275,7 @@
         "Rendue"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 6,
@@ -1292,12 +1288,12 @@
       "type": "chore",
       "prio": "must",
       "title": "Vérification finale des livrables du 19 janvier",
-      "desc": "Checklist complète des livrables (dossier, dépôt public, lancement en une commande + 4 comptes de test, docs, no code, vidéo…). Revue et rétrospective du sprint 3.",
+      "desc": "Checklist complète des livrables (dossier, dépôt public, lancement en une commande + 4 comptes de test, docs, no code, vidéo…). Revue et rétrospective des sprints 3 et 4.",
       "crit": [
         "Tous les livrables cochés"
       ],
       "branch": "—",
-      "sprint": 3
+      "sprint": 4
     },
     {
       "week": 0,

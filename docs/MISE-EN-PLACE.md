@@ -43,8 +43,8 @@ Le script :
 1. crée le dépôt **public** `bechirchaben/ludo-realm-of-shadows` et pousse le code ;
 2. règle les fusions en « Squash and merge » et la suppression automatique des branches ;
 3. invite **@OTCHO00** et **@Florian-lu** en écriture ;
-4. crée les labels (zones, types, priorités MoSCoW, semaines) ;
-5. crée les 3 jalons (sprints) avec leurs dates ;
+4. crée les labels (zones, types, priorités MoSCoW, sprints) ;
+5. crée les 5 jalons (sprints 0 à 4) avec leurs dates ;
 6. crée les **80 issues** du plan, assignées à chacun ;
 7. protège `main` (PR obligatoire, 1 relecture, CI verte, branche à jour) ;
 8. crée le tableau GitHub Projects et y ajoute toutes les issues.
