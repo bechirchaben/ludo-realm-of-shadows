@@ -1,0 +1,51 @@
+# Architecture
+
+## Vue d'ensemble
+
+Ludo: Realm of Shadows est un jeu de plateau en ligne pour 3 à 4 joueurs, tour par tour. Le navigateur affiche le
+jeu ; le serveur PHP applique toutes les règles et enregistre chaque coup dans PostgreSQL, ce qui permet de rejouer
+une partie terminée. Des outils no code (n8n) reçoivent des webhooks signés pour la modération.
+
+```
+ Navigateur (game/front)                Serveur (game/api)                 Base
+ JS + framework-js        ── HTTP ──►   PHP + framework-php      ──SQL──►  PostgreSQL
+ Sass + framework-sass    ◄── JSON ──   règles, validation,
+                                        dé tiré ici                ──webhook──► n8n (no code)
+```
+
+Tout se lance avec Docker Compose (fichier à venir, tâche de Bach). Le contrat entre le navigateur et le serveur
+est dans `docs/api.md`.
+
+## Modules
+
+| Dossier | Responsabilité (une phrase) |
+|---|---|
+| `framework-php/` | Outils serveur génériques : routeur, requête/réponse, conteneur, validation, accès aux données, CLI |
+| `framework-js/` | Outils navigateur génériques : composants, DOM virtuel, routeur, client HTTP, vérification de types |
+| `framework-sass/` | Outils de style génériques : variables, thèmes clair/sombre, mixins, grille, composants, guide de style |
+| `game/api/` | API du jeu : routes, contrôleurs, règles, migrations et données SQL |
+| `game/front/` | Écrans du jeu : JS dans `src/`, styles dans `styles/` (compilés vers `public/build/app.css`) |
+| `demo-app/` | Mini-application de moins de 300 lignes qui prouve que les frameworks sont génériques |
+| `no-code/` | Exports des scénarios n8n |
+| `docs/` | Dossier, ADR, contrat d'API, OpenAPI, charte, journaux |
+
+## Plan par étapes
+
+Chaque étape se termine par : vérifications passées, relecture du vérificateur, essai par l'utilisateur, commit.
+Les numéros US01 à US20 sont les user stories du cahier des charges de l'équipe (section 5).
+Échéances : fin du sprint 1 le 20 décembre 2026, fin du sprint 2 le 3 janvier 2027, rendu le 19 janvier 2027.
+
+| # | Étape | Critères de validation |
+|---|---|---|
+| 0 | Mise en place (méthode, agents, documents) | `CLAUDE.md` rempli, 3 agents reconnus, documents à jour |
+| 1 | Frameworks fournis dans le dépôt | PHP, JS et SASS copiés tels quels (un commit « version d'origine » chacun) |
+| 2 | Lancement Docker (Bach) | `docker compose up` démarre PHP, PostgreSQL, n8n et le front ; page d'accueil sur http://localhost:8080 |
+| 3 | Framework SASS v0.1.0 + charte | Grille, mixins, composants génériques, guide de style ; styles du jeu en Clair de lune ; compilation sans erreur |
+| 4 | Frameworks PHP et JS v0.1.0 | PHP : accès PostgreSQL en requêtes préparées, validation ; JS : client HTTP ; `php -l` et `node --check` OK |
+| 5 | Comptes (US01, US02) | Inscription, connexion, déconnexion de bout en bout, erreurs affichées sous chaque champ |
+| 6 | Salon et salle d'attente (US03 à US06) | Créer, rejoindre par code, se déclarer prêt, lancer à 3 ou 4 joueurs |
+| 7 | Partie : tour, dé, déplacement, capture (US07, US08, US11) | Dé tiré par le serveur, coups illégaux refusés (422), conflit de version refusé (409), minuteur 45 s |
+| 8 | Cartes, capacités, Tour Nocturne (US09, US10) | Règles tranchées par l'équipe appliquées côté serveur |
+| 9 | Fin de partie, rejeu, classement, profil (US13, US14, US19) | Rejeu reconstruit depuis l'historique des coups |
+| 10 | Chat, modération no code, IA (US15, US18) | Message masqué après 3 signalements, webhook signé |
+| 11 | Accessibilité et finitions (US16, US17), demo-app | Jeu complet au clavier, annonces ARIA live, contrastes vérifiés |
