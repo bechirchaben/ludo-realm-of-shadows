@@ -6,11 +6,11 @@ Dernière mise à jour : 11 décembre 2026 (sprint 1).
 
 | # | Étape | État |
 |---|---|---|
-| 0 | Mise en place (méthode, agents, documents) | En cours — branche `docs/methode-claude`, en attente de commit |
-| 1 | Frameworks fournis dans le dépôt | En cours — SASS fait ; PHP choisi (version de Florian), copie après accord de Bach ; JS à retrouver |
+| 0 | Mise en place (méthode, agents, documents) | Fait — commits `f377196` et `591c0a8`, branche `docs/methode-claude` (pas encore fusionnée) |
+| 1 | Frameworks fournis dans le dépôt | Fait (en attente de commit pour PHP et JS) — branche `feat/frameworks-origine` |
 | 2 | Lancement Docker (Bach) | À faire — `docker-compose.yml` absent |
 | 3 | Framework SASS v0.1.0 + charte | En cours — configuration et thèmes faits ; grille, mixins, composants à faire |
-| 4 | Frameworks PHP et JS v0.1.0 | À faire — bloqué par l'étape 1 |
+| 4 | Frameworks PHP et JS v0.1.0 | À faire — défauts d'origine listés dans « Problèmes connus » |
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | À faire |
 | 7 | Partie : tour, dé, déplacement, capture | À faire |
@@ -27,7 +27,7 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 | Agent | Objectif | Fichiers réservés |
 |---|---|---|
-| Agent principal | Mise en place de la méthode | `CLAUDE.md`, `README.md`, `PROGRESS.md`, `docs/architecture.md`, `docs/decisions.md`, `docs/api.md`, `.claude/agents/*.md` |
+| — | Aucune tâche en cours | — |
 
 ## Ce qui fonctionne
 
@@ -38,14 +38,20 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   erreur avec et sans configuration, aucun mot du jeu dans `framework-sass/src`. Pas encore vu dans un navigateur.
 - **Charte graphique « Clair de lune »** (11/12/2026) : `docs/identite.md` (couleurs jour/nuit, 4 camps, polices,
   accessibilité). Fichier écrit, **pas encore commité** (prévu sur la branche `docs/identite-studio`).
+- **Framework PHP, version d'origine** (11/12/2026, accord de Bach) : copie de `Documents\php-framework\app` de
+  Florian dans `framework-php/`, sans `vendor/` (branche `feat/frameworks-origine`). Vérifié : copie identique
+  (`diff -r`), `php -l` sans erreur sur les 11 fichiers, aucun mot du jeu. Pas encore lancé (il faut
+  `composer dump-autoload` et Docker).
+- **Framework JS, version d'origine** (11/12/2026, accord de @OTCHO00) : `web_api` copié dans `framework-js/src/`.
+  Vérifié : identique à la dernière version du dépôt du prof (https://github.com/kmarques/decode-js, 07/12/2026),
+  `node --check` sans erreur sur les 8 fichiers JS, aucun mot du jeu. Pas encore ouvert dans un navigateur.
 
 ## Ce qui reste à faire
 
-- Framework PHP : copier tel quel `Documents\php-framework\app` de Florian dans `framework-php/` (commit « version
-  d'origine »), **après l'accord de Bach** ; ensuite, ajouter les classes de données (entités, repositories) et
-  l'accès PostgreSQL (agent backend, avec accord).
-- Framework JS : retrouver la bonne version (copie repérée : `Desktop\projet semestriel\framework\web_api`) et la
-  copier avec l'accord de @OTCHO00.
+- Framework PHP : ajouter les classes de données (entités, repositories) et l'accès PostgreSQL en requêtes
+  préparées ; déplacer les exemples (contacts, utilisateurs) vers `demo-app/` (agent backend, avec accord).
+- Framework JS : corriger les défauts d'origine ; déplacer les vues d'exemple vers `demo-app/` (agent frontend,
+  avec accord).
 - Commiter `docs/identite.md` et la mise en place de la méthode ; ouvrir les pull requests.
 - Framework SASS : grille, mixins (responsive, focus visible), composants génériques (champ, conteneur, modale,
   notification, badge, avatar, onglets), tailles de bouton, `prefers-reduced-motion`.
@@ -65,6 +71,14 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   indicateur, noms des tables (`actions` / `coups`, `games.version` / `parties.version_etat`). À trancher en équipe.
 - 11/12/2026 — `framework-sass/design-guide.html` utilise des tailles de bouton `--sm` / `--lg` qui n'existent pas,
   et des liens `href="'#"` mal écrits.
-- 11/12/2026 — Fichiers non suivis à ne pas commiter : les 2 PDF à la racine (non ignorés). `_to_delete/` (copie
-  du dépôt, `.git` compris) n'est exclu que sur le poste de Florian (`.git/info/exclude`). Piste : les ranger hors
-  du dépôt.
+- 11/12/2026 — `_to_delete/` (copie du dépôt, `.git` compris) n'est exclu que sur le poste de Florian
+  (`.git/info/exclude`). Piste : le ranger hors du dépôt. (Les PDF sont maintenant ignorés par `.gitignore`.)
+- 11/12/2026 — Framework PHP d'origine, à corriger à l'étape 4 : `index.php` renvoie le message interne des
+  erreurs 500 au client ; `Content-Type: application/json` envoyé avec du texte brut ; format d'erreur non uniforme
+  et 400 au lieu de 422 ; nom de fichier des contacts construit avec l'e-mail (non vérifié), `mkdir 0777`,
+  `return` en double ; pas de `declare(strict_types=1)` ; `.htaccess` ne protège pas `config/` ; routeur limité
+  aux URL exactes ; pas encore de PDO, de conteneur ni de validation ; espace de noms `App\` qui mélange outils et
+  exemples.
+- 11/12/2026 — Framework JS d'origine, à corriger à l'étape 4 : écouteurs sur `window` jamais retirés (routeurs),
+  `replaceChild` fragile, `Page1Class.js` ne s'exécute pas, `index.html` en `lang="en"` avec le titre
+  « Document », cellules cliquables seulement à la souris, `architecture.md` propose `npx serve` (outil externe).

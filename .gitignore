@@ -4,7 +4,7 @@
 !.env.example
 
 # Dépendances
-/vendor/
+vendor/
 node_modules/
 
 # Builds
@@ -15,6 +15,12 @@ dist/
 # Données Docker locales
 /.docker-data/
 pgdata/
+
+# Fichiers écrits par les exemples du framework PHP (peuvent contenir des e-mails)
+framework-php/var/
+
+# Documents de cours et sujets (jamais versionnés)
+*.pdf
 
 # Éditeurs et systèmes
 .idea/
