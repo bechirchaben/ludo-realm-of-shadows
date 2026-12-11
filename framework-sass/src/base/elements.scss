@@ -8,6 +8,12 @@ body {
   background-color: var(--surface);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--heading-font);
+}
+
 h1 {
   @include ab.h1;
 }

@@ -11,17 +11,15 @@
     background-color: var(--text-muted);
   }
 
-  /* modificateurs de couleur générés depuis la map $on-colors */
-  @each $name, $value in ab.$agnostic {
-    @if ($name != "text" and $name != "surface") {
-        &--#{$name} {
-          background-color: var(--#{$name});
-          color: var(--on-#{$name});
-          &:hover {
-            background-color: var(--#{$name}-muted);
-          }
-        }
-
+  // Modificateurs de couleur : un par couleur qui a une couleur de texte
+  // associée dans $on-palette (sinon le texte du bouton serait indéfini).
+  @each $name, $value in ab.$on-palette {
+    &--#{$name} {
+      background-color: var(--#{$name});
+      color: var(--on-#{$name});
+      &:hover {
+        background-color: var(--#{$name}-muted);
+      }
     }
   }
 }

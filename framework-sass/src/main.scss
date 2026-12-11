@@ -1,4 +1,14 @@
+// Point d'entrée du framework.
+//
+// Une application le charge avec sa propre configuration, par exemple :
+//   @use "../../framework-sass/src/main" as fw with (
+//     $colors: ("primary": (light: #5b4bc4, dark: #c9bbff)),
+//     $on-colors: ("primary": (light: #fff, dark: #0e0c1f)),
+//     $font-body: ("Ma police", system-ui, sans-serif)
+//   );
+// Les abstracts sont transmis en premier : c'est ce qui permet la
+// configuration, et l'application peut ensuite utiliser fw.rem(), fw.h1…
+@forward "abstracts";
 @use "base";
 @use "layout";
 @use "components";
-@use "abstracts";
