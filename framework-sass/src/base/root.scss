@@ -13,6 +13,39 @@
   @return color.to-space(color.scale($value, $lightness: 20%, $space: oklch), oklch);
 }
 
+// Variante -strong : la couleur foncée si son texte (--on-nom) est clair,
+// éclaircie si son texte est foncé. Le contraste avec le texte augmente
+// donc toujours : elle sert au survol des composants colorés.
+$-strong-amount: 20%;
+
+@function -strong($value, $on) {
+  $amount: $-strong-amount;
+  @if color.channel($on, "lightness", $space: oklch) > 50% {
+    $amount: -$amount;
+  }
+  @return color.to-space(color.scale($value, $lightness: $amount, $space: oklch), oklch);
+}
+
+// Valeur d'une couleur pour un thème (light ou dark), qu'elle soit simple
+// ou donnée par une map (light, dark).
+@function -for-theme($value, $theme) {
+  @if meta.type-of($value) == "map" {
+    @return map.get($value, $theme);
+  }
+  @return $value;
+}
+
+// Écrit --nom-strong pour une couleur et sa couleur de texte associée.
+@mixin -strong-var($name, $value, $on) {
+  @if meta.type-of($value) == "map" or meta.type-of($on) == "map" {
+    $light: -strong(-for-theme($value, light), -for-theme($on, light));
+    $dark: -strong(-for-theme($value, dark), -for-theme($on, dark));
+    --#{$name}-strong: light-dark(#{$light}, #{$dark});
+  } @else {
+    --#{$name}-strong: #{-strong($value, $on)};
+  }
+}
+
 // Écrit --nom et --nom-muted pour une couleur simple ou une map (light, dark).
 @mixin -color-vars($prefix, $name, $value, $with-muted: true) {
   @if meta.type-of($value) == "map" {
@@ -35,7 +68,9 @@
 
   --main-font: #{meta.inspect(ab.$font-body)};
   --heading-font: #{meta.inspect(ab.$font-heading)};
+  --mono-font: #{meta.inspect(ab.$font-mono)};
   --leading: 1.5;
+  --leading-heading: 1.5;
   --duration-fast: 0.3s;
   --shadow-color: rgb(0 0 0 / 0.15);
 
@@ -44,6 +79,10 @@
   }
   @each $name, $value in ab.$on-palette {
     @include -color-vars("on-", $name, $value, $with-muted: false);
+    // Une couleur de texte sans couleur de fond associée n'a pas de -strong.
+    @if map.has-key(ab.$palette, $name) {
+      @include -strong-var($name, map.get(ab.$palette, $name), $value);
+    }
   }
 }
 

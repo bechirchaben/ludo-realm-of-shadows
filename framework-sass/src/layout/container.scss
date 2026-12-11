@@ -1,10 +1,10 @@
-@use "../abstracts" as ad;
+@use "../abstracts" as ab;
 
 .container {
   padding-left: 1.5rem;
   padding-right: 1.5rem;
 
-  @each $name, $size in ad.$breakpoints {
+  @each $name, $size in ab.$breakpoints {
     @media (min-width: $size) {
       margin-left: auto;
       margin-right: auto;

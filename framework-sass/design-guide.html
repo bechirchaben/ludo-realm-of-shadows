@@ -1,40 +1,53 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Design guide</title>
+    <title>Guide de style — framework SASS</title>
     <link rel="stylesheet" href="./dist/main.css" />
   </head>
   <body>
-    <div class="container">
-      <h1>Design Guide</h1>
+    <main class="container">
+      <h1>Guide de style</h1>
+      <p>
+        Naviguez avec la touche <kbd>Tab</kbd> pour voir le contour de focus
+        sur chaque élément interactif.
+      </p>
       <section>
         <h2>.button</h2>
         <p>
-          <button class="button button--lg button--primary">Button</button>
-          <button class="button button--primary">Button</button>
-          <button class="button button--sm button--primary">Button</button>
+          <button class="button button--lg button--primary">Principal, grand</button>
+          <button class="button button--primary">Principal, moyen</button>
+          <button class="button button--sm button--primary">Principal, petit</button>
         </p>
         <p>
-          <button class="button button--lg button--secondary">Button</button>
-          <button class="button button--secondary">Button</button>
-          <button class="button button--sm button--secondary">Button</button>
+          <button class="button button--lg button--secondary">Secondaire, grand</button>
+          <button class="button button--secondary">Secondaire, moyen</button>
+          <button class="button button--sm button--secondary">Secondaire, petit</button>
         </p>
         <p>
-          <a href="'#" class="button button--lg button--danger">Button</a>
-          <a href="'#" class="button button--danger">Button</a>
-          <a href="'#" class="button button--sm button--danger">Button</a>
+          <a href="#" class="button button--lg button--danger">Danger, grand</a>
+          <a href="#" class="button button--danger">Danger, moyen</a>
+          <a href="#" class="button button--sm button--danger">Danger, petit</a>
         </p>
         <p>
-          <a href="'#" class="button button--lg button--danger">Button</a>
-          <a href="'#" class="button button--danger">Button</a>
-          <a href="'#" class="button button--sm button--danger">Button</a>
+          <a href="#" class="button button--lg button--success">Succès, grand</a>
+          <a href="#" class="button button--success">Succès, moyen</a>
+          <a href="#" class="button button--sm button--success">Succès, petit</a>
         </p>
         <p>
-          <a href="'#" class="button button--lg button--danger">Button</a>
-          <a href="'#" class="button button--danger">Button</a>
-          <a href="'#" class="button button--sm button--danger">Button</a>
+          <a href="#" class="button button--lg button--warning">Avertissement, grand</a>
+          <a href="#" class="button button--warning">Avertissement, moyen</a>
+          <a href="#" class="button button--sm button--warning">Avertissement, petit</a>
+        </p>
+        <h3>Bouton désactivé</h3>
+        <p>
+          <button class="button button--primary" disabled>
+            Désactivé (disabled)
+          </button>
+          <button class="button button--primary" aria-disabled="true">
+            Désactivé (aria-disabled)
+          </button>
         </p>
       </section>
       <section>
@@ -43,43 +56,51 @@
         <div style="display: flex; gap: 1rem; flex-wrap: wrap">
           <div data-theme="light" style="padding: 1rem">
             <p>Zone en thème clair</p>
-            <button class="button button--primary">Bouton</button>
+            <button class="button button--primary">Principal, thème clair</button>
           </div>
           <div data-theme="dark" style="padding: 1rem">
             <p>Zone en thème sombre</p>
-            <button class="button button--primary">Bouton</button>
+            <button class="button button--primary">Principal, thème sombre</button>
           </div>
         </div>
       </section>
       <section>
         <h2>.spinner</h2>
         <p>
-          <span class="spinner"></span>
-          <span class="spinner spinner--danger"></span>
-          <span class="spinner spinner--primary"></span>
-          <span class="spinner spinner--secondary"></span>
+          <span class="spinner" role="status">
+            <span class="visually-hidden">Chargement…</span>
+          </span>
+          <span class="spinner spinner--danger" role="status">
+            <span class="visually-hidden">Chargement…</span>
+          </span>
+          <span class="spinner spinner--primary" role="status">
+            <span class="visually-hidden">Chargement…</span>
+          </span>
+          <span class="spinner spinner--secondary" role="status">
+            <span class="visually-hidden">Chargement…</span>
+          </span>
         </p>
       </section>
       <section>
         <h2>.menu</h2>
         <div style="display: flex; gap: 2rem; flex-wrap: wrap">
-          <ul class="menu menu--primary">
-            <li class="menu__item">Copy item</li>
-            <li class="menu__item">Paste item</li>
-            <li class="menu__item">Cut item</li>
+          <ul class="menu menu--primary" aria-label="Menu avec liens">
+            <li><a class="menu__item" href="#">Copier</a></li>
+            <li><a class="menu__item" href="#">Coller</a></li>
+            <li><a class="menu__item" href="#">Couper</a></li>
           </ul>
-          <ul class="menu menu--secondary">
-            <li class="menu__item">Copy item</li>
-            <li class="menu__item">Paste item</li>
-            <li class="menu__item">Cut item</li>
+          <ul class="menu menu--secondary" aria-label="Menu avec boutons">
+            <li><button class="menu__item" type="button">Copier</button></li>
+            <li><button class="menu__item" type="button">Coller</button></li>
+            <li><button class="menu__item" type="button">Couper</button></li>
           </ul>
-          <ul class="menu menu--danger">
-            <li class="menu__item">Copy item</li>
-            <li class="menu__item">Paste item</li>
-            <li class="menu__item">Cut item</li>
+          <ul class="menu menu--danger" aria-label="Menu de couleur danger">
+            <li><a class="menu__item" href="#">Copier</a></li>
+            <li><a class="menu__item" href="#">Coller</a></li>
+            <li><a class="menu__item" href="#">Couper</a></li>
           </ul>
         </div>
       </section>
-    </div>
+    </main>
   </body>
 </html>

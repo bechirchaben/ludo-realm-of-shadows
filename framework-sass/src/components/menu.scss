@@ -1,5 +1,9 @@
 @use "../abstracts" as ab;
 
+// Menu : une liste d'éléments cliquables.
+// Chaque .menu__item doit être un <a href> ou un <button> pour être
+// atteignable au clavier :
+//   <ul class="menu"><li><a class="menu__item" href="…">…</a></li></ul>
 .menu {
   padding: 0.5rem;
   width: 12rem;
@@ -8,19 +12,28 @@
   box-shadow: 0 2px 8px var(--shadow-color);
 
   &__item {
+    // Bloc pleine largeur, même rendu sur <a> et sur <button>.
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
     padding: 0.5rem 0.75rem;
     border-radius: 0.375rem;
     color: var(--text);
     font-size: 0.875rem;
+    text-align: start;
+    text-decoration: none;
     cursor: pointer;
 
-    &:hover {
+    // Le focus clavier a le même rendu que le survol.
+    &:hover,
+    &:focus-visible {
       background-color: color-mix(in oklch, var(--text) 10%, var(--surface));
     }
   }
 
   @each $name, $value in ab.$on-palette {
-    &--#{$name} .menu__item:hover {
+    &--#{$name} .menu__item:hover,
+    &--#{$name} .menu__item:focus-visible {
       background-color: var(--#{$name});
       color: var(--on-#{$name});
     }

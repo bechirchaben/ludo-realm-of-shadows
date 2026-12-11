@@ -12,3 +12,5 @@
 @use "base";
 @use "layout";
 @use "components";
+// Utilitaires en dernier : ils l'emportent sur les composants.
+@use "utilities";

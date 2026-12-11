@@ -1,25 +1,58 @@
 @use "../abstracts" as ab;
+
+// Survol réservé aux boutons actifs : un bouton désactivé ne réagit pas.
+// Attention : aria-disabled ne bloque pas le clic, l'application doit
+// l'ignorer elle-même (contrairement à l'attribut disabled).
+$-enabled: ':not(:disabled, [aria-disabled="true"])';
+
 .button {
   display: inline-block;
   color: var(--surface);
   background-color: var(--text);
   padding: ab.rem(10) ab.rem(16);
+  font-size: 1rem;
+  text-decoration: none;
   cursor: pointer;
-  transition: all var(--duration-fast);
-  &:hover {
+  transition:
+    color var(--duration-fast),
+    background-color var(--duration-fast);
+
+  &#{$-enabled}:hover {
     color: var(--surface-muted);
     background-color: var(--text-muted);
   }
 
+  // Tailles.
+  &--sm {
+    padding: ab.rem(6) ab.rem(12);
+    font-size: 0.875rem;
+  }
+
+  &--lg {
+    padding: ab.rem(14) ab.rem(24);
+    font-size: 1.25rem;
+  }
+
   // Modificateurs de couleur : un par couleur qui a une couleur de texte
   // associée dans $on-palette (sinon le texte du bouton serait indéfini).
+  // Survol : fond --nom-strong (plus contrasté avec le texte que le fond
+  // au repos) ; la couleur du texte est redonnée car le survol générique
+  // ci-dessus la change.
   @each $name, $value in ab.$on-palette {
     &--#{$name} {
       background-color: var(--#{$name});
       color: var(--on-#{$name});
-      &:hover {
-        background-color: var(--#{$name}-muted);
+      &#{$-enabled}:hover {
+        color: var(--on-#{$name});
+        background-color: var(--#{$name}-strong);
       }
     }
+  }
+
+  // État désactivé : apparence atténuée, pas d'effet de survol.
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }

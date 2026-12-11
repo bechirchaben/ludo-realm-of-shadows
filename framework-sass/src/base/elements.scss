@@ -2,7 +2,6 @@
 
 body {
   font-family: var(--main-font);
-  line-height: var(--leading);
   @include ab.current;
   color: var(--text);
   background-color: var(--surface);
@@ -25,14 +24,82 @@ h2 {
 h3 {
   @include ab.h3;
 }
+
+// h4 à h6 : gras du navigateur, mais pas de taille plus petite que le texte
+// courant (le navigateur réduirait h5 et h6).
+h4,
+h5,
+h6 {
+  font-size: 1rem;
+}
+
 p {
   margin-block: 1em;
 }
 
+// Liens soulignés : la couleur seule ne suffit pas à les repérer (RGAA).
 a {
   color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
   transition: color var(--duration-fast);
-  &:hover {
-    color: var(--primary-muted);
+  // Survol : couleur rapprochée de celle du texte, donc encore plus
+  // contrastée avec le fond. :where() annule la spécificité du survol : un
+  // composant posé sur un lien (.button, .menu__item) garde sa couleur.
+  &:where(:hover) {
+    color: color-mix(in oklch, var(--primary) 70%, var(--text));
   }
+}
+
+// Repères du texte que le reset avait effacés : on revient aux valeurs du
+// navigateur (revert).
+del,
+s,
+ins,
+u,
+abbr[title] {
+  text-decoration: revert;
+}
+
+mark {
+  color: revert;
+  background-color: revert;
+}
+
+dt {
+  font-weight: 700;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--mono-font);
+}
+
+hr {
+  margin-block: 1em;
+  border-block-start: 1px solid currentColor;
+}
+
+// Listes de contenu (sans classe) : puces, numéros et retrait du
+// navigateur. Une liste qui porte une classe est un composant (.menu,
+// liste d'une application) : elle reste sans puce.
+:where(ul, ol):not([class]) {
+  padding-inline-start: revert;
+}
+
+:where(ul, ol):not([class]),
+:where(ul, ol):not([class]) > li,
+summary {
+  list-style: revert;
+}
+
+// Focus visible (RGAA, niveau AA) : contour de la couleur du texte, décalé
+// pour rester posé sur le fond de la page (--surface), y compris autour
+// d'un bouton coloré. Contraste avec --surface : 12,6:1 en clair, 16,3:1
+// en sombre (couleurs par défaut).
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }

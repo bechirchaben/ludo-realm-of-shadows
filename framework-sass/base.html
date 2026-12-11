@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Base html</title>
+    <title>Éléments HTML de base — framework SASS</title>
     <link rel="stylesheet" href="dist/main.css" />
   </head>
   <body>
@@ -79,12 +79,22 @@
         <hr />
 
         <figure>
-          <img
-            src="https://picsum.photos/600/300"
-            alt="Image d'illustration"
+          <!-- Image locale (SVG intégré) : aucun appel à un service externe. -->
+          <svg
+            role="img"
+            aria-labelledby="illustration-titre"
+            viewBox="0 0 600 300"
             width="600"
             height="300"
-          />
+          >
+            <title id="illustration-titre">
+              Illustration : paysage stylisé, deux montagnes sous un soleil
+            </title>
+            <rect width="600" height="300" fill="#cfe3f5" />
+            <circle cx="470" cy="80" r="40" fill="#f5c542" />
+            <polygon points="0,300 180,110 360,300" fill="#5a7d9a" />
+            <polygon points="220,300 410,150 600,300" fill="#3e5c76" />
+          </svg>
           <figcaption>
             Légende de l'image : lorem ipsum dolor sit amet.
           </figcaption>
@@ -250,8 +260,10 @@
           </fieldset>
 
           <p>
-            <progress value="60" max="100">60 %</progress>
-            <meter value="0.7">70 %</meter>
+            <label for="progression">Progression</label>
+            <progress id="progression" value="60" max="100">60 %</progress>
+            <label for="niveau">Niveau</label>
+            <meter id="niveau" value="0.7">70 %</meter>
           </p>
 
           <button type="submit">Envoyer</button>

@@ -1,12 +1,14 @@
+// Le reset ne touche ni à la taille, ni à la graisse, ni à l'italique du
+// texte : les valeurs du navigateur gardent leur sens (titres et strong en
+// gras, em en italique, small, sub et sup réduits) et un élément placé dans
+// un titre hérite de sa taille. Les repères retirés ici (puces, soulignés,
+// bordures) sont rétablis dans base/elements.
 *,
 *::placeholder,
 *::before,
 *::after {
   margin: 0;
   padding: 0;
-  font-weight: 400;
-  font-size: 1rem;
-  font-style: normal;
   font-family: inherit;
   list-style: none;
   text-decoration: none;
@@ -14,4 +16,13 @@
   color: inherit;
   background: none;
   border: none;
+}
+
+// Les navigateurs donnent aux champs et aux boutons une petite taille de
+// texte fixe (environ 13 px) : ils prennent celle de leur parent.
+button,
+input,
+select,
+textarea {
+  font-size: inherit;
 }

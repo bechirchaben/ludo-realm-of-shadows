@@ -9,7 +9,11 @@
 // Chaque couleur est soit une valeur simple (la même dans les deux thèmes),
 // soit une map (light: …, dark: …) pour une valeur différente par thème.
 $default-colors: (
-  "primary": #0d6efd,
+  // Bleu plus clair en thème sombre : au moins 4,5:1 sur la surface #111.
+  "primary": (
+    light: #0d6efd,
+    dark: #6ea8fe,
+  ),
   "secondary": #6c757d,
   "success": #198754,
   "danger": #dc3545,
@@ -27,7 +31,11 @@ $default-colors: (
 
 // Couleur du texte posé sur chaque couleur (boutons, menus).
 $default-on-colors: (
-  "primary": #fff,
+  // Texte foncé sur le bleu clair du thème sombre.
+  "primary": (
+    light: #fff,
+    dark: #111,
+  ),
   "secondary": #fff,
   "success": #fff,
   "danger": #fff,

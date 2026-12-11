@@ -46,6 +46,13 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   Vérifié : identique à la dernière version du dépôt du prof (https://github.com/kmarques/decode-js, 07/12/2026),
   `node --check` sans erreur sur les 8 fichiers JS, aucun mot du jeu. Pas encore ouvert dans un navigateur.
 
+- **Framework SASS corrigé** (11/12/2026, demande de Florian) : ramené dans la branche `feat/frameworks-origine`
+  (fichiers pas encore commités) et corrigé : focus visible, reset allégé (gras, italique, listes, champs bordés),
+  boutons (tailles, désactivé, survol lisible), liens soulignés, `prefers-reduced-motion`, `.visually-hidden`,
+  pages de démonstration en français sans image externe. Vérifié : compilation avec et sans configuration, contrastes
+  calculés ≥ 4,5:1 (texte) et ≥ 3:1 (contours) en clair et en sombre, HTML bien formé, aucun mot du jeu
+  (vérificateur : OK). Vu dans le navigateur par Florian : en attente de son retour.
+
 ## Ce qui reste à faire
 
 - Framework PHP : ajouter les classes de données (entités, repositories) et l'accès PostgreSQL en requêtes
@@ -69,8 +76,10 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   commande. Piste : service Sass dans Docker (avec Bach).
 - 11/12/2026 — Contradiction entre le `CLAUDE.md` de l'équipe et le cahier des charges : Tour Nocturne état ou
   indicateur, noms des tables (`actions` / `coups`, `games.version` / `parties.version_etat`). À trancher en équipe.
-- 11/12/2026 — `framework-sass/design-guide.html` utilise des tailles de bouton `--sm` / `--lg` qui n'existent pas,
-  et des liens `href="'#"` mal écrits.
+- 11/12/2026 — Framework SASS, détails restants : sélecteur de `src/base/forms.scss` sur une seule longue ligne ;
+  partiels sans tiret bas (`button.scss` au lieu de `_button.scss`) ; une liste avec n'importe quelle classe perd ses
+  puces (choix voulu) ; boutons de formulaire sans classe sans style (future tâche formulaires) ; `primary` clair à
+  4,50:1 pile.
 - 11/12/2026 — `_to_delete/` (copie du dépôt, `.git` compris) n'est exclu que sur le poste de Florian
   (`.git/info/exclude`). Piste : le ranger hors du dépôt. (Les PDF sont maintenant ignorés par `.gitignore`.)
 - 11/12/2026 — Framework PHP d'origine, à corriger à l'étape 4 : `index.php` renvoie le message interne des

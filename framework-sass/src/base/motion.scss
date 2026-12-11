@@ -1,0 +1,16 @@
+// Mouvement réduit : si l'utilisateur l'a demandé dans les réglages de son
+// appareil, les transitions sont coupées et les animations ne tournent plus
+// (une seule itération quasi instantanée, l'élément reste dans son état de
+// départ). Une seule règle pour tout le framework : aucun composant n'a à
+// gérer ce cas lui-même. !important est nécessaire pour l'emporter sur les
+// règles des composants, plus précises que le sélecteur universel.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
