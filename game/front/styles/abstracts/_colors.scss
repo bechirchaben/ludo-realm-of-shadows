@@ -1,0 +1,37 @@
+// Couleurs de la charte « Clair de lune » (docs/identite.md, section 3).
+// Seul endroit du jeu où une couleur est écrite en dur : elles sont transmises
+// au framework SASS (main.scss), qui produit les variables CSS --nom,
+// recalculées selon le thème (jour = light, nuit = dark).
+// Les composants n'utilisent que ces variables : var(--nom).
+
+$colors: (
+  // Interface (charte 3.1).
+  "background": (light: #e9e7f5, dark: #0e0c1f),
+  "surface": (light: #ffffff, dark: #1b1838),
+  "text": (light: #1a1733, dark: #eceafb),
+  "text-secondary": (light: #59547a, dark: #a9a3d1),
+  "border": (light: #c9c4e3, dark: #3a3670),
+  "primary": (light: #5b4bc4, dark: #c9bbff),
+  "focus": (light: #5b4bc4, dark: #c9bbff),
+  // Camps (charte 3.2).
+  "camp-red": (light: #b22430, dark: #ff5a5f),
+  "camp-blue": (light: #2f6fd6, dark: #6fb1ff),
+  "camp-green": (light: #1e8a4c, dark: #4cd98a),
+  "camp-pink": (light: #d6519f, dark: #ffa3dc),
+  // Cases du plateau (charte 3.3).
+  "path": (light: #ffffff, dark: #221f45),
+  "safe": (light: #d8d3f2, dark: #2e2a5e),
+  "safe-star": (light: #5b4bc4, dark: #c9bbff),
+  "trap": (light: #b86a00, dark: #ffa733),
+);
+
+// Couleur posée sur chaque couleur de fond : texte du bouton principal,
+// pictogramme et anneau d'un pion sur la couleur de son camp, pics d'un piège.
+$on-colors: (
+  "primary": (light: #ffffff, dark: #0e0c1f),
+  "camp-red": (light: #ffffff, dark: #0e0c1f),
+  "camp-blue": (light: #ffffff, dark: #0e0c1f),
+  "camp-green": (light: #ffffff, dark: #0e0c1f),
+  "camp-pink": (light: #ffffff, dark: #0e0c1f),
+  "trap": (light: #ffffff, dark: #0e0c1f),
+);

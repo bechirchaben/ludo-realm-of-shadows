@@ -1,0 +1,59 @@
+@use "../abstracts" as *;
+
+// Mise en page de l'écran : en-tête en haut, plateau centré dessous.
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-block-end: 1px solid var(--border);
+    background-color: var(--surface);
+  }
+
+  // Titre de la charte : Cormorant Garamond, jamais sous 1,5 rem (24 px).
+  &__title {
+    margin-block: 0;
+    font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);
+    line-height: 1.1;
+  }
+
+  &__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  // Case sélectionnée (dernière case activée) ; hauteur réservée pour deux
+  // lignes, pour que le plateau ne saute pas quand le texte change.
+  &__selection {
+    max-width: $board-max-size;
+    min-height: calc(2em * var(--leading));
+    margin-block: 0;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  &__help {
+    max-width: $board-max-size;
+    margin-block: 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  // Message affiché avant le chargement du script (ou sans JavaScript).
+  &__loading {
+    padding: 1rem;
+  }
+}

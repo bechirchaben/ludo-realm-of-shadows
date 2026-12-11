@@ -1,0 +1,26 @@
+// Dimensions communes de l'interface du jeu.
+
+// Contour de focus : épaisseur et écart avec l'élément.
+$focus-width: 3px;
+$focus-offset: 2px;
+
+// Trait entre les cases et cadre du plateau.
+$grid-line: 1px;
+$board-frame: 2px;
+
+// Taille du plateau : jamais plus large que $board-max-size, et assez petit
+// pour tenir dans la hauteur de l'écran, en laissant la place de l'en-tête
+// et de l'aide ($board-reserved-height) ; jamais plus petit que $board-min-size.
+$board-max-size: 48rem;
+$board-min-size: 18rem;
+$board-reserved-height: 14rem;
+
+// Épaisseur des bordures à motif (cadres des cases, cour des bases) :
+// proportionnelle à la case (--cell), jamais sous $motif-min-width, car en
+// dessous de 3px le motif « double » s'affiche comme un trait plein.
+$motif-min-width: 3px;
+$motif-cell-ratio: 0.08;
+$motif-width: max(#{$motif-min-width}, calc(var(--cell) * #{$motif-cell-ratio}));
+
+// Arrondi des panneaux et des boutons.
+$radius: 0.5rem;

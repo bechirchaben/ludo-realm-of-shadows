@@ -1,0 +1,21 @@
+@use "../abstracts" as *;
+
+// Fond de page de la charte (le framework utilise --surface par défaut).
+// :root l'emporte sur la règle [data-theme] du framework (même poids, écrite après).
+:root,
+body {
+  background-color: var(--background);
+}
+
+// Passage jour / nuit en douceur (coupé par le framework si l'utilisateur a
+// demandé de réduire les animations).
+body {
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+// Focus de la charte sur tout élément interactif.
+:focus-visible {
+  @include focus-ring;
+}

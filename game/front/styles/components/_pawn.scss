@@ -1,0 +1,67 @@
+@use "../abstracts" as *;
+
+// Pion : disque de la couleur du camp (--camp), contour de la couleur du texte,
+// anneau extérieur au motif du camp (--camp-ring), pictogramme du personnage
+// au centre (couleur --on-camp). Toutes les épaisseurs suivent --pawn-size.
+.pawn {
+  --pawn-size: calc(var(--cell) * 0.62);
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--pawn-size);
+  height: var(--pawn-size);
+  border: max(1.5px, calc(var(--pawn-size) * 0.07)) solid var(--text);
+  border-radius: 50%;
+  outline: max(#{$motif-min-width}, calc(var(--pawn-size) * 0.1)) var(--camp-ring) var(--camp);
+  outline-offset: max(1px, calc(var(--pawn-size) * 0.05));
+  background-color: var(--camp);
+  color: var(--on-camp);
+
+  &__icon {
+    display: block;
+    width: 64%;
+    height: 64%;
+  }
+
+  // Infobulle : nom complet du pion, au-dessus de lui (charte, section 4).
+  &__tooltip {
+    position: absolute;
+    bottom: calc(100% + var(--pawn-size) * 0.2);
+    left: 50%;
+    z-index: 3;
+    width: max-content;
+    max-width: calc(var(--cell) * 4);
+    padding: 0.125rem 0.5rem;
+    border-radius: $radius;
+    background-color: var(--text);
+    color: var(--surface);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: center;
+    translate: -50% 0;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast),
+      visibility var(--duration-fast);
+
+    // Pont invisible entre le pion et l'infobulle : la souris peut aller de
+    // l'un à l'autre sans que l'infobulle disparaisse (WCAG 1.4.13).
+    &::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      height: calc(var(--pawn-size) * 0.2);
+    }
+  }
+}
+
+// Affichage au survol ou au focus de l'élément qui contient le pion, sauf
+// après Échap (classe posée sur le plateau par src/board/tooltips.js).
+.board:not(.board--tooltips-dismissed) .board__stop:is(:hover, :focus-visible) .pawn__tooltip {
+  visibility: visible;
+  opacity: 1;
+}

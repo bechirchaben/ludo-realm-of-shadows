@@ -53,7 +53,19 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   calculés ≥ 4,5:1 (texte) et ≥ 3:1 (contours) en clair et en sombre, HTML bien formé, aucun mot du jeu
   (vérificateur : OK). Vu dans le navigateur par Florian : en attente de son retour.
 
+- **Plateau du jeu, statique** (11/12/2026, demande de Florian, branche `feat/plateau`) :
+  `game/front/` affiche le plateau (52 cases, bases, chemins d'arrivée, centre, cases sécurisées), les 4 personnages
+  de chaque camp avec couleur + motif d'anneau + pictogramme, les chemins néon prêts pour le Tour Nocturne (classe
+  `board--night`, pas encore déclenchée par le serveur), la navigation au clavier et les
+  annonces pour lecteur d'écran, avec la charte Clair de lune et ses polices locales. Utilise `framework-sass`
+  (configuré) et `generateStructure` de `framework-js`. Vérifié : contrôle de géométrie (14 vérifications),
+  `node --check`, compilation Sass, contrastes, Edge sans interface (clavier, clic, nuit, mobile, console vide) ;
+  vérificateur : OK. Non vérifié : vrai lecteur d'écran, Firefox, vrai téléphone.
+
 ## Ce qui reste à faire
+
+- Faire valider en équipe la version du Tour Nocturne proposée par Florian (2 tours, pièges cachés, chacun ne voit
+  que ses pions) : voir `docs/decisions.md`, puis corriger `docs/regles.md` (Bach).
 
 - Framework PHP : ajouter les classes de données (entités, repositories) et l'accès PostgreSQL en requêtes
   préparées ; déplacer les exemples (contacts, utilisateurs) vers `demo-app/` (agent backend, avec accord).
@@ -68,6 +80,15 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - Ajouter au contrat d'API les routes manquantes (signalement, export RGPD, historique, revanche) avec Bach.
 
 ## Problèmes connus
+
+- 11/12/2026 — Plateau : un pion sur son propre chemin d'arrivée (même couleur) ne se distingue que par son contour
+  (2,6:1 en jour pour le rouge, 1,5 à 2,6:1 la nuit) : ajouter un liseré avant de déplacer les pions.
+- 11/12/2026 — Plateau : sur un écran de 360 px, une case mesure environ 22 px (WCAG 2.2 conseille 24 px).
+- 11/12/2026 — Framework JS : `generateStructure` ne sait pas créer de SVG (contourné dans le jeu par
+  `createElementNS`) et écrit une propriété `null` en texte "null". Correction à proposer à @OTCHO00 et à Florian.
+- 11/12/2026 — Polices TTF variables : environ 1,8 Mo à charger (pas d'outil autorisé pour les convertir en woff2).
+- 11/12/2026 — Chemin des polices dans le CSS (`../../game/front/fonts`) valable seulement si la racine du projet
+  est servie : à revoir avec le Docker de Bach.
 
 - 11/12/2026 — L'image `php:8.3-cli` n'a pas l'extension PostgreSQL (`pdo_pgsql`) : suffisant pour `php -l`, mais
   l'image du `docker-compose.yml` devra l'ajouter (à dire à Bach).

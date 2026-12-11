@@ -1,0 +1,7 @@
+// Outils du Sass du jeu (aucun CSS produit ici).
+// Les couleurs (_colors) ne sont pas transmises : seul main.scss les lit,
+// pour configurer le framework ; les composants utilisent var(--nom).
+@forward "typography";
+@forward "camps";
+@forward "sizes";
+@forward "mixins";

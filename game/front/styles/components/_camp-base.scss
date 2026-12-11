@@ -1,0 +1,48 @@
+@use "../abstracts" as *;
+
+// Base (écurie) d'un camp : un carré de --base-size × --base-size cases, de la
+// couleur du camp, avec au centre une cour où attendent ses personnages.
+// Sa grille reprend celle du plateau (même écart) : les emplacements tombent
+// pile sur les cases.
+.camp-base {
+  display: grid;
+  grid-template-columns: repeat(var(--base-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--base-size), minmax(0, 1fr));
+  gap: $grid-line;
+  background-color: var(--camp);
+
+  > * {
+    @include grid-placement;
+  }
+
+  // Cour : cadre au motif du camp.
+  &__yard {
+    box-sizing: border-box;
+    border: $motif-width var(--camp-ring) var(--text);
+    border-radius: $radius;
+    background-color: var(--surface);
+  }
+
+  // Nom du camp, dans la première rangée de la base, sur fond --surface.
+  &__name {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    place-self: center;
+    padding-inline: 0.5em;
+    border-radius: $radius;
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: clamp(0.875rem, calc(var(--cell) * 0.45), 1rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  // Emplacement d'un personnage : rond, le contour de focus suit le cercle.
+  &__slot {
+    border-radius: 50%;
+
+    .pawn {
+      --pawn-size: calc(var(--cell) * 1.1);
+    }
+  }
+}

@@ -1,0 +1,21 @@
+@use "../abstracts" as *;
+
+// Polices de la charte, fichiers du dépôt (licence SIL OFL 1.1, voir OFL.txt
+// à côté de chaque police). Polices variables : un seul fichier couvre toutes
+// les graisses indiquées. font-display: swap affiche tout de suite le texte
+// avec la police de secours, puis la remplace.
+@font-face {
+  font-family: $font-body-family;
+  src: url("#{$fonts-path}/nunito-sans/NunitoSans.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: $font-heading-family;
+  src: url("#{$fonts-path}/cormorant-garamond/CormorantGaramond.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

@@ -1,0 +1,14 @@
+// Polices de la charte (docs/identite.md, section 5), hébergées dans le dépôt
+// (game/front/fonts) : aucun appel à un service externe.
+
+// Chemin des fichiers de police, relatif à la feuille compilée
+// (public/build/app.css). PROVISOIRE : valable tant que la page est servie
+// depuis la racine du projet ; à revoir avec le Docker (dossier web public/).
+$fonts-path: "../../game/front/fonts";
+
+$font-body-family: "Nunito Sans";
+$font-heading-family: "Cormorant Garamond";
+
+// Familles transmises au framework, avec des polices de secours proches.
+$font-body: ($font-body-family, system-ui, "Segoe UI", sans-serif);
+$font-heading: ($font-heading-family, Garamond, Georgia, serif);

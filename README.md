@@ -28,6 +28,19 @@ Puis ouvrir http://localhost:8080. Comptes de test : voir `docs/comptes-test.md`
 
 > **Pas encore possible** : le `docker-compose.yml` est en cours (tâche de Bach, sprint 1).
 
+### En attendant : voir le plateau (page de test)
+
+Depuis Git Bash, à la racine du projet, Docker Desktop lancé :
+
+```bash
+# 1. Compiler les styles du jeu (commande provisoire, voir CLAUDE.md)
+node "C:/Users/isafl/Documents/Cours/SASS/TP2-framework-master/node_modules/sass/sass.js" --no-source-map game/front/styles/main.scss public/build/app.css
+# 2. Lancer un petit serveur web
+MSYS_NO_PATHCONV=1 docker run --rm -d --name ludo-test-plateau -p 8000:8000 -v "$(pwd -W):/app" -w /app php:8.3-cli php -S 0.0.0.0:8000
+```
+
+Ouvrir http://localhost:8000/game/front/ , puis arrêter le serveur avec `docker stop ludo-test-plateau`.
+
 ## Vérifier
 
 | Quoi | Commande |
@@ -36,6 +49,7 @@ Puis ouvrir http://localhost:8080. Comptes de test : voir `docs/comptes-test.md`
 | Syntaxe d'un fichier PHP (Git Bash) | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php -l <fichier.php>` |
 | Syntaxe d'un module JS | `node --check <fichier.js>` |
 | Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
+| Géométrie du plateau | `node game/front/src/board/boardGeometry.check.js` |
 
 La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.yml`).
 

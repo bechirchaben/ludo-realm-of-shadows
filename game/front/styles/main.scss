@@ -1,0 +1,17 @@
+// Point d'entrée des styles du jeu (architecture 7-1).
+// 1. Configure le framework SASS avec la charte (couleurs, polices) ;
+//    il produit les variables CSS --nom de chaque couleur, jour et nuit.
+// 2. Charge les styles du jeu, du plus général au plus précis.
+@use "abstracts/colors";
+@use "abstracts/typography";
+@use "../../../framework-sass/src/main" as fw with (
+  $colors: colors.$colors,
+  $on-colors: colors.$on-colors,
+  $font-body: typography.$font-body,
+  $font-heading: typography.$font-heading
+);
+
+@use "base";
+@use "themes";
+@use "layout";
+@use "components";

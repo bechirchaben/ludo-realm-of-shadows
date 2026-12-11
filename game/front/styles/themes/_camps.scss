@@ -1,0 +1,12 @@
+@use "../abstracts" as *;
+
+// Couleurs d'un camp pour tout élément marqué data-camp="…" et ses
+// descendants : --camp (couleur du camp), --on-camp (pictogramme et motif
+// posés sur cette couleur) et --camp-ring (motif de l'anneau).
+@each $camp, $ring in $camp-rings {
+  [data-camp="#{$camp}"] {
+    --camp: var(--camp-#{$camp});
+    --on-camp: var(--on-camp-#{$camp});
+    --camp-ring: #{$ring};
+  }
+}

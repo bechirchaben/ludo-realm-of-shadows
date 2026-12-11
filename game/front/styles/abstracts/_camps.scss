@@ -1,0 +1,9 @@
+// Camps et motif de leur anneau (charte, section 4) : la couleur n'est jamais
+// le seul moyen de reconnaître un camp. Valeurs : styles de bordure CSS.
+// Les identifiants suivent CAMPS dans src/config/constants.js.
+$camp-rings: (
+  "red": solid,
+  "blue": dashed,
+  "green": double,
+  "pink": dotted,
+);

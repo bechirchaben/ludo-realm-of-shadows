@@ -1,0 +1,18 @@
+@use "sizes" as *;
+
+// Contour de focus de la charte : couleur --focus, séparé de l'élément par un
+// liseré de la couleur du fond de page. Le contour est donc toujours posé
+// sur --background (5,3:1 en jour, 11:1 en nuit), quelle que soit la couleur
+// de l'élément ou de ses voisins.
+@mixin focus-ring {
+  outline: $focus-width solid var(--focus);
+  outline-offset: $focus-offset;
+  box-shadow: 0 0 0 $focus-offset var(--background);
+}
+
+// Place un élément dans la grille de son parent avec les variables --row,
+// --col et --span, écrites par le JS (src/board/boardView.js).
+@mixin grid-placement {
+  grid-row: var(--row) / span var(--span);
+  grid-column: var(--col) / span var(--span);
+}

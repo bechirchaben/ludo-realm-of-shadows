@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plateau – Ludo: Realm of Shadows</title>
+    <!-- Pas encore d'icône d'onglet : évite la requête /favicon.ico (erreur 404). -->
+    <link rel="icon" href="data:," />
+    <!-- Provisoire : la page est servie depuis la racine du projet
+         (http://localhost:8000/game/front/) en attendant le Docker. -->
+    <link rel="stylesheet" href="../../public/build/app.css" />
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <p class="app__loading">Chargement du plateau…</p>
+    </div>
+    <noscript>
+      <p class="app__loading">Le jeu a besoin de JavaScript pour afficher le plateau.</p>
+    </noscript>
+  </body>
+</html>

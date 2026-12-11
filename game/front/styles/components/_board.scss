@@ -1,0 +1,150 @@
+@use "../abstracts" as *;
+
+// Lueur des chemins pendant le Tour Nocturne (voir .board--night).
+$neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
+
+// Plateau : grille carrée de --grid-size × --grid-size cases (valeur donnée
+// par le JS, depuis src/config/constants.js). Chaque élément est placé par
+// --row, --col et --span. Les traits entre les cases sont le fond du plateau,
+// visible dans les espaces de la grille.
+.board {
+  // Côté d'une case, utilisé par les éléments du plateau : le plateau est un
+  // conteneur, 100cqi vaut sa largeur.
+  --cell: calc(100cqi / var(--grid-size));
+
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-size), minmax(0, 1fr));
+  gap: $grid-line;
+  box-sizing: border-box;
+  width: min(100%, #{$board-max-size}, max(#{$board-min-size}, calc(100vh - #{$board-reserved-height})));
+  width: min(100%, #{$board-max-size}, max(#{$board-min-size}, calc(100dvh - #{$board-reserved-height})));
+  aspect-ratio: 1;
+  border: $board-frame solid var(--text-secondary);
+  background-color: var(--text-secondary);
+
+  > * {
+    @include grid-placement;
+  }
+
+  // Tour Nocturne (règle 6.1, docs/identite.md section 2) : appliqué quand le
+  // serveur annonce la phase de nuit, en ajoutant la classe board--night au
+  // plateau (pas encore branché). Indépendant du thème clair / sombre du site.
+  // - color-scheme: dark : le plateau prend les couleurs « nuit » de la charte
+  //   même si le site est en clair (les light-dark() du framework se
+  //   recalculent dans le plateau, comme avec son attribut data-theme="dark") ;
+  // - chemins néon : lueur intérieure des cases, comme un tube de néon, coupée
+  //   si l'utilisateur a demandé de réduire les animations.
+  &--night {
+    color-scheme: dark;
+
+    @media (prefers-reduced-motion: no-preference) {
+      .board__cell {
+        box-shadow: $neon-glow;
+
+        &:focus-visible {
+          box-shadow: 0 0 0 $focus-offset var(--background), $neon-glow;
+        }
+      }
+    }
+  }
+
+  // Arrêt du clavier : case, emplacement de base ou Zone de Victoire.
+  &__stop {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    color: var(--text);
+
+    // Au-dessus des voisins : contour de focus et infobulle restent visibles.
+    &:hover,
+    &:focus-visible {
+      z-index: 2;
+    }
+  }
+
+  // Case du circuit ou d'un chemin de finition. --cell-fill : couleur de la
+  // case ; --glow : couleur de sa lueur pendant le Tour Nocturne.
+  &__cell {
+    --cell-fill: var(--path);
+    --glow: var(--primary);
+
+    background-color: var(--cell-fill);
+    transition:
+      background-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+
+    &--safe {
+      --cell-fill: var(--safe);
+    }
+
+    // Chemin de finition : couleur du camp et motif de son anneau.
+    &--home {
+      --cell-fill: var(--camp);
+      --glow: var(--camp);
+
+      border: $motif-width var(--camp-ring) var(--on-camp);
+    }
+
+    // Case de départ : cadre au motif du camp (couleur du texte, lisible sur
+    // toutes les cases) doublé à l'intérieur d'une bande de la couleur du camp.
+    &--start {
+      border: $motif-width var(--camp-ring) var(--text);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: calc(var(--cell) * 0.1) solid var(--camp);
+        pointer-events: none;
+      }
+    }
+  }
+
+  // Étoile des cases sécurisées (réservée à cet usage).
+  &__star {
+    display: block;
+    width: 60%;
+    height: 60%;
+    color: var(--safe-star);
+  }
+
+  // Zone de Victoire : un triangle par camp, tourné vers son chemin de finition.
+  &__center {
+    overflow: hidden;
+    background-color: var(--surface);
+  }
+
+  &__triangle {
+    position: absolute;
+    inset: 0;
+    background-color: var(--camp);
+
+    &--top {
+      clip-path: polygon(0 0, 100% 0, 50% 50%);
+    }
+
+    &--right {
+      clip-path: polygon(100% 0, 100% 100%, 50% 50%);
+    }
+
+    &--bottom {
+      clip-path: polygon(0 100%, 100% 100%, 50% 50%);
+    }
+
+    &--left {
+      clip-path: polygon(0 0, 0 100%, 50% 50%);
+    }
+  }
+}
+
+// Les pictogrammes SVG remplissent l'élément qui les contient.
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
