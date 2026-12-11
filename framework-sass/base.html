@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Base html</title>
+    <link rel="stylesheet" href="dist/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Titre principal h1</h1>
+      <p>
+        Sous-titre ou chapeau : <em>Lorem ipsum dolor sit amet</em>, consectetur
+        adipiscing elit.
+      </p>
+      <nav>
+        <ul>
+          <li><a href="#texte">Texte</a></li>
+          <li><a href="#listes">Listes</a></li>
+          <li><a href="#tableau">Tableau</a></li>
+          <li><a href="#formulaire">Formulaire</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <section id="texte">
+        <h2>Titre de niveau 2</h2>
+        <p>
+          Lorem ipsum dolor sit amet,
+          <strong>consectetur adipiscing elit</strong>, sed do eiusmod tempor
+          incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,
+          <em>quis nostrud exercitation</em> ullamco laboris nisi ut aliquip ex
+          ea commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in
+          <a href="#">reprehenderit in voluptate</a> velit esse cillum dolore eu
+          fugiat nulla pariatur. Texte <mark>surligné</mark>,
+          <small>petit texte</small>, <del>texte supprimé</del>,
+          <ins>texte inséré</ins>, H<sub>2</sub>O, x<sup>2</sup>,
+          <abbr title="HyperText Markup Language">HTML</abbr>,
+          <code>code en ligne</code>, <kbd>Ctrl</kbd> + <kbd>C</kbd>.
+        </p>
+
+        <h3>Titre de niveau 3</h3>
+        <p>
+          Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
+          officia deserunt mollit anim id est laborum.
+        </p>
+
+        <h4>Titre de niveau 4</h4>
+        <p>
+          Sed ut perspiciatis unde omnis iste natus error sit voluptatem
+          accusantium doloremque laudantium.
+        </p>
+
+        <h5>Titre de niveau 5</h5>
+        <p>
+          Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut
+          fugit.
+        </p>
+
+        <h6>Titre de niveau 6</h6>
+        <p>Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet.</p>
+
+        <blockquote>
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+            eiusmod tempor incididunt ut labore.
+          </p>
+          <footer>— Auteur, <cite>Titre de l'œuvre</cite></footer>
+        </blockquote>
+
+        <pre><code>function bonjour() {
+  console.log("Lorem ipsum");
+}</code></pre>
+
+        <hr />
+
+        <figure>
+          <img
+            src="https://picsum.photos/600/300"
+            alt="Image d'illustration"
+            width="600"
+            height="300"
+          />
+          <figcaption>
+            Légende de l'image : lorem ipsum dolor sit amet.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="listes">
+        <h2>Listes</h2>
+
+        <h3>Liste non ordonnée</h3>
+        <ul>
+          <li>Lorem ipsum dolor sit amet</li>
+          <li>
+            Consectetur adipiscing elit
+            <ul>
+              <li>Sous-élément un</li>
+              <li>Sous-élément deux</li>
+            </ul>
+          </li>
+          <li>Sed do eiusmod tempor</li>
+        </ul>
+
+        <h3>Liste ordonnée</h3>
+        <ol>
+          <li>Premier élément</li>
+          <li>
+            Deuxième élément
+            <ol>
+              <li>Sous-élément un</li>
+              <li>Sous-élément deux</li>
+            </ol>
+          </li>
+          <li>Troisième élément</li>
+        </ol>
+
+        <h3>Liste de définitions</h3>
+        <dl>
+          <dt>Lorem</dt>
+          <dd>Ipsum dolor sit amet, consectetur adipiscing elit.</dd>
+          <dt>Dolor</dt>
+          <dd>Sed do eiusmod tempor incididunt ut labore.</dd>
+        </dl>
+      </section>
+
+      <section id="tableau">
+        <h2>Tableau</h2>
+        <table>
+          <caption>
+            Légende du tableau
+          </caption>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Rôle</th>
+              <th>Valeur</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Lorem</td>
+              <td>Ipsum</td>
+              <td>10</td>
+            </tr>
+            <tr>
+              <td>Dolor</td>
+              <td>Sit amet</td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Consectetur</td>
+              <td>Adipiscing</td>
+              <td>30</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+              <td>60</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <section id="formulaire">
+        <h2>Formulaire</h2>
+        <form>
+          <fieldset>
+            <legend>Informations</legend>
+
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" placeholder="Lorem ipsum" />
+
+            <label for="email">E-mail</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="nom@exemple.fr"
+            />
+
+            <label for="mdp">Mot de passe</label>
+            <input type="password" id="mdp" name="mdp" />
+
+            <label for="nombre">Nombre</label>
+            <input
+              type="number"
+              id="nombre"
+              name="nombre"
+              min="0"
+              max="100"
+              value="10"
+            />
+
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" />
+
+            <label for="couleur">Couleur</label>
+            <input type="color" id="couleur" name="couleur" value="#0d6efd" />
+
+            <label for="curseur">Curseur</label>
+            <input
+              type="range"
+              id="curseur"
+              name="curseur"
+              min="0"
+              max="100"
+              value="50"
+            />
+
+            <label for="choix">Liste déroulante</label>
+            <select id="choix" name="choix">
+              <option>Option un</option>
+              <option>Option deux</option>
+              <option>Option trois</option>
+            </select>
+
+            <label for="message">Message</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              placeholder="Lorem ipsum dolor sit amet"
+            ></textarea>
+          </fieldset>
+
+          <fieldset>
+            <legend>Choix</legend>
+            <label
+              ><input type="checkbox" name="opt1" checked /> Case à cocher
+              un</label
+            >
+            <label
+              ><input type="checkbox" name="opt2" /> Case à cocher deux</label
+            >
+            <label
+              ><input type="radio" name="radio" value="a" checked /> Bouton
+              radio A</label
+            >
+            <label
+              ><input type="radio" name="radio" value="b" /> Bouton radio
+              B</label
+            >
+          </fieldset>
+
+          <p>
+            <progress value="60" max="100">60 %</progress>
+            <meter value="0.7">70 %</meter>
+          </p>
+
+          <button type="submit">Envoyer</button>
+          <button type="reset">Réinitialiser</button>
+          <button type="button" disabled>Désactivé</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Éléments interactifs</h2>
+        <details>
+          <summary>Cliquer pour dérouler</summary>
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+            eiusmod tempor.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p><small>&copy; 2026 Lorem Ipsum. Tous droits réservés.</small></p>
+      <address>
+        Lorem Ipsum<br />
+        12 rue Dolor, 75000 Paris<br />
+        <a href="mailto:contact@exemple.fr">contact@exemple.fr</a>
+      </address>
+    </footer>
+  </body>
+</html>

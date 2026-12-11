@@ -1,0 +1,27 @@
+@use "../abstracts" as ab;
+.button {
+  display: inline-block;
+  color: var(--surface);
+  background-color: var(--text);
+  padding: ab.rem(10) ab.rem(16);
+  cursor: pointer;
+  transition: all var(--duration-fast);
+  &:hover {
+    color: var(--surface-muted);
+    background-color: var(--text-muted);
+  }
+
+  /* modificateurs de couleur générés depuis la map $on-colors */
+  @each $name, $value in ab.$agnostic {
+    @if ($name != "text" and $name != "surface") {
+        &--#{$name} {
+          background-color: var(--#{$name});
+          color: var(--on-#{$name});
+          &:hover {
+            background-color: var(--#{$name}-muted);
+          }
+        }
+
+    }
+  }
+}

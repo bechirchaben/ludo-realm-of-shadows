@@ -1,0 +1,36 @@
+@use "../abstracts" as ab;
+@use "sass:color";
+@use "sass:map";
+
+// map.get($map, 'clé')
+
+:root {
+  color-scheme: light dark;
+
+  --main-font: #{ab.$mainFont};
+  --leading: 1.5;
+  --duration-fast: 0.3s;
+  --light-grey: #f0f0f0;
+  --text-color: #333;
+  --shadow-color: rgb(0 0 0 / 0.15);
+
+  @each $name, $value in ab.$agnostic {
+    // Si $name est text ou surface : alors la var css repose sur un light-dark()
+    @if ($name == "text" or $name == "surface") {
+      $lightVal: color.to-space(map.get($value, light), oklch);
+      $darkVal: color.to-space(map.get($value, dark), oklch);
+
+      --#{$name}: light-dark(#{$lightVal}, #{$darkVal});
+      --#{$name}-muted: light-dark(
+        #{color.scale($lightVal, $lightness: 20%, $space: oklch)},
+        #{color.scale($darkVal, $lightness: 20%, $space: oklch)}
+      );
+    } @else {
+      --#{$name}: #{color.to-space($value, oklch)};
+      --#{$name}-muted: #{color.scale($value, $lightness: 20%, $space: oklch)};
+    }
+  }
+  @each $name, $value in ab.$on-colors {
+    --on-#{$name}: #{color.to-space($value, oklch)};
+  }
+}

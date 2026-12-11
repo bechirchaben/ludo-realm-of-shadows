@@ -1,0 +1,32 @@
+$agnostic: (
+  "primary": #0d6efd,
+  "secondary": #6c757d,
+  "success": #198754,
+  "danger": #dc3545,
+  "warning": #ffc107,
+  "white": white,
+  "text": (
+    light: #333,
+    dark: #eee,
+  ),
+  "surface": (
+    light: #fff,
+    dark: #111,
+  ),
+);
+
+$on-colors: (
+  "primary": #fff,
+  "secondary": #fff,
+  "success": #fff,
+  "danger": #fff,
+  "warning": #333,
+);
+
+$breakpoints : ( 
+  'sm' : 576px, 
+  'md' : 768px, 
+  'lg' : 992px, 
+  'xl' : 1200px, 
+  'xxl': 1400px 
+);
