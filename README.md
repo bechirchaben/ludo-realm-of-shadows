@@ -10,6 +10,13 @@ Le projet repose sur **trois frameworks maison**, indépendants du jeu :
 | [`framework-js`](framework-js/) | composants, DOM virtuel, store, routeur, client HTTP, type_checker | @OTCHO00 |
 | [`framework-sass`](framework-sass/) | tokens, mixins, fonctions, grille, composants | @Florian-lu |
 
+## Installer
+
+Prérequis : Git, Docker Desktop (lancé) et Node.js (pour `node --check`). La compilation Sass demande Dart Sass :
+commande commune à venir (voir `CLAUDE.md`). PHP n'a pas besoin
+d'être installé : il tourne dans Docker. Aucune bibliothèque externe à installer (voir `CLAUDE.md`, « Technologies
+autorisées »).
+
 ## Lancer le projet (une commande)
 
 ```bash
@@ -18,6 +25,19 @@ docker compose up -d --build
 ```
 
 Puis ouvrir http://localhost:8080. Comptes de test : voir `docs/comptes-test.md`.
+
+> **Pas encore possible** : le `docker-compose.yml` est en cours (tâche de Bach, sprint 1).
+
+## Vérifier
+
+| Quoi | Commande |
+|---|---|
+| Syntaxe d'un fichier PHP (PowerShell) | `docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli php -l <fichier.php>` |
+| Syntaxe d'un fichier PHP (Git Bash) | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php -l <fichier.php>` |
+| Syntaxe d'un module JS | `node --check <fichier.js>` |
+| Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
+
+La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.yml`).
 
 ## Arborescence
 
@@ -41,6 +61,9 @@ CLAUDE.md          instructions pour les assistants de code
 1. Lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : branches, commits, pull requests, stratégie anti-conflits.
 2. Consulter **[docs/TACHES.md](docs/TACHES.md)** : qui fait quoi, sprint par sprint.
 3. Suivre l'avancement sur le tableau **GitHub Projects** du dépôt.
+4. Avec Claude Code : la méthode (chef de projet + agents `backend`, `frontend`, `verificateur-qualite`) est décrite
+   dans **[CLAUDE.md](CLAUDE.md)** ; l'avancement dans **[PROGRESS.md](PROGRESS.md)** ; le contrat d'API dans
+   **[docs/api.md](docs/api.md)**.
 
 ## Équipe
 
