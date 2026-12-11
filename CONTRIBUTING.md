@@ -201,8 +201,8 @@ Chaque framework a son propre `CHANGELOG.md` et ses tags (3 tags minimum chacun)
 
 | Jalon | Tags |
 |---|---|
-| Fin semaine 2 | `php-v0.1.0`, `js-v0.1.0`, `sass-v0.1.0` |
-| Fin semaine 4 | `php-v0.2.0`, `js-v0.2.0`, `sass-v0.2.0` |
+| Fin sprint 1 (20 déc.) | `php-v0.1.0`, `js-v0.1.0`, `sass-v0.1.0` |
+| Fin sprint 3 (4 janv., fin du jeu) | `php-v0.2.0`, `js-v0.2.0`, `sass-v0.2.0` |
 | Livraison | `php-v1.0.0`, `js-v1.0.0`, `sass-v1.0.0` |
 
 ```bash
@@ -218,7 +218,7 @@ Seul le responsable du framework pose ses tags, après avoir mis à jour son `CH
 ## 8. Rythme d'équipe
 
 - **Point quotidien (5 min, écrit sur le groupe)** : ce que j'ai fini, ce que je fais, ce qui me bloque.
-- **Sprints de 2 semaines** (3 sprints = jalons GitHub). En fin de sprint : revue + rétrospective, notées dans l'issue dédiée.
+- **Sprints d'une semaine**, du sprint 0 au sprint 4 (= jalons GitHub, plan dans [`docs/SPRINTS.md`](docs/SPRINTS.md)). **Le jeu est terminé le 4 janvier.** En fin de sprint : revue + rétrospective, notées dans l'issue dédiée.
 - **Chaque vendredi** : chacun remplit son journal de contribution (`docs/journaux/<pseudo>.md`).
 - Chaque session d'assistant IA notable est notée dans `docs/journaux/sessions-ia.md` (au moins 5 au total, avec analyse critique).
 
