@@ -271,6 +271,9 @@ Avant chaque fonctionnalité importante :
   `<type>/<numéro-issue>-<description>`, fusion en « Squash and merge ».
 - Messages en **Conventional Commits, en français** : `type(portée): description`. Portées : `php js sass api front
   db nocode ia docker docs ci demo`. Le hook `.githooks/commit-msg` le vérifie.
+- **La description dit clairement ce qui a été fait**, compréhensible par toute l'équipe sans ouvrir le code
+  (ex. : `feat(php): met en place le framework PHP`), jamais un titre vague (« modifs », « fix », « wip »). Pour
+  parler d'un commit à l'utilisateur, citer ce titre, pas son code (`83419fe`).
 - Un commit par étape ou fonctionnalité validée.
 - Ajouter les fichiers un par un (chemins explicites), jamais `git add -A` ni `git add .`.
 - Ne jamais désactiver la signature des commits ni contourner les hooks (`--no-verify`).

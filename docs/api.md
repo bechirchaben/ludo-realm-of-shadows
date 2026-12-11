@@ -69,7 +69,10 @@
 ## À préciser (avec Bach, avant de coder chaque route)
 
 - Le corps JSON exact de chaque requête et de chaque réponse (noms des champs).
-- Le contenu de la vue filtrée de l'état (mains adverses = nombre de cartes).
+- Le contenu de la vue filtrée de l'état (mains adverses = nombre de cartes). **Pendant le Tour Nocturne** (version
+  proposée par Florian le 11/12/2026, à valider en équipe) : la vue d'un joueur ne contient **que ses propres
+  personnages** ; les positions des pions adverses et des pièges ne sont **jamais envoyées** (sinon visibles dans
+  les outils du navigateur). L'état indique la phase (`day` / `night`) et le nombre de tours de nuit restants.
 - Le mode de synchronisation (ADR sur la synchronisation) : interrogation régulière de `/state?since=` ou autre. Si
   rien n'a changé, un `200 { "changed": false }` ou un `204` est plus simple à gérer avec `fetch` qu'un `304`.
 
