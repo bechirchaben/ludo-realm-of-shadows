@@ -1,0 +1,40 @@
+// Polices : le framework n'en télécharge aucune (pas d'appel à un service
+// externe, donc pas d'adresse IP envoyée à un tiers : RGPD).
+// L'application déclare ses propres @font-face et passe les familles
+// en configuration :
+//   @use "framework-sass/src/main" with (
+//     $font-body: ("Ma police", system-ui, sans-serif),
+//     $font-heading: ("Ma police de titre", Georgia, serif)
+//   );
+$font-body: (system-ui, sans-serif) !default;
+$font-heading: $font-body !default;
+
+// définir 3 mixins : h1, h2, h3, current
+@mixin h1 {
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.5;
+  letter-spacing: 2%;
+  margin-block: 0.5em;
+}
+
+@mixin h2 {
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.5;
+  letter-spacing: 2%;
+  margin-block: 0.5em;
+}
+
+@mixin h3 {
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  letter-spacing: 2%;
+  margin-block: 0.5em;
+}
+
+@mixin current {
+  font-size: 1rem;
+  line-height: 1.5;
+}

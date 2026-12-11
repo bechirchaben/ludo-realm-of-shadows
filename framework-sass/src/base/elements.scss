@@ -1,0 +1,38 @@
+@use "../abstracts" as ab;
+
+body {
+  font-family: var(--main-font);
+  line-height: var(--leading);
+  @include ab.current;
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading-font);
+}
+
+h1 {
+  @include ab.h1;
+}
+
+h2 {
+  @include ab.h2;
+}
+
+h3 {
+  @include ab.h3;
+}
+p {
+  margin-block: 1em;
+}
+
+a {
+  color: var(--primary);
+  transition: color var(--duration-fast);
+  &:hover {
+    color: var(--primary-muted);
+  }
+}

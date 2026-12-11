@@ -1,0 +1,28 @@
+@use "../abstracts" as ab;
+
+.menu {
+  padding: 0.5rem;
+  width: 12rem;
+  background-color: var(--surface);
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 8px var(--shadow-color);
+
+  &__item {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    color: var(--text);
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &:hover {
+      background-color: color-mix(in oklch, var(--text) 10%, var(--surface));
+    }
+  }
+
+  @each $name, $value in ab.$on-palette {
+    &--#{$name} .menu__item:hover {
+      background-color: var(--#{$name});
+      color: var(--on-#{$name});
+    }
+  }
+}

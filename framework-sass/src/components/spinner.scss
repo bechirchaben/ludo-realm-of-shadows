@@ -1,0 +1,26 @@
+@use "../abstracts" as ab;
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 2rem;
+  aspect-ratio: 1;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: var(--text);
+  animation: spin 1s linear infinite;
+
+  &--sm { width: 1rem; border-width: 2px; }
+  &--lg { width: 3rem; border-width: 4px; }
+
+  @each $name, $value in ab.$palette {
+    @if ($name != "text" and $name != "surface") {
+      &--#{$name} { color: var(--#{$name}); }
+    }
+  }
+}

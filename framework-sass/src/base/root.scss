@@ -1,0 +1,65 @@
+@use "../abstracts" as ab;
+@use "sass:color";
+@use "sass:map";
+@use "sass:meta";
+
+@function -oklch($value) {
+  @return color.to-space($value, oklch);
+}
+
+@function -muted($value) {
+  // Calculée et écrite en oklch : évite des valeurs hors gamut
+  // comme hsl(…, 131%, …) dans le CSS produit.
+  @return color.to-space(color.scale($value, $lightness: 20%, $space: oklch), oklch);
+}
+
+// Écrit --nom et --nom-muted pour une couleur simple ou une map (light, dark).
+@mixin -color-vars($prefix, $name, $value, $with-muted: true) {
+  @if meta.type-of($value) == "map" {
+    $light: map.get($value, light);
+    $dark: map.get($value, dark);
+    --#{$prefix}#{$name}: light-dark(#{-oklch($light)}, #{-oklch($dark)});
+    @if $with-muted {
+      --#{$prefix}#{$name}-muted: light-dark(#{-muted($light)}, #{-muted($dark)});
+    }
+  } @else {
+    --#{$prefix}#{$name}: #{-oklch($value)};
+    @if $with-muted {
+      --#{$prefix}#{$name}-muted: #{-muted($value)};
+    }
+  }
+}
+
+:root {
+  color-scheme: light dark;
+
+  --main-font: #{meta.inspect(ab.$font-body)};
+  --heading-font: #{meta.inspect(ab.$font-heading)};
+  --leading: 1.5;
+  --duration-fast: 0.3s;
+  --shadow-color: rgb(0 0 0 / 0.15);
+
+  @each $name, $value in ab.$palette {
+    @include -color-vars("", $name, $value);
+  }
+  @each $name, $value in ab.$on-palette {
+    @include -color-vars("on-", $name, $value, $with-muted: false);
+  }
+}
+
+// Forcer un thème sur toute la page ou sur une seule zone,
+// quel que soit le réglage de l'appareil :
+//   <html data-theme="dark">  ou  <section data-theme="dark">
+// Les couleurs light-dark() se recalculent dans la zone concernée.
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme] {
+  color: var(--text);
+  background-color: var(--surface);
+}
