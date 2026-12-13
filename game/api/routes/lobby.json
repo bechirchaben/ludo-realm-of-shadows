@@ -8,5 +8,10 @@
         "uri": "/api/games/join",
         "method": "POST",
         "controller": "JoinGameController"
+    },
+    {
+        "uri": "/api/games/{id}/start",
+        "method": "POST",
+        "controller": "StartGameController"
     }
 ]

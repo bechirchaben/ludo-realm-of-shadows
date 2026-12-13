@@ -127,14 +127,16 @@ final class ApiClient
         $raw = (string) curl_multi_getcontent($handle);
         $headerSize = curl_getinfo($handle, CURLINFO_HEADER_SIZE);
         $content = substr($raw, $headerSize);
-        $json = json_decode($content, true);
+        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        // 204 : la seule réponse qui n'a pas de corps.
+        $json = $status === 204 && $content === '' ? [] : json_decode($content, true);
 
         if (!is_array($json)) {
             throw new \RuntimeException('Réponse qui n\'est pas du JSON : ' . curl_error($handle) . substr($content, 0, 200));
         }
 
         return [
-            'status' => curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
+            'status' => $status,
             'json' => $json,
             'headers' => substr($raw, 0, $headerSize),
         ];

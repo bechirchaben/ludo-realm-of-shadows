@@ -1,6 +1,6 @@
 @use "../abstracts" as *;
 
-// Salle d'attente : code bien visible et lien d'invitation.
+// Salle d'attente : code bien visible, lien d'invitation et lancement.
 .waiting {
   @include panel;
 
@@ -14,6 +14,7 @@
 
   &__count,
   &__code-line,
+  &__advice,
   &__message {
     margin-block: 0.5rem;
     text-align: center;
@@ -44,10 +45,34 @@
     min-width: 0;
   }
 
-  &__copy {
+  // L'action principale du moment est un bouton plein (button--primary), l'autre
+  // un simple contour. Le bord est toujours là : passer de l'un à l'autre ne
+  // change pas la taille.
+  &__button {
     min-height: $control-min-height;
+    border: 2px solid var(--primary);
     border-radius: $radius;
     font-weight: 700;
+    text-align: center;
+
+    &:not(.button--primary) {
+      background-color: var(--surface);
+      color: var(--primary);
+
+      &:not([aria-disabled="true"]):hover {
+        background-color: var(--safe);
+        color: var(--text);
+      }
+    }
+  }
+
+  &__advice {
+    margin-block-start: 1rem;
+  }
+
+  // Assez large pour « Lancer la partie » comme pour « Lancement… ».
+  &__start {
+    min-width: min(100%, 16rem);
   }
 
   &__message {

@@ -1,10 +1,10 @@
 // Phrases de la partie, pour le journal, les annonces et l'écran. Module pur.
 // Elles disent seulement ce que le serveur a écrit dans les événements et l'état.
 
-import { CHARACTERS } from "../config/constants.js";
+import { CHARACTERS, MAX_PLAYERS, MIN_PLAYERS } from "../config/constants.js";
 import { describeRoll } from "../dice/rollResponse.js";
 import { rankLabel } from "../players/playerStats.js";
-import { activePlayer, findPlayer, isMyTurn, pawnOf } from "./gameState.js";
+import { activePlayer, canStart, findPlayer, isHost, isMyTurn, pawnOf } from "./gameState.js";
 
 const characterNames = new Map(CHARACTERS.map(({ id, name }) => [id, name]));
 
@@ -56,7 +56,7 @@ export function describeEvent(event, game) {
     case "joined":
       return isYou ? "Vous avez rejoint la partie." : `${name} a rejoint la partie.`;
     case "started":
-      return "Les 4 joueurs sont là : la partie commence.";
+      return `La partie commence à ${game.players.length} joueurs.`;
     case "rolled":
       return describeRoll(event, { name, isYou });
     case "moved":
@@ -88,6 +88,33 @@ export function isHighlight(event) {
     default:
       return event.type === "timedOut" || event.type === "finished";
   }
+}
+
+/** Salle d'attente, ex. « 2 joueurs sur 4 ». */
+export const playerCount = (game) => `${plural(game.players.length, "joueur")} sur ${MAX_PLAYERS}`;
+
+/** Salle d'attente : ce que l'hôte peut faire, ou qui les autres attendent. */
+export function waitingAdvice(game) {
+  if (!isHost(game)) {
+    return `En attente ${ofName(findPlayer(game, game.hostId).name)}, qui lancera la partie.`;
+  }
+  if (!canStart(game)) return `Il faut au moins ${MIN_PLAYERS} joueurs pour lancer la partie.`;
+  return game.players.length < MAX_PLAYERS
+    ? "Vous pouvez lancer la partie ou attendre d'autres joueurs."
+    : "Tout le monde est là : vous pouvez lancer la partie.";
+}
+
+/**
+ * Annonce de la salle d'attente, seulement si le conseil a changé : l'hôte est
+ * prévenu une fois qu'il peut lancer, pas à chaque arrivée.
+ * @param {object|null} before état précédent
+ * @param {object} after
+ * @returns {string|null}
+ */
+export function waitingAnnouncement(before, after) {
+  if (after.status !== "waiting") return null;
+  const advice = waitingAdvice(after);
+  return before?.status === "waiting" && waitingAdvice(before) === advice ? null : advice;
 }
 
 /** À qui de jouer : titre du panneau. */

@@ -23,7 +23,9 @@ $world = new HttpWorld(
 );
 
 try {
-    foreach (['lobby', 'state', 'actions', 'concurrency', 'full-game'] as $group) {
+    $groups = ['lobby', 'start', 'state', 'actions', 'concurrency', 'start-concurrency', 'full-game'];
+
+    foreach ($groups as $group) {
         echo PHP_EOL, $group, PHP_EOL;
 
         foreach (require __DIR__ . "/http/$group.php" as $title => $case) {

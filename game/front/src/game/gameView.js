@@ -12,7 +12,7 @@ import {
 import { progressSteps } from "../board/pawnPath.js";
 import { setPageTitle } from "../ui/appHeader.js";
 import { wait } from "../utils/wait.js";
-import { describeEvent, isHighlight, turnAnnouncement, turnTitle } from "./gameMessages.js";
+import { describeEvent, isHighlight, turnAnnouncement, turnTitle, waitingAnnouncement } from "./gameMessages.js";
 import { activePlayer, findPlayer, isMyTurn, me } from "./gameState.js";
 
 /**
@@ -106,7 +106,11 @@ export function createGameView(parts) {
       pawnLayer.stopSliding();
       pawnLayer.sync(game.players);
       showPanels(update);
-      const spoken = [...messages.slice(-ANNOUNCED_EVENTS_MAX), turnAnnouncement(shownGame, game)];
+      const spoken = [
+        ...messages.slice(-ANNOUNCED_EVENTS_MAX),
+        waitingAnnouncement(shownGame, game),
+        turnAnnouncement(shownGame, game),
+      ];
       messages = [];
       shownGame = game;
       const text = spoken.filter(Boolean).join(" ");

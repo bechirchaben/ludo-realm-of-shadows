@@ -94,7 +94,10 @@ export const DICE_ROLL_FRAME_MS = 100;
 // Adresse de l'API, depuis la racine du site.
 export const API_ROOT = "/api";
 
+// Nombre de joueurs d'une partie : l'hôte peut la lancer à partir de MIN_PLAYERS.
+export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
+
 export const GAME_STATUSES = Object.freeze(["waiting", "playing", "finished"]);
 
 // Pseudo : longueur une fois les espaces du début et de la fin retirés.

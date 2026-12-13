@@ -14,19 +14,25 @@ namespace Ludo\Rules;
 final class GameEngine
 {
     /**
-     * Lance la partie : le joueur de la place 1 a la main.
+     * Lance la partie, avec 2 à 4 joueurs : l'hôte a la main en premier.
      */
     public function start(GameState $state, int $nowMs): Outcome
     {
-        if ($state->status !== GameStatus::Waiting || count($state->players) !== GameRules::PLAYERS) {
-            throw new \LogicException('Une partie commence une seule fois, avec 4 joueurs.');
+        $playerCount = count($state->players);
+
+        if (
+            $state->status !== GameStatus::Waiting
+            || $playerCount < GameRules::MIN_PLAYERS
+            || $playerCount > GameRules::MAX_PLAYERS
+        ) {
+            throw new \LogicException('Une partie commence une seule fois, avec 2 à 4 joueurs.');
         }
 
         $next = $state->copy();
         $next->status = GameStatus::Playing;
-        $next->turn = new Turn(1, $nowMs + GameRules::TURN_DURATION_MS);
+        $next->turn = new Turn(GameRules::HOST_SEAT, $nowMs + GameRules::TURN_DURATION_MS);
 
-        return new Outcome($next, [new GameEvent(EventType::Started, $next->players[1]->id)]);
+        return new Outcome($next, [new GameEvent(EventType::Started, $next->activePlayer()->id)]);
     }
 
     /**
@@ -104,7 +110,8 @@ final class GameEngine
             $player->rank = $next->rankedCount() + 1;
             $events[] = new GameEvent(EventType::Finished, $playerId, ['rank' => $player->rank]);
 
-            if ($next->rankedCount() === GameRules::RANKED_TO_END) {
+            // Il ne reste qu'un joueur non classé : il n'a plus d'adversaire.
+            if ($next->rankedCount() === count($next->players) - 1) {
                 $events[] = $this->endGame($next);
             } else {
                 $this->passTurn($next, $nowMs);
@@ -203,29 +210,31 @@ final class GameEngine
     }
 
     /**
-     * Donne la main au joueur suivant qui n'est pas encore classé, avec un
-     * minuteur neuf.
+     * Donne la main au joueur suivant, avec un minuteur neuf. Une place vide ou
+     * un joueur déjà classé est sauté.
      */
     private function passTurn(GameState $state, int $nowMs): void
     {
         $seat = $state->turn->seat;
 
         do {
-            $seat = $seat % GameRules::PLAYERS + 1;
-        } while ($state->players[$seat]->rank !== null);
+            $seat = $seat % GameRules::MAX_PLAYERS + 1;
+            $player = $state->players[$seat] ?? null;
+        } while ($player === null || $player->rank !== null);
 
         $state->turn = new Turn($seat, $nowMs + GameRules::TURN_DURATION_MS);
     }
 
     /**
-     * Trois joueurs sont classés : le dernier reçoit le rang 4.
+     * Un seul joueur n'est pas classé : il reçoit le dernier rang, égal au
+     * nombre de joueurs de la partie.
      */
     private function endGame(GameState $state): GameEvent
     {
         $winnerId = 0;
 
         foreach ($state->players as $player) {
-            $player->rank ??= GameRules::PLAYERS;
+            $player->rank ??= count($state->players);
 
             if ($player->rank === 1) {
                 $winnerId = $player->id;

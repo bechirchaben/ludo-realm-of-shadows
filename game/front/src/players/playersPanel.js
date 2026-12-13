@@ -70,7 +70,8 @@ export function setupPlayersPanel(panel) {
           isActive: game.turn?.playerId === player.id,
         })
       );
-      while (rows.length < MAX_PLAYERS) rows.push(FREE_SEAT);
+      // Une fois la partie lancée, plus personne ne peut prendre une place.
+      while (game.status === "waiting" && rows.length < MAX_PLAYERS) rows.push(FREE_SEAT);
       list.replaceChildren(...rows.map(generateStructure));
     },
   };

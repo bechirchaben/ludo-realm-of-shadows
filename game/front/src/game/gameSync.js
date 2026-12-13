@@ -14,6 +14,7 @@ export function nextDelay(failures) {
  * @param {{
  *   fetchState: (since: number|null, signal: AbortSignal) => Promise<object>,
  *   sendAction: (action: object, signal: AbortSignal) => Promise<object>,
+ *   startGame: (signal: AbortSignal) => Promise<void>,
  *   onUpdate: (update: {game: object, events: object[], receivedAt: number}) => void,
  *   onConnectionChange: (connected: boolean) => void,
  *   onSessionLost: () => void,
@@ -21,7 +22,7 @@ export function nextDelay(failures) {
  * }} options receivedAt : moment de la réponse, selon performance.now()
  */
 export function createGameSync({
-  fetchState, sendAction, onUpdate, onConnectionChange, onSessionLost,
+  fetchState, sendAction, startGame, onUpdate, onConnectionChange, onSessionLost,
   now = () => performance.now(),
 }) {
   const controller = new AbortController();
@@ -111,17 +112,20 @@ export function createGameSync({
   }
 
   /**
-   * Envoie une action. Un second envoi pendant le premier est ignoré.
-   * @returns {Promise<boolean>} vrai si le serveur l'a acceptée
+   * Fait un envoi au serveur. Un second envoi pendant le premier est ignoré.
+   * @param {(signal: AbortSignal) => Promise<object|void>} request rend le nouvel
+   *   état, ou rien si la réponse n'en contient pas
+   * @returns {Promise<boolean>} vrai si le serveur l'a accepté
    * @throws {Error} refus ou échec, après avoir demandé une mise à jour
    */
-  async function send(action) {
+  async function submit(request) {
     if (sending || stopped()) return false;
     sending = true;
     try {
-      const state = await sendAction(action, controller.signal);
+      const state = await request(controller.signal);
       if (stopped()) return false;
-      if (state.changed) accept(state);
+      if (!state) refresh();
+      else if (state.changed) accept(state);
       return true;
     } catch (error) {
       if (stopped() || handleSessionLoss(error)) return false;
@@ -132,11 +136,17 @@ export function createGameSync({
     }
   }
 
+  /** Envoie une action de jeu (mêmes retours et erreurs que `submit`). */
+  const send = (action) => submit((signal) => sendAction(action, signal));
+
+  /** Demande à lancer la partie (mêmes retours et erreurs que `submit`). */
+  const launch = () => submit(startGame);
+
   /** @param {{game: object, events: object[]}|null} first état déjà reçu, s'il y en a un */
   function start(first) {
     if (first) accept(first);
     poll();
   }
 
-  return { start, stop, send, refresh };
+  return { start, stop, send, launch, refresh };
 }

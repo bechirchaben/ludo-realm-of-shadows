@@ -23,11 +23,12 @@ const state = (version, ...eventVersions) => ({
 /** Synchronisation branchée sur des réponses données à la main. */
 function harness() {
   const log = { updates: [], connection: [], lost: 0, since: [], actions: [] };
-  const pending = { polls: [], actions: [] };
+  const pending = { polls: [], actions: [], starts: [] };
   const ask = (list) => new Promise((resolve, reject) => list.push({ resolve, reject }));
   const sync = createGameSync({
     fetchState: (since) => { log.since.push(since); return ask(pending.polls); },
     sendAction: (action) => { log.actions.push(action); return ask(pending.actions); },
+    startGame: () => ask(pending.starts),
     onUpdate: (update) => log.updates.push([update.game.version, update.events.map((event) => event.version), update.receivedAt]),
     onConnectionChange: (connected) => log.connection.push(connected),
     onSessionLost: () => { log.lost += 1; },
@@ -109,6 +110,48 @@ await check("version périmée : mise à jour demandée, erreur transmise", asyn
   assert.deepEqual(log.since, [4, 4]);
   assert.equal(log.lost, 0);
   sync.stop();
+});
+
+/** Synchronisation au repos : première interrogation terminée. */
+async function idle() {
+  const tools = harness();
+  tools.sync.start(state(4));
+  tools.pending.polls[0].resolve({ changed: false });
+  await tick();
+  return tools;
+}
+
+await check("lancer la partie : un seul envoi, puis l'état est redemandé tout de suite", async () => {
+  const { sync, log, pending } = await idle();
+  const launched = sync.launch();
+  assert.equal(await sync.launch(), false);
+  assert.equal(pending.starts.length, 1);
+  assert.deepEqual(log.since, [4]);
+  pending.starts[0].resolve();
+  assert.equal(await launched, true);
+  assert.deepEqual(log.since, [4, 4]);
+  sync.stop();
+});
+
+await check("lancement refusé ou coupé : erreur transmise, état redemandé, nouvel essai possible", async () => {
+  for (const error of [new ApiError(409, "NOT_ENOUGH_PLAYERS"), new ApiError(409, "GAME_ALREADY_STARTED"), new NetworkError("x")]) {
+    const { sync, log, pending } = await idle();
+    const launched = sync.launch();
+    pending.starts[0].reject(error);
+    await assert.rejects(launched, error);
+    assert.deepEqual([log.since, log.lost], [[4, 4], 0]);
+    sync.launch();
+    assert.equal(pending.starts.length, 2);
+    sync.stop();
+  }
+});
+
+await check("lancement avec un jeton refusé : session perdue, sans autre message", async () => {
+  const { sync, log, pending } = await idle();
+  const launched = sync.launch();
+  pending.starts[0].reject(new ApiError(401, "UNAUTHENTICATED"));
+  assert.equal(await launched, false);
+  assert.deepEqual([log.lost, log.since], [1, [4]]);
 });
 
 await check("réseau coupé : signalé une fois, reprise signalée une fois", async () => {

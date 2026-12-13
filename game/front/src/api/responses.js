@@ -11,6 +11,7 @@ import {
   GAME_STATUSES,
   MAX_PLAYERS,
   MAX_SIXES_IN_A_ROW,
+  MIN_PLAYERS,
   TURN_STEPS,
 } from "../config/constants.js";
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
@@ -66,10 +67,13 @@ export function readGame(game) {
   const ids = players.map((player) => player.id);
   expect(players.length <= MAX_PLAYERS && areDistinct(ids) && ids.includes(game.you)
     && areDistinct(players.map((player) => player.camp)), "liste des joueurs");
+  // Seule la salle d'attente peut avoir un joueur unique.
+  expect(game.status === "waiting" || players.length >= MIN_PLAYERS, "nombre de joueurs");
+  expect(ids.includes(game.hostId), "hôte");
   const turn = game.turn === null ? null : readTurn(game.turn, ids);
   expect((game.status === "playing") === (turn !== null), "tour selon le statut");
-  const { id, code, status, version, you } = game;
-  return { id, code, status, version, you, players, turn, lastRoll: readLastRoll(game.lastRoll) };
+  const { id, code, status, version, you, hostId } = game;
+  return { id, code, status, version, you, hostId, players, turn, lastRoll: readLastRoll(game.lastRoll) };
 }
 
 const isCapture = (item) => isObject(item) && isId(item.playerId) && isPawn(item.pawn);

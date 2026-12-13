@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ludo\Http;
 
 use App\Lib\Http\HttpException;
+use Ludo\Rules\GameRules;
 use Ludo\Rules\RuleException;
 
 /**
@@ -24,7 +25,24 @@ final class ApiError
 
     public static function gameFull(): HttpException
     {
-        return new HttpException(409, 'GAME_FULL', 'Cette partie a déjà ses 4 joueurs.');
+        return new HttpException(409, 'GAME_FULL', 'Cette partie est complète ou déjà commencée.');
+    }
+
+    public static function notHost(): HttpException
+    {
+        return new HttpException(403, 'NOT_HOST', "Seul l'hôte peut lancer la partie.");
+    }
+
+    public static function gameAlreadyStarted(): HttpException
+    {
+        return new HttpException(409, 'GAME_ALREADY_STARTED', 'Cette partie a déjà été lancée.');
+    }
+
+    public static function notEnoughPlayers(): HttpException
+    {
+        $message = sprintf('Il faut au moins %d joueurs pour lancer la partie.', GameRules::MIN_PLAYERS);
+
+        return new HttpException(409, 'NOT_ENOUGH_PLAYERS', $message);
     }
 
     public static function nameTaken(): HttpException

@@ -53,6 +53,14 @@ final class GameRepository
     }
 
     /**
+     * Verrouille une partie jusqu'à la fin de la transaction, comme lockByCode().
+     */
+    public function lock(int $gameId): void
+    {
+        $this->db->run('SELECT id FROM games WHERE id = ? FOR UPDATE', [$gameId]);
+    }
+
+    /**
      * Charge toute la partie en UNE requête : l'état lu est donc cohérent, même
      * si un autre joueur enregistre un coup au même moment.
      */

@@ -61,6 +61,11 @@ export async function fetchState({ gameId, token }, since, signal) {
   return checked(readState, await request("GET", path, { token, signal }));
 }
 
+/** Lance la partie (hôte seulement). Réponse 204, sans corps : rien à lire. */
+export async function startGame({ gameId, token }, signal) {
+  await request("POST", `/games/${gameId}/start`, { token, signal });
+}
+
 /** @param {{type: "roll"|"move", version: number, pawn?: number}} action */
 export async function sendAction({ gameId, token }, action, signal) {
   const path = `/games/${gameId}/actions`;

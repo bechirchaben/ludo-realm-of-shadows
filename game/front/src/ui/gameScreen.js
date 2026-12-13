@@ -4,7 +4,7 @@
 // demandes au serveur).
 
 import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
-import { fetchState, sendAction } from "../api/apiClient.js";
+import { fetchState, sendAction, startGame } from "../api/apiClient.js";
 import { createActiveCamp } from "../board/activeCamp.js";
 import { buildBoardGeometry } from "../board/boardGeometry.js";
 import { buildBoardModel } from "../board/boardModel.js";
@@ -77,7 +77,9 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
     onPlay: (pawn) => controls.play(pawn),
     onPreview: (pawn) => controls.preview(pawn),
   });
-  const waitingPanel = setupWaitingPanel(element(IDS.waiting), { announce });
+  const waitingPanel = setupWaitingPanel(element(IDS.waiting), {
+    onStart: () => sync.launch(), announce,
+  });
   const resultBanner = setupResultBanner(element(IDS.result), { onNewGame });
 
   const controls = createTurnControls({
@@ -108,6 +110,7 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
   const sync = createGameSync({
     fetchState: (since, signal) => fetchState(session, since, signal),
     sendAction: (action, signal) => sendAction(session, action, signal),
+    startGame: (signal) => startGame(session, signal),
     onUpdate(update) {
       showStatus(null);
       eventPlayer.push(update);
@@ -115,7 +118,7 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
     onConnectionChange(connected) {
       showStatus(connected ? null : LOST_CONNECTION);
       announce(connected ? "Connexion rétablie." : LOST_CONNECTION);
-      if (connected) controls.connectionRestored();
+      if (connected) [controls, waitingPanel].forEach((part) => part.connectionRestored());
     },
     onSessionLost,
   });

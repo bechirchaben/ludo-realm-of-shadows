@@ -2,12 +2,21 @@
 // Module pur : il ne décide d'aucune règle, il répond à des questions comme
 // « est-ce mon tour ? » à partir de ce que le serveur a écrit.
 
+import { MIN_PLAYERS } from "../config/constants.js";
+
 export const findPlayer = (game, playerId) =>
   game.players.find((player) => player.id === playerId) ?? null;
 
 export const me = (game) => findPlayer(game, game.you);
 
 export const activePlayer = (game) => (game.turn ? findPlayer(game, game.turn.playerId) : null);
+
+/** Vrai si j'ai créé la partie : moi seul peux la lancer. */
+export const isHost = (game) => game.hostId === game.you;
+
+/** Vrai si je peux lancer la partie maintenant. */
+export const canStart = (game) =>
+  game.status === "waiting" && isHost(game) && game.players.length >= MIN_PLAYERS;
 
 export const isMyTurn = (game) => game.turn !== null && game.turn.playerId === game.you;
 

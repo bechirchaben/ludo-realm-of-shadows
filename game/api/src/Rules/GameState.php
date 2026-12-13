@@ -10,7 +10,8 @@ namespace Ludo\Rules;
 final class GameState
 {
     /**
-     * @param array<int, PlayerState> $players rangés par place (1 à 4)
+     * @param array<int, PlayerState> $players rangés par place (1 à 4) ; des places
+     *        peuvent manquer (1 et 3 à deux joueurs)
      */
     public function __construct(
         public GameStatus $status,
@@ -39,6 +40,20 @@ final class GameState
     public function activePlayer(): ?PlayerState
     {
         return $this->turn === null ? null : $this->players[$this->turn->seat];
+    }
+
+    /**
+     * Place à donner au prochain joueur, ou null si la partie est complète.
+     */
+    public function nextFreeSeat(): ?int
+    {
+        foreach (GameRules::SEAT_ORDER as $seat) {
+            if (!isset($this->players[$seat])) {
+                return $seat;
+            }
+        }
+
+        return null;
     }
 
     /**

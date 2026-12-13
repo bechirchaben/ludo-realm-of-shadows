@@ -19,6 +19,6 @@ enum EventType: string
      */
     public function isAutomatic(): bool
     {
-        return !in_array($this, [self::Joined, self::Rolled, self::Moved], true);
+        return !in_array($this, [self::Joined, self::Started, self::Rolled, self::Moved], true);
     }
 }

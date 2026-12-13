@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
-import { canRoll, isMyTurn, playablePawns, ranking, winner } from "../game/gameState.js";
+import { canRoll, canStart, isHost, isMyTurn, playablePawns, ranking, winner } from "../game/gameState.js";
 
 let passed = 0;
 function check(description, test) {
@@ -39,11 +39,22 @@ check("lancer ou jouer : seulement à mon tour et à la bonne étape", () => {
   assert.deepEqual(playablePawns({ you: 3, turn: turn(4, "move", [0, 2]) }), []);
 });
 
+check("lancer la partie : l'hôte seul, en salle d'attente, dès 2 joueurs", () => {
+  const room = (count, more) => ({ status: "waiting", you: 1, hostId: 1, players: Array(count).fill({}), ...more });
+  assert.deepEqual([1, 2, 3, 4].map((count) => canStart(room(count))), [false, true, true, true]);
+  assert.equal(canStart(room(2, { you: 2 })), false);
+  assert.equal(canStart(room(2, { status: "playing" })), false);
+  assert.deepEqual([isHost(room(1)), isHost(room(2, { you: 2 }))], [true, false]);
+});
+
 check("classement et vainqueur", () => {
   const players = [{ id: 1, rank: 2 }, { id: 2, rank: null }, { id: 3, rank: 1 }, { id: 4, rank: null }];
   assert.deepEqual(ranking({ players }).map((player) => player.id), [3, 1]);
   assert.equal(winner({ players }).id, 3);
   assert.equal(winner({ players: [{ id: 1, rank: null }] }), null);
+  // À deux : classement complet dès la première victoire.
+  const two = [{ id: 1, seat: 1, rank: 2 }, { id: 2, seat: 3, rank: 1 }];
+  assert.deepEqual(ranking({ players: two }).map((player) => player.id), [2, 1]);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

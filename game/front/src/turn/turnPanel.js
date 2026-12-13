@@ -1,5 +1,5 @@
 // Panneau « Tour » : à qui de jouer, ce qui est attendu, et le temps restant,
-// les mêmes pour les 4 joueurs. À zéro, on attend simplement le serveur : lui
+// les mêmes pour tous les joueurs. À zéro, on attend simplement le serveur : lui
 // seul fait passer la main.
 
 import { TIMER_REFRESH_MS } from "../config/constants.js";

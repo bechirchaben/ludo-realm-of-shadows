@@ -24,7 +24,7 @@ final class HttpWorld
     }
 
     /**
-     * Crée une partie avec ce nombre de joueurs.
+     * Crée une partie avec ce nombre de joueurs, sans la lancer.
      *
      * @return array{id: int, code: string, tokens: list<string>, players: list<int>} joueurs dans l'ordre des places
      */
@@ -35,19 +35,47 @@ final class HttpWorld
         $game = [
             'id' => $first['json']['game']['id'],
             'code' => $first['json']['game']['code'],
-            'tokens' => [$first['json']['token']],
-            'players' => [$first['json']['playerId']],
         ];
         $this->gameIds[] = $game['id'];
+        // Les joueurs n'arrivent pas dans l'ordre des places : on les range par place.
+        $bySeat = [1 => $first['json']];
 
         for ($number = 2; $number <= $playerCount; $number++) {
             $next = $this->api->call('POST', '/games/join', null, ['code' => $game['code'], 'name' => "Joueur $number"]);
             $this->check->same(200, $next['status'], "arrivée du joueur $number");
-            $game['tokens'][] = $next['json']['token'];
-            $game['players'][] = $next['json']['playerId'];
+            $seats = array_column($next['json']['game']['players'], 'seat', 'id');
+            $bySeat[$seats[$next['json']['playerId']]] = $next['json'];
         }
 
+        ksort($bySeat);
+        $game['tokens'] = array_column($bySeat, 'token');
+        $game['players'] = array_column($bySeat, 'playerId');
+
         return $game;
+    }
+
+    /**
+     * Crée une partie et la lance : sa version vaut le nombre de joueurs + 1.
+     *
+     * @return array{id: int, code: string, tokens: list<string>, players: list<int>} comme newGame()
+     */
+    public function newStartedGame(int $playerCount): array
+    {
+        $game = $this->newGame($playerCount);
+        $this->check->same(204, $this->start($game)['status'], 'lancement');
+
+        return $game;
+    }
+
+    /**
+     * Demande le lancement, par défaut au nom de l'hôte (joueur 0).
+     *
+     * @param array<mixed>|string|null $body
+     * @return array{status: int, json: array<string, mixed>, headers: string}
+     */
+    public function start(array $game, int $player = 0, array|string|null $body = null): array
+    {
+        return $this->api->call('POST', "/games/{$game['id']}/start", $game['tokens'][$player], $body);
     }
 
     /**

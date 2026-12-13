@@ -12,17 +12,19 @@ use Ludo\Rules\GameStatus;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
-$gameCount = 200;
+$gameCount = 200; // pour chaque nombre de joueurs
 $maxActions = 20_000;
 
 // Ce qui doit être vrai après chaque action, quelle que soit la partie.
 $checkInvariants = function (Checker $check, Table $table): void {
     $camps = [];
     $ranks = [];
+    // Tous les rangs sauf le dernier demandent d'avoir rentré ses 4 personnages.
+    $earnedRanks = range(1, count($table->state->players) - 1);
 
     foreach ($table->state->players as $seat => $player) {
         $check->same([0, 1, 2, 3], array_keys($player->pawns), 'numéros des personnages');
-        $check->same($player->hasFinished(), in_array($player->rank, [1, 2, 3], true), 'classé = 4 arrivés');
+        $check->same($player->hasFinished(), in_array($player->rank, $earnedRanks, true), 'classé = 4 arrivés');
 
         if ($player->rank !== null) {
             $ranks[] = $player->rank;
@@ -51,18 +53,23 @@ $checkInvariants = function (Checker $check, Table $table): void {
     }
 };
 
-return [
-    "$gameCount parties complètes au hasard" => function (Checker $check) use (
+$cases = [];
+
+foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
+    $playerCount = count($seats);
+    $cases["$gameCount parties complètes au hasard, à $playerCount joueurs"] = function (Checker $check) use (
         $checkInvariants,
         $gameCount,
         $maxActions,
+        $seats,
+        $playerCount,
     ): void {
         $totals = ['moved' => 0, 'captured' => 0, 'timedOut' => 0, 'turnCancelled' => 0];
         $winners = [];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
             $random = new Randomizer(new Mt19937($seed));
-            $table = new Table();
+            $table = new Table([], $seats);
             $actions = 0;
 
             while ($table->state->status === GameStatus::Playing) {
@@ -85,10 +92,10 @@ return [
                 $checkInvariants($check, $table);
             }
 
-            $ranks = array_map(fn ($player) => $player->rank, $table->state->players);
+            $ranks = $table->ranks();
             $winners[array_search(1, $ranks, true)] = true;
             sort($ranks);
-            $check->same([1, 2, 3, 4], $ranks, "classement de la partie $seed");
+            $check->same(range(1, $playerCount), $ranks, "classement de la partie $seed");
         }
 
         // La simulation n'a de valeur que si elle passe par tous les cas.
@@ -96,7 +103,9 @@ return [
             $check->true($count > 0, "au moins un cas « $name »");
         }
 
-        $check->same(4, count($winners), 'nombre de places qui ont gagné au moins une fois');
+        $check->same($playerCount, count($winners), 'nombre de places qui ont gagné au moins une fois');
         echo '          ', json_encode($totals), PHP_EOL;
-    },
-];
+    };
+}
+
+return $cases;

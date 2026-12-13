@@ -10,8 +10,14 @@ namespace Ludo\Rules;
 final class GameRules
 {
     // Joueurs
-    public const int PLAYERS = 4;
-    public const int RANKED_TO_END = self::PLAYERS - 1;
+    public const int MIN_PLAYERS = 2;
+    public const int MAX_PLAYERS = 4;
+
+    /** Place de l'hôte : il crée la partie, la lance et joue en premier. */
+    public const int HOST_SEAT = 1;
+
+    /** Ordre dans lequel les places sont données : à deux, les camps sont face à face. */
+    public const array SEAT_ORDER = [1, 3, 2, 4];
 
     /** Camp de chaque place. */
     public const array CAMPS = [1 => 'red', 2 => 'blue', 3 => 'green', 4 => 'pink'];

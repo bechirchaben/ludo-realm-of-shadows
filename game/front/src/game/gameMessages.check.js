@@ -2,7 +2,10 @@
 //   node game/front/src/game/gameMessages.check.js
 
 import assert from "node:assert/strict";
-import { choiceText, describeEvent, isHighlight, ofName, turnAnnouncement, turnInstruction, turnTitle } from "./gameMessages.js";
+import {
+  choiceText, describeEvent, isHighlight, ofName, playerCount, turnAnnouncement, turnInstruction, turnTitle,
+  waitingAdvice, waitingAnnouncement,
+} from "./gameMessages.js";
 
 let passed = 0;
 function check(description, test) {
@@ -53,6 +56,37 @@ check("arrivées, temps écoulé, classement, fin", () => {
   assert.equal(say("gameOver", 2), "La partie est terminée.");
   assert.equal(say("joined", 99), null);
   assert.equal(say("inconnu", 1), null);
+});
+
+check("début de partie : le vrai nombre de joueurs", () => {
+  const started = { type: "started", playerId: 1 };
+  const say = (count) => describeEvent(started, { ...game, players: players.slice(0, count) });
+  assert.deepEqual([2, 3, 4].map(say), ["La partie commence à 2 joueurs.", "La partie commence à 3 joueurs.", "La partie commence à 4 joueurs."]);
+});
+
+const waiting = (you, count) => ({ status: "waiting", you, hostId: 1, turn: null, players: players.slice(0, count) });
+
+check("salle d'attente : nombre de joueurs et conseil, pour l'hôte et les autres", () => {
+  assert.deepEqual([1, 2, 4].map((count) => playerCount(waiting(1, count))),
+    ["1 joueur sur 4", "2 joueurs sur 4", "4 joueurs sur 4"]);
+  assert.equal(waitingAdvice(waiting(1, 1)), "Il faut au moins 2 joueurs pour lancer la partie.");
+  assert.equal(waitingAdvice(waiting(1, 2)), "Vous pouvez lancer la partie ou attendre d'autres joueurs.");
+  assert.equal(waitingAdvice(waiting(1, 3)), waitingAdvice(waiting(1, 2)));
+  assert.equal(waitingAdvice(waiting(1, 4)), "Tout le monde est là : vous pouvez lancer la partie.");
+  assert.equal(waitingAdvice(waiting(2, 2)), "En attente d'Alice, qui lancera la partie.");
+  assert.equal(waitingAdvice({ ...waiting(1, 2), hostId: 2 }), "En attente de Bob, qui lancera la partie.");
+});
+
+check("annonce de la salle d'attente : une fois par changement de conseil", () => {
+  const say = (you, from, to) => waitingAnnouncement(from && waiting(you, from), waiting(you, to));
+  assert.equal(say(1, 1, 2), "Vous pouvez lancer la partie ou attendre d'autres joueurs.");
+  assert.equal(say(1, 2, 3), null);
+  assert.equal(say(1, 3, 4), "Tout le monde est là : vous pouvez lancer la partie.");
+  // Page rechargée : l'hôte l'entend de nouveau.
+  assert.equal(say(1, null, 2), "Vous pouvez lancer la partie ou attendre d'autres joueurs.");
+  assert.equal(say(2, null, 2), "En attente d'Alice, qui lancera la partie.");
+  assert.equal(say(2, 2, 3), null);
+  assert.equal(waitingAnnouncement(waiting(1, 2), game), null);
 });
 
 check("événements marquants : capture, arrivée, troisième 6, temps écoulé, classement", () => {

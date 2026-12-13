@@ -41,13 +41,17 @@ $choosePawn = function (array $state, array $board): int {
     return $movable[0];
 };
 
-return [
-    'Partie complète à 4, du premier lancer au classement' => function (HttpWorld $world, Checker $check) use (
+$cases = [];
+
+foreach ([2, 3, 4] as $playerCount) {
+    $title = "Partie complète à $playerCount, du premier lancer au classement";
+    $cases[$title] = function (HttpWorld $world, Checker $check) use (
         $applyEvent,
         $readBoard,
         $choosePawn,
+        $playerCount,
     ): void {
-        $game = $world->newGame(4);
+        $game = $world->newStartedGame($playerCount);
         $state = $world->state($game);
         $board = $readBoard($state);
         $faces = [];
@@ -85,7 +89,7 @@ return [
             // Un autre joueur se synchronise avec la version précédente.
             if ($state['version'] % 10 === 0) {
                 $path = "/games/{$game['id']}/state?since={$before['version']}";
-                $other = $world->api->call('GET', $path, $game['tokens'][($player + 1) % 4])['json'];
+                $other = $world->api->call('GET', $path, $game['tokens'][($player + 1) % $playerCount])['json'];
                 $check->same($answer['json']['events'], $other['events'], 'mêmes événements pour les autres');
                 $check->same($readBoard($state), $readBoard($other['game']), 'même plateau pour les autres');
             }
@@ -93,7 +97,7 @@ return [
 
         $ranks = array_column($state['players'], 'rank');
         sort($ranks);
-        $check->same([1, 2, 3, 4], $ranks, 'classement');
+        $check->same(range(1, $playerCount), $ranks, 'classement');
         $check->same(['finished', null], [$state['status'], $state['turn']], 'fin');
         $events = $answer['json']['events'];
         $check->same(['moved', 'finished', 'gameOver'], array_column($events, 'type'), 'derniers événements');
@@ -103,6 +107,7 @@ return [
 
         $late = $world->act($game, 0, ['type' => 'roll', 'version' => $state['version']]);
         $world->expectError(409, 'GAME_NOT_PLAYING', $late);
+        $world->expectError(409, 'GAME_ALREADY_STARTED', $world->start($game));
 
         $all = $world->api->call('GET', "/games/{$game['id']}/state?since=0", $game['tokens'][0])['json']['events'];
         $check->same(50, count($all), 'au plus 50 événements');
@@ -113,5 +118,7 @@ return [
 
         ksort($faces);
         echo "          $turns tours, {$state['version']} versions, faces : ", json_encode($faces), PHP_EOL;
-    },
-];
+    };
+}
+
+return $cases;

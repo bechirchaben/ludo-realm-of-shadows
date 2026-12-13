@@ -10,6 +10,7 @@ use Ludo\Controllers\CreateGameController;
 use Ludo\Controllers\GetGameStateController;
 use Ludo\Controllers\JoinGameController;
 use Ludo\Controllers\PlayActionController;
+use Ludo\Controllers\StartGameController;
 use Ludo\Database\ConnectionFactory;
 use Ludo\Dice\RandomDiceRoller;
 use Ludo\Game\ActionRepository;
@@ -37,6 +38,7 @@ final class ControllerFactory
         return match ($class) {
             CreateGameController::class => new CreateGameController($this->lobby($db)),
             JoinGameController::class => new JoinGameController($this->lobby($db)),
+            StartGameController::class => new StartGameController($this->auth($db), $this->lobby($db)),
             GetGameStateController::class => new GetGameStateController($this->auth($db), $this->play($db)),
             PlayActionController::class => new PlayActionController($this->auth($db), $this->play($db)),
             default => throw new \LogicException("Contrôleur à ajouter dans ControllerFactory : $class"),

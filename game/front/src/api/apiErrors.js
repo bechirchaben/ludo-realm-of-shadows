@@ -1,5 +1,6 @@
 // Erreurs de l'API et leur message pour le joueur. Module pur.
 
+import { MIN_PLAYERS } from "../config/constants.js";
 import { isObject } from "../utils/checks.js";
 
 // Refus qui prouvent que la session de cet onglet ne vaut plus rien. Tout autre
@@ -40,19 +41,24 @@ export function toApiError(status, body) {
 const NETWORK_MESSAGE = "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.";
 const DEFAULT_MESSAGE = "Le serveur a rencontré un problème. Réessayez dans un instant.";
 
-// STALE_VERSION n'y est pas : la partie se remet à jour seule, sans alarmer.
+// Refus sans message : la partie a seulement avancé entre-temps. L'écran se
+// remet à jour seul, sans alarmer.
+const SILENT_CODES = Object.freeze(["STALE_VERSION", "GAME_ALREADY_STARTED"]);
+
 const MESSAGES = Object.freeze({
   NOT_YOUR_TURN: "Ce n'est plus votre tour.",
   WRONG_STEP: "Ce n'est pas le moment pour cette action.",
   ILLEGAL_MOVE: "Ce personnage ne peut pas jouer cette face.",
   GAME_NOT_PLAYING: "La partie n'est pas en cours.",
+  NOT_HOST: "Seule la personne qui a créé la partie peut la lancer.",
+  NOT_ENOUGH_PLAYERS: `Il faut au moins ${MIN_PLAYERS} joueurs pour lancer la partie.`,
 });
 
 /** Message d'une action refusée ou en échec ; null s'il n'y a rien à dire. */
 export function actionErrorMessage(error) {
   if (error instanceof NetworkError) return NETWORK_MESSAGE;
   if (!(error instanceof ApiError)) return DEFAULT_MESSAGE;
-  if (error.code === "STALE_VERSION") return null;
+  if (SILENT_CODES.includes(error.code)) return null;
   return Object.hasOwn(MESSAGES, error.code) ? MESSAGES[error.code] : DEFAULT_MESSAGE;
 }
 

@@ -132,6 +132,18 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Écarté** : WebSocket (demande un serveur permanent en PHP, et le mode de synchronisation doit faire l'objet d'un
   ADR) ; attendre les comptes pour jouer.
 
+## 2026-12-13 — De 2 à 4 joueurs, et c'est l'hôte qui lance
+
+- **Besoin** : Florian a testé le jeu ; il fallait être exactement 4 et la partie démarrait toute seule.
+- **Décision** (Florian) : une partie se joue de 2 à 4 joueurs. Celui qui l'a créée, l'hôte, la lance avec un bouton dès
+  qu'ils sont 2 ; elle ne démarre plus jamais seule, même à 4. Remplace « exactement 4 joueurs » de la décision
+  précédente. À deux, les camps sont face à face (rouge et vert) : les places sont données dans l'ordre 1, 3, 2, 4.
+- **Pourquoi** : on peut jouer entre amis sans être au complet, et l'hôte attend qui il veut. Face à face, aucun des deux
+  joueurs n'a l'autre juste derrière lui.
+- **Écarté** : un démarrage automatique à 4 (l'hôte ne choisit plus le moment) ; le bouton « prêt » de chaque joueur
+  (prévu par l'équipe, pas utile pour l'instant).
+- **À valider en équipe** : le minimum de 2 joueurs (l'équipe avait prévu 3 à 4).
+
 ## 2026-12-13 — Trois ajouts au framework PHP
 
 - **Besoin** : l'API du jeu demande des adresses avec paramètres, une base de données et des erreurs en JSON.

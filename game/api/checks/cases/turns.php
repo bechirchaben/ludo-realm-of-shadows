@@ -6,10 +6,6 @@ declare(strict_types=1);
 
 use Ludo\Checks\Checker;
 use Ludo\Checks\Table;
-use Ludo\Rules\GameEngine;
-use Ludo\Rules\GameState;
-use Ludo\Rules\GameStatus;
-use Ludo\Rules\PlayerState;
 
 return [
     'Les 4 joueurs jouent à tour de rôle, puis on recommence' => function (Checker $check): void {
@@ -19,16 +15,6 @@ return [
             $table->roll(3);
             $check->true($table->events[0]->data['noMovePossible'], 'aucun déplacement possible');
         }
-    },
-    'La partie commence seulement avec 4 joueurs' => function (Checker $check): void {
-        $players = [1 => new PlayerState(10, 1, 'A'), 2 => new PlayerState(20, 2, 'B')];
-        $refused = false;
-        try {
-            (new GameEngine())->start(new GameState(GameStatus::Waiting, $players), 0);
-        } catch (LogicException) {
-            $refused = true;
-        }
-        $check->true($refused, 'départ refusé à 2 joueurs');
     },
     "Un joueur ne peut ni lancer ni déplacer pendant le tour d'un autre" => function (Checker $check): void {
         $table = new Table([1 => [5, null, null, null], 2 => [5, null, null, null]]);

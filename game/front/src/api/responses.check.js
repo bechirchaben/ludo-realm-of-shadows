@@ -21,7 +21,7 @@ const player = (id, seat, camp, progress = [null, null, null, null]) => ({
 
 // Exemple du contrat, complété à 4 joueurs.
 const game = {
-  id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3,
+  id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3,
   players: [player(3, 1, "red", [12, null, 53, 56]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
   turn: { playerId: 3, step: "move", face: 6, sixesInARow: 1, movablePawns: [0, 1], remainingMs: 48200, durationMs: 60000 },
   lastRoll: { playerId: 3, face: 6 },
@@ -42,6 +42,15 @@ check("les champs inconnus sont ignorés, à tous les niveaux", () => {
   assert.deepEqual(readGame(extended), game);
 });
 
+check("partie à 2 ou 3 joueurs : lue, même avec une place vide entre deux", () => {
+  const [red, , green, pink] = game.players;
+  for (const players of [[red, green], [red, green, pink]]) {
+    assert.deepEqual(readGame({ ...game, players }), { ...game, players });
+  }
+  // L'hôte n'est pas forcément le joueur de cette fenêtre.
+  assert.equal(readGame({ ...game, you: 5 }).hostId, 3);
+});
+
 check("un état hors contrat est refusé", () => {
   const change = (edit) => {
     const copy = structuredClone(game);
@@ -53,6 +62,9 @@ check("un état hors contrat est refusé", () => {
     change((g) => { g.version = "41"; }),
     change((g) => { g.status = "night"; }),
     change((g) => { g.you = 99; }),
+    change((g) => { g.hostId = 99; }),
+    change((g) => { delete g.hostId; }),
+    change((g) => { g.players = g.players.slice(0, 1); }),
     change((g) => { g.turn = null; }),
     change((g) => { g.turn.playerId = 99; }),
     change((g) => { g.turn.step = "lancer"; }),
@@ -135,6 +147,12 @@ check("messages d'une action : version périmée sans message, réseau et refus 
   for (const error of [new ApiError(500, "INTERNAL_ERROR"), new ApiError(500, "toString"), new Error("x"), null]) {
     assert.match(actionErrorMessage(error), /problème/);
   }
+});
+
+check("messages du lancement : refus expliqués, partie déjà lancée sans message", () => {
+  assert.equal(actionErrorMessage(new ApiError(403, "NOT_HOST")), "Seule la personne qui a créé la partie peut la lancer.");
+  assert.equal(actionErrorMessage(new ApiError(409, "NOT_ENOUGH_PLAYERS")), "Il faut au moins 2 joueurs pour lancer la partie.");
+  assert.equal(actionErrorMessage(new ApiError(409, "GAME_ALREADY_STARTED")), null);
 });
 
 check("messages d'entrée en partie : sous le bon champ", () => {

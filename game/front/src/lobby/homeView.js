@@ -2,7 +2,13 @@
 // « Rejoindre une partie ». Chaque champ a son étiquette, son aide et la place
 // de son message d'erreur, reliées entre elles pour les lecteurs d'écran.
 
-import { CODE_LENGTH, NAME_MAX_LENGTH, NAME_MIN_LENGTH } from "../config/constants.js";
+import {
+  CODE_LENGTH,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  NAME_MAX_LENGTH,
+  NAME_MIN_LENGTH,
+} from "../config/constants.js";
 import { headerStructure } from "../ui/appHeader.js";
 
 function fieldStructure({ formId, name, label, help, props }) {
@@ -72,7 +78,10 @@ export function homeStructure() {
           {
             tag: "p",
             props: { class: "home__intro" },
-            children: ["Un Ludo en ligne à 4 joueurs : créez une partie et envoyez son code à vos amis, ou rejoignez la leur."],
+            children: [
+              `Un Ludo en ligne de ${MIN_PLAYERS} à ${MAX_PLAYERS} joueurs : créez une partie et envoyez `
+                + "son code à vos amis, ou rejoignez la leur.",
+            ],
           },
           {
             tag: "div",

@@ -50,20 +50,20 @@ return [
         HttpWorld $world,
         Checker $check,
     ): void {
-        $game = $world->newGame(4);
+        $game = $world->newStartedGame(4);
         $world->setDeadline($game['id'], -5_000);
         $answers = $world->race($game, array_map(
-            fn (string $token) => ['GET', "/games/{$game['id']}/state?since=4", $token],
+            fn (string $token) => ['GET', "/games/{$game['id']}/state?since=5", $token],
             $game['tokens'],
         ));
 
         foreach ($answers as $answer) {
             $check->same(200, $answer['status'], 'statut HTTP');
-            $check->same(5, $answer['json']['game']['version'], 'version');
+            $check->same(6, $answer['json']['game']['version'], 'version');
             $check->same($game['players'][1], $answer['json']['game']['turn']['playerId'], 'joueur actif');
             $check->true($answer['json']['game']['turn']['remainingMs'] > 55_000, 'nouveau tour de 60 s');
             $check->same([
-                ['type' => 'timedOut', 'version' => 5, 'playerId' => $game['players'][0]],
+                ['type' => 'timedOut', 'version' => 6, 'playerId' => $game['players'][0]],
             ], $answer['json']['events'], 'événements');
         }
 
@@ -73,9 +73,9 @@ return [
         HttpWorld $world,
         Checker $check,
     ): void {
-        $game = $world->newGame(4);
+        $game = $world->newStartedGame(4);
         $world->setPawns($game['players'][0], [10, 56, 56, 56]);
-        $world->act($game, 0, ['type' => 'roll', 'version' => 4]);
+        $world->act($game, 0, ['type' => 'roll', 'version' => 5]);
         $world->setDeadline($game['id'], -1);
         $state = $world->state($game);
         $check->same(10, $state['players'][0]['pawns'][0]['progress'], 'personnage inchangé');
@@ -86,7 +86,7 @@ return [
         ], 'tour suivant');
     },
     'Le temps restant vient du serveur' => function (HttpWorld $world, Checker $check): void {
-        $game = $world->newGame(4);
+        $game = $world->newStartedGame(4);
         $world->setDeadline($game['id'], 12_000);
         $remaining = $world->state($game)['turn']['remainingMs'];
         $check->true($remaining > 10_000 && $remaining <= 12_000, "temps restant ($remaining)");

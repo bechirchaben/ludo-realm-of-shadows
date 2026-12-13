@@ -27,5 +27,10 @@ try {
 
 http_response_code($response->statusCode);
 header('Content-Type: application/json; charset=utf-8');
+if ($response->content === '') {
+    // Réponse sans corps (204) : pas de type de contenu à annoncer. Retiré après
+    // coup, sinon PHP ajoute « text/html » tout seul.
+    header_remove('Content-Type');
+}
 header('Cache-Control: no-store');
 echo $response->content;

@@ -59,8 +59,7 @@ return [
         $table->roll(1)->move(0)->roll(1)->move(0)->roll(1)->move(0)->roll(1)->move(0);
         $check->same(['moved', 'finished', 'gameOver'], $table->eventTypes(), 'événements');
         $check->same(20, $table->events[2]->playerId, 'vainqueur');
-        $ranks = array_map(fn ($player) => $player->rank, $table->state->players);
-        $check->same([1 => 4, 2 => 1, 3 => 2, 4 => 3], $ranks, 'classement');
+        $check->same([1 => 4, 2 => 1, 3 => 2, 4 => 3], $table->ranks(), 'classement');
         $check->same(GameStatus::Finished, $table->state->status, 'statut');
         $check->same(null, $table->state->turn, 'tour');
         $check->refused('GAME_NOT_PLAYING', fn () => $table->roll(1, 1));

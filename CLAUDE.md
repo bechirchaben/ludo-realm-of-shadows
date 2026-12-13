@@ -3,7 +3,7 @@
 > Fichier versionné, partagé par toute l'équipe, mis à jour à chaque sprint (issue dédiée). Dernière mise à jour :
 > sprint 1 (13 décembre 2026 : lancement par `framework-docker/`).
 
-Jeu de plateau multijoueur en ligne, tour par tour, 3 à 4 joueurs : un Ludo où chaque joueur dirige 4 héros (Cheval,
+Jeu de plateau multijoueur en ligne, tour par tour, 2 à 4 joueurs : un Ludo où chaque joueur dirige 4 héros (Cheval,
 Chevalier, Mage, Voleur), avec des cartes et un Tour Nocturne. Projet semestriel S1 de 3e année, École .decode.
 Trois frameworks (PHP, JS, SASS), fournis par les profs puis améliorés par l'équipe, et le jeu qui les utilise.
 
@@ -155,7 +155,7 @@ vérifications à chaque pull request.
 - Migrations : un fichier par changement, `AAAAMMJJ_HHMM_description.sql`, **jamais modifiées après fusion**.
 - Partie : `waiting → ready → playing ⇄ night → finished` (ou `abandoned`).
 - Tour : `draw → action → roll → move → resolve` ; l'expiration du délai (45 s) déclenche l'action automatique.
-  **Version classique en cours** : 4 joueurs, étapes `roll → move`, 60 s sans action automatique (voir
+  **Version classique en cours** : 2 à 4 joueurs, lancée par l'hôte, étapes `roll → move`, 60 s sans action automatique (voir
   `docs/decisions.md`, 13/12/2026 ; à valider en équipe).
 - **À trancher en équipe** : le cahier des charges (section 4) fait du Tour Nocturne un indicateur jour/nuit et non un
   état, et nomme les tables `coups` et `parties.version_etat` (ici : `actions` et `games.version`).

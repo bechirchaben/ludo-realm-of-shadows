@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ludo: Realm of Shadows est un jeu de plateau en ligne pour 3 à 4 joueurs, tour par tour. Le navigateur affiche le
+Ludo: Realm of Shadows est un jeu de plateau en ligne pour 2 à 4 joueurs, tour par tour. Le navigateur affiche le
 jeu ; le serveur PHP applique toutes les règles et enregistre chaque coup dans PostgreSQL, ce qui permet de rejouer
 une partie terminée. Des outils no code (n8n) reçoivent des webhooks signés pour la modération.
 
@@ -44,7 +44,7 @@ Les numéros US01 à US20 sont les user stories du cahier des charges de l'équi
 | 3 | Framework SASS v0.1.0 + charte | Grille, mixins, composants génériques, guide de style ; styles du jeu en Clair de lune ; compilation sans erreur |
 | 4 | Frameworks PHP et JS v0.1.0 | PHP : accès PostgreSQL en requêtes préparées, validation ; JS : client HTTP ; `php -l` et `node --check` OK |
 | 5 | Comptes (US01, US02) | Inscription, connexion, déconnexion de bout en bout, erreurs affichées sous chaque champ |
-| 6 | Salon et salle d'attente (US03 à US06) | Créer, rejoindre par code, se déclarer prêt, lancer à 3 ou 4 joueurs |
+| 6 | Salon et salle d'attente (US03 à US06) | Créer, rejoindre par code, se déclarer prêt, lancer à 2, 3 ou 4 joueurs (hôte) |
 | 7 | Partie : tour, dé, déplacement, capture (US07, US08, US11) | Dé tiré par le serveur, coups illégaux refusés (422), conflit de version refusé (409), minuteur 45 s |
 | 8 | Cartes, capacités, Tour Nocturne (US09, US10) | Règles tranchées par l'équipe appliquées côté serveur |
 | 9 | Fin de partie, rejeu, classement, profil (US13, US14, US19) | Rejeu reconstruit depuis l'historique des coups |

@@ -47,9 +47,9 @@
 |---|---|---|---|
 | GET | `/games?status=waiting` | Liste des parties ouvertes (salon) | 200 |
 | POST | `/games` | Créer une partie (détaillé plus bas) | 201, 422 |
-| POST | `/games/join` | Rejoindre par code (6 caractères) | 200, 404, 409 pleine ou pseudo pris, 422 |
+| POST | `/games/join` | Rejoindre par code (6 caractères) | 200, 404, 409 complète, commencée ou pseudo pris, 422 |
 | POST | `/games/{id}/ready` | Se déclarer prêt | 200 |
-| POST | `/games/{id}/start` | Lancer la partie (hôte) | 200, 403, 409 |
+| POST | `/games/{id}/start` | Lancer la partie (hôte, détaillé plus bas) | 204, 401, 403, 404, 409 |
 | POST | `/games/{id}/leave` | Quitter / abandonner | 204 |
 | GET | `/games/{id}/state?since={version}` | Synchronisation de l'état | 200, 401, 404, 422 |
 | POST | `/games/{id}/actions` | Envoyer une action (aujourd'hui : lancer, déplacement ; plus tard : pioche, carte, capacité) | 200, 401, 404, 403 pas son tour, 409 version ou partie pas en cours, 422 |
@@ -60,7 +60,7 @@
 
 ## Partie de Ludo classique (version 1, détaillée)
 
-> Écrit le 13/12/2026 à la demande de Florian. Version jouable **sans** cartes, capacités ni Tour Nocturne : exactement
+> Écrit le 13/12/2026 à la demande de Florian. Version jouable **sans** cartes, capacités ni Tour Nocturne : 2 à
 > 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
@@ -81,9 +81,27 @@ les comptes arriveront, le jeton de connexion le remplacera ; le reste du contra
   partie (sans tenir compte des majuscules).
 - `code` : 6 caractères, majuscules ou minuscules acceptées. Caractères utilisés : `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
   (sans I, O, 0, 1, faciles à confondre).
-- Les places et les camps suivent l'ordre d'arrivée : 1 `red`, 2 `blue`, 3 `green`, 4 `pink`.
-- `events` contient les événements de cette arrivée (`joined`, plus `started` au 4e joueur).
-- À l'arrivée du 4e joueur, la partie **commence toute seule** : le joueur 1 a la main, le minuteur démarre.
+- Chaque place a son camp : 1 `red`, 2 `blue`, 3 `green`, 4 `pink` (dans le sens du jeu). Les places sont données dans
+  l'ordre **1, 3, 2, 4** : à deux joueurs, les camps sont ainsi face à face (rouge et vert), à égale distance.
+- `events` contient l'événement de cette arrivée (`joined`).
+- L'**hôte** est le joueur qui a créé la partie (toujours à la place 1). La partie ne commence jamais toute seule, même
+  à 4 joueurs.
+
+### Lancer la partie : `POST /api/games/{id}/start`
+
+Sans corps (un corps reçu est ignoré, 16 Ko au plus). Réservé à l'hôte, dès que **2 joueurs** sont là. L'hôte a la main en premier et
+le minuteur démarre. Réponse **204** sans corps : le navigateur redemande aussitôt l'état, comme les autres joueurs.
+
+| Ordre | HTTP | `error.code` | Quand |
+|---|---|---|---|
+| 1 | 401 | `UNAUTHENTICATED` | Jeton absent ou inconnu |
+| 2 | 404 | `GAME_NOT_FOUND` | Partie inconnue, ou le joueur n'en fait pas partie |
+| 3 | 403 | `NOT_HOST` | Ce joueur n'est pas l'hôte |
+| 4 | 409 | `GAME_ALREADY_STARTED` | Partie déjà lancée ou finie |
+| 5 | 409 | `NOT_ENOUGH_PLAYERS` | Moins de 2 joueurs |
+
+Deux demandes en même temps (double clic, arrivée d'un joueur pendant le lancement) passent l'une après l'autre : la
+partie n'est lancée qu'une fois, et un joueur est soit dedans, soit refusé (`GAME_FULL`), jamais entre les deux.
 
 ### Synchronisation : `GET /api/games/{id}/state?since={version}`
 
@@ -102,6 +120,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   "status": "playing",
   "version": 41,
   "you": 3,
+  "hostId": 3,
   "players": [
     {
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null,
@@ -123,9 +142,10 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 
 | Champ | Sens |
 |---|---|
-| `status` | `waiting` (moins de 4 joueurs), `playing`, `finished` |
+| `status` | `waiting` (l'hôte n'a pas encore lancé la partie), `playing`, `finished` |
 | `you` | Identifiant du joueur à qui appartient le jeton |
-| `players` | Dans l'ordre des places (1 à 4) ; 1 à 4 éléments pendant `waiting` |
+| `hostId` | Identifiant de l'hôte, seul à pouvoir lancer la partie |
+| `players` | Dans l'ordre des places ; 1 à 4 éléments pendant `waiting`, 2 à 4 ensuite. Des places peuvent manquer (1 et 3 à deux joueurs) |
 | `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a pas fini |
 | `progress` | `null` : à l'écurie · 0 à 50 : sur le circuit, en cases depuis **sa** case de départ · 51 à 55 : couloir · 56 : arrivé |
 | `turn` | `null` si la partie n'est pas en cours |
@@ -163,7 +183,7 @@ Un navigateur ignore les champs et les types qu'il ne connaît pas.
 
 ### Règles appliquées par le serveur
 
-1. **Ordre** : places 1 → 2 → 3 → 4 → 1 ; un joueur classé est sauté.
+1. **Ordre** : places 1 → 2 → 3 → 4 → 1 ; une place vide ou un joueur classé est sauté.
 2. **Sortie** : seulement avec un 6, vers sa case de départ (`progress` 0). **Déplacement** : exactement la face.
 3. **Arrivée exacte** : un personnage qui dépasserait 56 ne peut pas jouer ; arrivé, il ne bouge plus.
 4. **6** : le joueur relance après son déplacement, ou tout de suite si aucun personnage ne peut bouger (sauf s'il
@@ -176,8 +196,8 @@ Un navigateur ignore les champs et les types qu'il ne connaît pas.
 7. **Minuteur** : 60 s pour **tout le tour**, relances comprises. À la fin, la main passe au suivant, sans coup
    automatique. Le serveur contrôle l'échéance à chaque requête sur la partie (état ou action), avant de la traiter ;
    le nouveau tour démarre alors avec 60 s. Une action arrivée trop tard reçoit donc 403 `NOT_YOUR_TURN`.
-8. **Fin** : le premier à rentrer ses 4 personnages gagne (`rank` 1). Les autres continuent ; quand 3 joueurs sont
-   classés, le dernier reçoit le rang 4 (sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
+8. **Fin** : le premier à rentrer ses 4 personnages gagne (`rank` 1). Les autres continuent ; quand il ne reste qu'un
+   joueur non classé, il reçoit le dernier rang (2, 3 ou 4 selon le nombre de joueurs, sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
    la partie passe à `finished`.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
@@ -194,7 +214,7 @@ Un navigateur ignore les champs et les types qu'il ne connaît pas.
 | 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
-(partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405
+(déjà 4 joueurs, partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405
 `METHOD_NOT_ALLOWED` ; corps de plus de 16 Ko : 413 `PAYLOAD_TOO_LARGE` ; erreur interne : 500 `INTERNAL_ERROR`, **sans détail technique**.
 
 ### Côté serveur (obligatoire)

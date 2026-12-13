@@ -12,11 +12,12 @@ return [
         $game = $world->newGame(1);
         $state = $world->state($game);
         $check->same(
-            ['id', 'code', 'status', 'version', 'you', 'players', 'turn', 'lastRoll'],
+            ['id', 'code', 'status', 'version', 'you', 'hostId', 'players', 'turn', 'lastRoll'],
             array_keys($state),
             'champs de « game »',
         );
         $check->same(1, preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $state['code']), 'code de partie');
+        $check->same([$game['players'][0], $game['players'][0]], [$state['you'], $state['hostId']], 'créateur = hôte');
         $check->same(['waiting', null, null], [$state['status'], $state['turn'], $state['lastRoll']], 'état');
         $check->same([
             'id' => $game['players'][0], 'seat' => 1, 'camp' => 'red', 'name' => 'Joueur 1', 'rank' => null,
@@ -36,7 +37,17 @@ return [
         $check->same(hash('sha256', $token), $row['token_hash'], 'empreinte');
         $check->same(false, in_array($token, $row, true), 'jeton présent en base');
     },
-    'La partie commence au 4e joueur, le 5e est refusé' => function (HttpWorld $world, Checker $check): void {
+    "Places données dans l'ordre 1, 3, 2, 4" => function (HttpWorld $world, Checker $check): void {
+        $game = $world->newGame(1);
+        foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $number => $seats) {
+            $body = ['code' => $game['code'], 'name' => "Invité $number"];
+            $answer = $world->api->call('POST', '/games/join', null, $body)['json'];
+            $check->same($seats, array_column($answer['game']['players'], 'seat'), 'places occupées');
+            $check->same($game['players'][0], $answer['game']['hostId'], 'hôte');
+            $check->same($answer['playerId'], $answer['game']['you'], 'you');
+        }
+    },
+    'Pas de départ automatique à 4 joueurs, le 5e est refusé' => function (HttpWorld $world, Checker $check): void {
         $game = $world->newGame(3);
         $check->same('waiting', $world->state($game)['status'], 'statut à 3 joueurs');
         // Le code est aussi accepté en minuscules.
@@ -44,21 +55,15 @@ return [
         $last = $world->api->call('POST', '/games/join', null, $body);
         $check->same(200, $last['status'], 'arrivée du 4e');
         $state = $last['json']['game'];
-        $check->same(['playing', 4], [$state['status'], $state['version']], 'statut et version');
+        $check->same(['waiting', 4, null], [$state['status'], $state['version'], $state['turn']], 'toujours en attente');
         $check->same(['red', 'blue', 'green', 'pink'], array_column($state['players'], 'camp'), 'camps');
         $check->same([1, 2, 3, 4], array_column($state['players'], 'seat'), 'places');
-        $check->same(['joined', 'started'], array_column($last['json']['events'], 'type'), 'événements');
-        $check->same($game['players'][0], $last['json']['events'][1]['playerId'], 'premier joueur');
-        $remaining = $state['turn']['remainingMs'];
-        $check->true($remaining > 55_000 && $remaining <= 60_000, "temps restant ($remaining)");
-        unset($state['turn']['remainingMs']);
-        $check->same([
-            'playerId' => $game['players'][0], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
-            'movablePawns' => [], 'durationMs' => 60_000,
-        ], $state['turn'], 'tour');
+        $check->same(['joined'], array_column($last['json']['events'], 'type'), 'événements');
 
         $fifth = $world->api->call('POST', '/games/join', null, ['code' => $game['code'], 'name' => 'Cinquième']);
         $world->expectError(409, 'GAME_FULL', $fifth);
+        $state = $world->state($game);
+        $check->same(['waiting', 4], [$state['status'], $state['version']], 'inchangée après le refus');
     },
     'Code inconnu, nom déjà pris' => function (HttpWorld $world): void {
         $join = fn (string $code, string $name) => $world->api->call(

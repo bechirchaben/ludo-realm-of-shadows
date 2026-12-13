@@ -1,6 +1,6 @@
 # Ludo: Realm of Shadows
 
-Jeu de plateau multijoueur en ligne (3 à 4 joueurs, tour par tour) — projet semestriel S1, 3e année, École .decode.
+Jeu de plateau multijoueur en ligne (2 à 4 joueurs, tour par tour) — projet semestriel S1, 3e année, École .decode.
 
 Le projet repose sur **trois frameworks maison**, indépendants du jeu :
 
@@ -25,8 +25,8 @@ cp .env.example .env        # la première fois seulement
 docker compose --env-file .env -f framework-docker/compose.yaml up -d --build
 ```
 
-Puis ouvrir http://localhost:8080. Pour essayer seul, ouvrir **4 onglets** : chaque onglet est un joueur. Le premier
-crée la partie, les trois autres la rejoignent avec le code.
+Puis ouvrir http://localhost:8080. Pour essayer seul, ouvrir **2 à 4 onglets** : chaque onglet est un joueur. Le
+premier crée la partie, les autres la rejoignent avec le code, puis le premier clique sur « Lancer la partie ».
 
 Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml down`. Détails :
 [framework-docker/README.md](framework-docker/README.md).
@@ -40,7 +40,7 @@ Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml
 | Syntaxe d'un module JS | `node --check <fichier.js>` |
 | Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
 | Règles du jeu (jeu lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php` |
-| API, partie complète (jeu lancé, environ 1 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
+| API, parties complètes (jeu lancé, environ 3 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
 | Géométrie du plateau | `node game/front/src/board/boardGeometry.check.js` |
 
 La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.yml`).

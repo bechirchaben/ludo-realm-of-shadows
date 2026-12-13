@@ -12,8 +12,8 @@ Dernière mise à jour : 13 décembre 2026 (sprint 1).
 | 3 | Framework SASS v0.1.0 + charte | En cours — configuration et thèmes faits ; grille, mixins, composants à faire |
 | 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; reste dans « Problèmes connus » |
 | 5 | Comptes | À faire |
-| 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente ; reste : parties publiques, « prêt », quitter |
-| 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique à 4 joueurs (13/12/2026) |
+| 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte ; reste : parties publiques, « prêt », quitter |
+| 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
 | 8 | Cartes, capacités, Tour Nocturne | À faire — règles à trancher en équipe |
 | 9 | Fin de partie, rejeu, classement, profil | À faire |
 | 10 | Chat, modération no code, IA | À faire |
@@ -31,6 +31,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Parties de 2 à 4 joueurs, lancées par l'hôte** (13/12/2026, demande de Florian après son test) : celui qui a créé la
+  partie a un bouton « Lancer la partie » dès qu'ils sont 2 ; plus aucun démarrage automatique. À deux, rouge contre vert,
+  face à face. Vérifié : règles (50 contrôles, 600 parties simulées à 2, 3 et 4), API (39 contrôles, lancements et
+  arrivées simultanés compris), écran (81 contrôles) et vraie partie à 2 dans Edge. Pas vérifié : Firefox, Safari,
+  lecteur d'écran.
 - **Couleur du joueur et camp qui joue** (13/12/2026, demande de Florian après son test) : l'écran de chaque joueur
   prend la couleur de son camp, et l'écurie du camp qui joue s'illumine sur le plateau. Vérifié dans Edge : vraie partie
   à 4 fenêtres, 16 changements de tour, thèmes clair et sombre, 360 px. Pas vérifié : Firefox, Safari, lecteur d'écran.
@@ -81,7 +86,7 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui reste à faire
 
-- À valider en équipe : 60 s sans coup automatique (au lieu de 45 s avec), exactement 4 joueurs (au lieu de 3 ou 4),
+- À valider en équipe : 60 s sans coup automatique (au lieu de 45 s avec), 2 joueurs au minimum (au lieu de 3),
   trois 6 gardant les déplacements déjà faits, emplacement de `framework-docker/`.
 - ADR demandés par le sujet : base de données (PostgreSQL), synchronisation (interrogation courte), authentification.
 - Quitter une partie : route `/leave` à détailler, puis bouton.
@@ -104,6 +109,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
   5 secondes (WCAG 2.2.2). Coupé si l'utilisateur a demandé de réduire les animations.
+- 13/12/2026 — Si l'hôte ferme son onglet dans la salle d'attente, personne d'autre ne peut lancer la partie : il faut en
+  créer une autre. À régler avec « quitter une partie ».
 - 13/12/2026 — Un joueur qui ferme son onglet perd sa place : ses tours attendent 60 s à chaque fois.
 - 13/12/2026 — Les parties abandonnées restent en base ; rien ne limite le nombre de parties créées.
 - 13/12/2026 — À 360 px de large, 3 personnages ou plus sur une case sont difficiles à distinguer (les boutons du

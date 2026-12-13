@@ -29,13 +29,14 @@ final class Table
 
     /**
      * @param array<int, list<int|null>> $pawns positions par place ; par défaut, tous à l'écurie
+     * @param list<int> $seats places occupées ; par défaut, les 4
      */
-    public function __construct(array $pawns = [])
+    public function __construct(array $pawns = [], array $seats = [1, 2, 3, 4])
     {
         $this->engine = new GameEngine();
         $players = [];
 
-        foreach ([1, 2, 3, 4] as $seat) {
+        foreach ($seats as $seat) {
             $start = $pawns[$seat] ?? [null, null, null, null];
             $players[$seat] = new PlayerState($seat * 10, $seat, "Joueur $seat", $start);
         }
@@ -85,6 +86,14 @@ final class Table
     public function pawns(int $seat): array
     {
         return $this->state->players[$seat]->pawns;
+    }
+
+    /**
+     * @return array<int, int|null> classement de chaque place
+     */
+    public function ranks(): array
+    {
+        return array_map(fn (PlayerState $player) => $player->rank, $this->state->players);
     }
 
     /**
