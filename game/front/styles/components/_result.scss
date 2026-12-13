@@ -1,0 +1,47 @@
+@use "../abstracts" as *;
+
+// Bandeau du vainqueur, puis classement complet.
+.result {
+  @include panel;
+
+  border: 3px solid var(--primary);
+  text-align: center;
+
+  &__title {
+    margin-block: 0;
+    font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    margin-block: 0.25rem;
+    text-align: center;
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0.5rem auto 1rem;
+  }
+
+  &__line {
+    padding: 0.25rem 0.75rem;
+    border-inline-start: 0.5rem var(--camp-ring) var(--camp);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+
+    &:first-child {
+      font-size: 1.25rem;
+    }
+  }
+
+  &__new-game {
+    min-height: $control-min-height;
+    border-radius: $radius;
+    font-weight: 700;
+  }
+}

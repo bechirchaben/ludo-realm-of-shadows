@@ -1,0 +1,91 @@
+// File des mises à jour : joue les événements un par un, dans l'ordre, puis
+// affiche l'état du serveur, qui a toujours le dernier mot. Si l'onglet est
+// caché, si les animations sont réduites ou si la file prend du retard, les
+// événements sont seulement racontés et l'état est affiché tout de suite.
+
+import {
+  ANIMATION_BACKLOG_MAX_MS,
+  DICE_ROLL_ANIMATION_MS,
+  PAWN_CAPTURE_MS,
+  PAWN_STEP_MS,
+} from "../config/constants.js";
+import { progressSteps } from "../board/pawnPath.js";
+
+/** Durée des animations d'une liste d'événements. */
+export function animationDuration(events) {
+  return events.reduce((total, event) => {
+    if (event.type === "rolled") return total + DICE_ROLL_ANIMATION_MS;
+    if (event.type !== "moved") return total;
+    const captureTime = event.captured.length > 0 ? PAWN_CAPTURE_MS : 0;
+    return total + progressSteps(event.from, event.to).length * PAWN_STEP_MS + captureTime;
+  }, 0);
+}
+
+/**
+ * @param {{
+ *   canAnimate: () => boolean,
+ *   begin: () => void,
+ *   animate: (event: object, update: object, signal: AbortSignal) => Promise<void>,
+ *   report: (event: object, update: object) => void,
+ *   settle: (update: object, isLatest: boolean) => void
+ * }} view begin : bloque les commandes ; report : raconte un événement ;
+ *   settle : affiche l'état (isLatest : rien d'autre n'attend)
+ */
+export function createEventPlayer(view) {
+  const queue = [];
+  let running = false;
+  let disposed = false;
+  let controller = new AbortController();
+
+  const isLate = (update) =>
+    [update, ...queue].reduce((total, { events }) => total + animationDuration(events), 0)
+      > ANIMATION_BACKLOG_MAX_MS;
+
+  async function playUpdate(update) {
+    const { signal } = controller;
+    const animated = view.canAnimate() && !isLate(update);
+    for (const event of update.events) {
+      if (animated && !signal.aborted) {
+        await view.animate(event, update, signal);
+        if (disposed) return;
+      }
+      view.report(event, update);
+    }
+    view.settle(update, queue.length === 0);
+  }
+
+  async function run() {
+    running = true;
+    while (queue.length > 0 && !disposed) {
+      view.begin();
+      try {
+        await playUpdate(queue.shift());
+      } catch (error) {
+        // Une erreur d'affichage ne doit pas bloquer les mises à jour suivantes.
+        console.error(error);
+      }
+    }
+    running = false;
+  }
+
+  /** Ajoute une mise à jour ; la file démarre seule. */
+  function push(update) {
+    if (disposed) return;
+    queue.push(update);
+    if (!running) run();
+  }
+
+  /** Termine tout de suite l'animation en cours (onglet caché). */
+  function skip() {
+    controller.abort();
+    controller = new AbortController();
+  }
+
+  function dispose() {
+    disposed = true;
+    queue.length = 0;
+    controller.abort();
+  }
+
+  return { push, skip, dispose };
+}

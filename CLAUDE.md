@@ -1,7 +1,7 @@
 # CLAUDE.md — Ludo: Realm of Shadows — règles de développement
 
 > Fichier versionné, partagé par toute l'équipe, mis à jour à chaque sprint (issue dédiée). Dernière mise à jour :
-> sprint 1 (11 décembre 2026 : ajout de la méthode de travail avec agents).
+> sprint 1 (13 décembre 2026 : lancement par `framework-docker/`).
 
 Jeu de plateau multijoueur en ligne, tour par tour, 3 à 4 joueurs : un Ludo où chaque joueur dirige 4 héros (Cheval,
 Chevalier, Mage, Voleur), avec des cartes et un Tour Nocturne. Projet semestriel S1 de 3e année, École .decode.
@@ -58,14 +58,14 @@ PostgreSQL (`.env.example`), Docker Compose. PHP n'est pas installé sur le post
 
 | Commande | Effet |
 |---|---|
-| `cp .env.example .env` puis `docker compose up -d --build` | Installer et lancer (http://localhost:8080) — **le `docker-compose.yml` n'existe pas encore** (tâche de Bach) |
+| `cp .env.example .env` (une fois) puis `docker compose --env-file .env -f framework-docker/compose.yaml up -d --build` | Installer et lancer (http://localhost:8080) ; compile aussi les styles et applique les migrations |
 | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php -l <fichier.php>` | Vérifier la syntaxe d'un fichier PHP depuis Git Bash (outil Bash des agents ; Docker Desktop lancé) |
 | `docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli php -l <fichier.php>` | La même vérification depuis PowerShell |
 | `node --check <fichier.js>` | Vérifier la syntaxe d'un module JS |
 | `node "C:/Users/isafl/Documents/Cours/SASS/TP2-framework-master/node_modules/sass/sass.js" --no-source-map framework-sass/src/main.scss > /dev/null` | Vérifier que le framework SASS compile, sans rien écrire (provisoire : chemin du poste de Florian, Git Bash) |
 | `node "C:/Users/isafl/Documents/Cours/SASS/TP2-framework-master/node_modules/sass/sass.js" --no-source-map game/front/styles/main.scss public/build/app.css` | Compiler les styles du jeu (provisoire, même chemin) ; `public/build/` est généré, jamais modifié à la main |
 
-Les autres membres n'ont pas ce compilateur : une commande Sass commune (service Docker) est à prévoir avec Bach.
+Sans ce compilateur (autres membres) : la commande de lancement Docker compile les styles.
 
 Tests : aucun outil de test n'est installé. On vérifie avec `php -l`, PHPStan quand il sera configuré, une base de
 test PostgreSQL, `node --check`, la compilation Sass et le navigateur. La CI (`.github/workflows/ci.yml`) refait ces
@@ -106,6 +106,7 @@ vérifications à chaque pull request.
 | `framework-sass/` | Outils génériques de style : variables, mixins, grille, composants, guide de style |
 | `game/api/` | Le serveur du jeu en PHP : routes (un fichier par module), contrôleurs, règles, migrations et données SQL |
 | `game/front/` | L'interface du jeu : `src/` (JS), `styles/` (Sass) |
+| `framework-docker/` | Lancement du projet : Nginx, PHP, PostgreSQL, compilation Sass |
 | `demo-app/` | Mini-application (< 300 lignes) qui prouve que les frameworks sont génériques |
 
 - Le frontend et le backend ne partagent **aucun fichier de code** : ils communiquent uniquement par HTTP, en JSON,
@@ -154,6 +155,8 @@ vérifications à chaque pull request.
 - Migrations : un fichier par changement, `AAAAMMJJ_HHMM_description.sql`, **jamais modifiées après fusion**.
 - Partie : `waiting → ready → playing ⇄ night → finished` (ou `abandoned`).
 - Tour : `draw → action → roll → move → resolve` ; l'expiration du délai (45 s) déclenche l'action automatique.
+  **Version classique en cours** : 4 joueurs, étapes `roll → move`, 60 s sans action automatique (voir
+  `docs/decisions.md`, 13/12/2026 ; à valider en équipe).
 - **À trancher en équipe** : le cahier des charges (section 4) fait du Tour Nocturne un indicateur jour/nuit et non un
   état, et nomme les tables `coups` et `parties.version_etat` (ici : `actions` et `games.version`).
 
@@ -211,6 +214,7 @@ l'agent principal.
 | `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, `PROGRESS.md`, `docs/**` (dont `docs/openapi/`), `.claude/**`, `package.json`, `composer.json`, `phpstan.neon`, `.gitignore`, `.editorconfig`, `.env.example`, `.github/**`, `.githooks/**`, `scripts/**`, `no-code/**` | Agent principal |
 | `framework-php/**`, `game/api/**` (sauf migrations déjà fusionnées), `public/index.php` | backend |
 | `framework-js/**`, `framework-sass/**`, `game/front/**`, `demo-app/**`, fichiers non générés de `public/` (HTML, polices, images) | frontend |
+| `framework-docker/**` | Agent principal (demande de Florian du 13/12/2026 ; prévenir Bach) |
 | `docker-compose.yml`, `docker/**`, migrations déjà fusionnées | Personne : jamais modifiés par un agent (Docker = Bach, à la main) |
 | `public/build/**` | Jamais modifié à la main : seulement régénéré par la compilation Sass |
 | — | verificateur-qualite : lecture seule partout |

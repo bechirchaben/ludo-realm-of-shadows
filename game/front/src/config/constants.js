@@ -22,13 +22,19 @@ export const HOME_PATH_LENGTH = 5;
 // parcourt avant son chemin de finition (il ne fait pas un tour complet).
 export const HOME_ENTRY_OFFSET = CIRCUIT_LENGTH - 2;
 
+// Progression d'un personnage (docs/api.md) : null = à l'écurie, 0 à 50 = sur le
+// circuit, compté depuis la case de départ de son camp, 51 à 55 = chemin de
+// finition, 56 = arrivé au centre.
+export const HOME_PATH_START = HOME_ENTRY_OFFSET + 1;
+export const FINISH_PROGRESS = HOME_PATH_START + HOME_PATH_LENGTH;
+
 // --- Camps ---
 
-// PROVISOIRE (à valider en équipe) : camps dans l'ordre horaire en partant de
-// la base en haut à gauche. Le camp k part de la case 13 × k du circuit
-// (index 0 = case de sortie du camp rouge).
+// Camps dans l'ordre des places du contrat (docs/api.md : 1 rouge, 2 bleu,
+// 3 vert, 4 rose), dans le sens horaire depuis l'écurie en haut à gauche. Le
+// camp k part de la case 13 × k du circuit (index 0 = départ du camp rouge).
 // `name` sert dans les phrases (« camp bleu »), `label` dans l'affichage.
-// Le motif de l'anneau de chaque camp est dans le Sass (components/_pawn).
+// Le motif de l'anneau de chaque camp est dans le Sass (abstracts/_camps).
 export const CAMPS = Object.freeze([
   Object.freeze({ id: "red", name: "rouge", label: "Rouge" }),
   Object.freeze({ id: "blue", name: "bleu", label: "Bleu" }),
@@ -39,9 +45,9 @@ export const CAMPS = Object.freeze([
 // Nombre de cases du circuit entre deux cases de départ (52 / 4 = 13).
 export const CELLS_PER_CAMP = CIRCUIT_LENGTH / CAMPS.length;
 
-// PROVISOIRE (décision d'équipe en attente) : cases sécurisées, données par
-// leur décalage depuis la case de départ de chaque camp. 0 = la case de départ,
-// 8 = la règle classique du Ludo. Changer cette seule liste suffit à les déplacer.
+// Cases sécurisées du contrat (docs/api.md, règle 6), données par leur décalage
+// depuis la case de départ de chaque camp : 0 = le départ, 8 = l'étoile. Simple
+// affichage : c'est le serveur qui interdit la capture sur ces cases.
 export const SAFE_OFFSETS = Object.freeze([0, 8]);
 
 // --- Personnages ---
@@ -65,27 +71,70 @@ export const BASE_SLOTS = Object.freeze([
   Object.freeze({ row: 3, col: 3 }),
 ]);
 
-// --- Dé (contrat docs/api.md, action « lancer le dé ») ---
+// --- Dé (docs/api.md) ---
 
 // Nombre de faces du dé : une face vaut de 1 à DICE_FACES.
 export const DICE_FACES = 6;
 
-// Nombre maximal de 6 consécutifs dans un tour (le 3e annule le tour).
+// Nombre maximal de 6 consécutifs dans un tour (le 3e arrête le tour).
 export const MAX_SIXES_IN_A_ROW = 3;
 
-// Étapes d'un tour : liste fermée des valeurs de `step` dans les réponses.
-export const TURN_STEPS = Object.freeze(["draw", "action", "roll", "move", "resolve"]);
-
-// Démonstration seulement : attente réseau simulée avant la réponse, et
-// identifiant de joueur renvoyé comme `activePlayerId`.
-export const DICE_DEMO_DELAY_MS = 300;
-export const DICE_DEMO_PLAYER_ID = 1;
+// Étapes d'un tour : liste fermée des valeurs de `step` dans la version 1 du
+// contrat. Les cartes en ajouteront, avec les écrans qui vont avec.
+export const TURN_STEPS = Object.freeze(["roll", "move"]);
 
 // Animation du lancer : durée totale (au plus 600 ms) et intervalle entre
 // deux changements de face affichés. Supprimée si l'utilisateur a demandé de
 // réduire les animations.
 export const DICE_ROLL_ANIMATION_MS = 500;
 export const DICE_ROLL_FRAME_MS = 100;
+
+// --- Partie en ligne (docs/api.md) ---
+
+// Adresse de l'API, depuis la racine du site.
+export const API_ROOT = "/api";
+
+export const MAX_PLAYERS = 4;
+export const GAME_STATUSES = Object.freeze(["waiting", "playing", "finished"]);
+
+// Pseudo : longueur une fois les espaces du début et de la fin retirés.
+export const NAME_MIN_LENGTH = 2;
+export const NAME_MAX_LENGTH = 20;
+
+// Code d'une partie : sans I, O, 0 ni 1, faciles à confondre.
+export const CODE_LENGTH = 6;
+export const CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// Paramètre d'adresse d'un lien d'invitation (?code=K7M2QX).
+export const CODE_PARAMETER = "code";
+
+// Nom de la session gardée par l'onglet (sessionStorage).
+export const SESSION_KEY = "ludo.session";
+
+// Interrogation du serveur : délai entre deux demandes, attente maximale d'une
+// réponse, et délai le plus long entre deux essais quand le réseau est coupé.
+export const POLL_INTERVAL_MS = 1000;
+export const REQUEST_TIMEOUT_MS = 10000;
+export const RETRY_MAX_INTERVAL_MS = 5000;
+
+// --- Minuteur du tour ---
+
+// Intervalle de mise à jour de l'affichage, et seuil « bientôt fini ».
+export const TIMER_REFRESH_MS = 250;
+export const TIMER_LOW_MS = 10000;
+
+// --- Animations de la partie ---
+
+// Durée d'un pas (une case) et du retour à l'écurie d'un personnage capturé.
+export const PAWN_STEP_MS = 160;
+export const PAWN_CAPTURE_MS = 450;
+
+// Au-delà de cette durée d'animations en attente, on affiche directement
+// l'état du serveur : le retard ne s'accumule jamais.
+export const ANIMATION_BACKLOG_MAX_MS = 4000;
+
+// Nombre de lignes gardées dans le journal.
+export const JOURNAL_LENGTH = 6;
 
 // --- Interface ---
 
@@ -95,3 +144,6 @@ export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 // Délai entre l'effacement et l'écriture d'une annonce ARIA : sans lui, un
 // lecteur d'écran ne relit pas deux fois de suite le même message.
 export const ANNOUNCE_DELAY_MS = 50;
+
+// Après une longue absence, seuls les derniers événements sont annoncés.
+export const ANNOUNCED_EVENTS_MAX = 4;

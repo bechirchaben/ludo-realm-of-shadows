@@ -1,0 +1,28 @@
+// Lectures simples de l'état envoyé par le serveur (`game`, docs/api.md).
+// Module pur : il ne décide d'aucune règle, il répond à des questions comme
+// « est-ce mon tour ? » à partir de ce que le serveur a écrit.
+
+export const findPlayer = (game, playerId) =>
+  game.players.find((player) => player.id === playerId) ?? null;
+
+export const me = (game) => findPlayer(game, game.you);
+
+export const activePlayer = (game) => (game.turn ? findPlayer(game, game.turn.playerId) : null);
+
+export const isMyTurn = (game) => game.turn !== null && game.turn.playerId === game.you;
+
+/** Vrai si le serveur attend MON lancer de dé. */
+export const canRoll = (game) => isMyTurn(game) && game.turn.step === "roll";
+
+/** Numéros des personnages que le serveur me laisse jouer, sinon liste vide. */
+export const playablePawns = (game) =>
+  isMyTurn(game) && game.turn.step === "move" ? game.turn.movablePawns : [];
+
+export const pawnOf = (player, pawnNumber) =>
+  player.pawns.find((pawn) => pawn.pawn === pawnNumber) ?? null;
+
+/** Joueurs classés, du premier au dernier. */
+export const ranking = (game) =>
+  game.players.filter((player) => player.rank !== null).sort((a, b) => a.rank - b.rank);
+
+export const winner = (game) => game.players.find((player) => player.rank === 1) ?? null;

@@ -1,40 +1,129 @@
 @use "../abstracts" as *;
 
-// Panneau « Dé » : titre, dé, bouton, résultat et mention de démonstration,
-// centrés dans un panneau de surface.
+// Panneau « Dé » : dé, bouton, dernier lancer, choix du personnage et message.
+// Sur mobile, le dé et le bouton sont côte à côte pour rester visibles sous le
+// plateau ; à droite du plateau, tout est centré l'un sous l'autre.
 .dice-panel {
-  display: flex;
-  flex-direction: column;
+  @include panel;
+
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background-color: var(--surface);
+  gap: 0.5rem 1rem;
 
   &__title {
+    grid-column: 1 / -1;
     margin-block: 0;
+    line-height: 1.2;
+  }
+
+  .dice {
+    grid-row: span 2;
   }
 
   &__button {
+    min-height: $control-min-height;
     border-radius: $radius;
     font-weight: 700;
+    text-align: center;
   }
 
-  // Résultat : hauteur réservée pour deux lignes (message de relance ou de
-  // tour annulé), pour que le panneau ne saute pas.
   &__result {
-    min-height: calc(2em * var(--leading));
     margin-block: 0;
     font-weight: 700;
-    text-align: center;
+    overflow-wrap: anywhere;
   }
 
-  &__notice {
+  &__choices,
+  &__message {
+    grid-column: 1 / -1;
+  }
+
+  &__choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+
+    &:empty {
+      display: none;
+    }
+
+    // Choix seul, ou dernier d'un nombre impair : toute la largeur.
+    .choice:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__message {
     margin-block: 0;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    text-align: center;
+    font-weight: 700;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  @media (min-width: $layout-wide-min) {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.75rem;
+
+    .dice {
+      grid-row: auto;
+    }
+
+    &__button,
+    &__choices {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    &__choices {
+      grid-template-columns: 1fr;
+    }
+
+    &__result,
+    &__message {
+      text-align: center;
+    }
+  }
+}
+
+// Bouton d'un personnage jouable : pictogramme sur la couleur du camp, puis
+// l'action en toutes lettres.
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: $control-min-height;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--text);
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+
+  &:not([aria-disabled="true"]):hover {
+    background-color: var(--safe);
+  }
+
+  &[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &__icon {
+    flex: none;
+    box-sizing: border-box;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0.25rem;
+    border-radius: 50%;
+    background-color: var(--camp);
+    color: var(--on-camp);
   }
 }

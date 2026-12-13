@@ -1,0 +1,82 @@
+@use "../abstracts" as *;
+
+// Formulaire de l'accueil (créer ou rejoindre une partie).
+.entry-form {
+  @include panel;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+  }
+
+  &__error {
+    margin-block: 0;
+    font-weight: 700;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__submit {
+    min-height: $control-min-height;
+    margin-block-start: auto;
+    border-radius: $radius;
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+// Champ : étiquette, saisie, aide, erreur.
+.field {
+  display: grid;
+  gap: 0.25rem;
+
+  &__label {
+    font-weight: 700;
+  }
+
+  &__input {
+    @include control;
+
+    width: 100%;
+
+    // Champ en erreur : cadre épais, en plus du message écrit dessous.
+    &[aria-invalid="true"] {
+      border: 3px solid var(--text);
+    }
+
+    &--code {
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__help,
+  &__error {
+    margin-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &__help {
+    color: var(--text-secondary);
+  }
+
+  &__error {
+    font-weight: 700;
+
+    &:empty {
+      display: none;
+    }
+
+    // Signe d'attention, décoratif : le texte suffit à comprendre.
+    &::before {
+      content: "⚠ " / "";
+    }
+  }
+}

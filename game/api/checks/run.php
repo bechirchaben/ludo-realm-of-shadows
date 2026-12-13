@@ -1,0 +1,24 @@
+<?php
+
+// Vérifie les règles du jeu (ce programme n'utilise ni le serveur web ni la base).
+// Stack Docker lancée, depuis la racine du projet :
+//   docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php
+// Code de sortie 0 si tout est bon, 1 sinon.
+
+declare(strict_types=1);
+
+require __DIR__ . '/support/bootstrap.php';
+
+use Ludo\Checks\Checker;
+
+$checker = new Checker();
+
+foreach (['turns', 'moves', 'captures', 'endings', 'inputs', 'simulation'] as $group) {
+    echo PHP_EOL, $group, PHP_EOL;
+
+    foreach (require __DIR__ . "/cases/$group.php" as $title => $case) {
+        $checker->run($title, $case);
+    }
+}
+
+exit($checker->finish());

@@ -1,0 +1,91 @@
+<?php
+
+// Actions refusées : chaque erreur du contrat, et leur ordre.
+
+declare(strict_types=1);
+
+use Ludo\Checks\Checker;
+use Ludo\Checks\HttpWorld;
+
+return [
+    '1 et 2 : jeton (401), puis partie (404), avant tout le reste' => function (HttpWorld $world): void {
+        $game = $world->newGame(1);
+        $world->expectError(401, 'UNAUTHENTICATED', $world->api->call('POST', '/games/999999999/actions', null, '{'));
+        $call = $world->api->call('POST', '/games/999999999/actions', $game['tokens'][0], '{');
+        $world->expectError(404, 'GAME_NOT_FOUND', $call);
+    },
+    '3 : partie pas en cours (409), même avec un corps invalide' => function (HttpWorld $world): void {
+        $game = $world->newGame(3);
+        $world->expectError(409, 'GAME_NOT_PLAYING', $world->act($game, 0, '{'));
+        $world->expectError(409, 'GAME_NOT_PLAYING', $world->act($game, 0, ['type' => 'roll', 'version' => 3]));
+    },
+    "4 : action invalide (422), même si ce n'est pas son tour" => function (HttpWorld $world): void {
+        $game = $world->newGame(4);
+        $cases = [
+            [null, ['type']],
+            ['{"type":"roll"', ['type']],
+            [['type' => 'cheat', 'version' => 4], ['type']],
+            [['type' => 'roll', 'version' => '4'], ['version']],
+            ['{"type":"roll","version":4.5}', ['version']],
+            [['type' => 'roll', 'version' => 4, 'face' => 6], ['face']],
+            [['type' => 'move', 'version' => 4, 'pawn' => 4], ['pawn']],
+            [['type' => 'move', 'version' => 4, 'pawn' => 0, 'playerId' => $game['players'][0]], ['playerId']],
+        ];
+        foreach ($cases as [$body, $fields]) {
+            foreach ([0, 1] as $player) {
+                $answer = $world->act($game, $player, $body);
+                $world->expectError(422, 'INVALID_ACTION', $answer, ['fields' => $fields]);
+            }
+        }
+    },
+    '5 : pas son tour (403), même avec une version périmée' => function (HttpWorld $world): void {
+        $game = $world->newGame(4);
+        foreach ([1, 2, 3] as $player) {
+            $world->expectError(403, 'NOT_YOUR_TURN', $world->act($game, $player, ['type' => 'roll', 'version' => 1]));
+        }
+    },
+    '6 : version périmée (409), même à la mauvaise étape' => function (HttpWorld $world): void {
+        $game = $world->newGame(4);
+        foreach ([3, 5, 99_999_999_999] as $version) {
+            $answer = $world->act($game, 0, ['type' => 'move', 'version' => $version, 'pawn' => 0]);
+            $world->expectError(409, 'STALE_VERSION', $answer, ['currentVersion' => 4]);
+        }
+    },
+    '7 et 8 : mauvaise étape, déplacement illégal (422)' => function (HttpWorld $world, Checker $check): void {
+        $game = $world->newGame(4);
+        // Ainsi, n'importe quelle face permet de jouer le personnage 0, et lui seul.
+        $world->setPawns($game['players'][0], [10, 56, 56, 56]);
+        $move = fn (int $version, int $pawn) => $world->act($game, 0, [
+            'type' => 'move',
+            'version' => $version,
+            'pawn' => $pawn,
+        ]);
+
+        $world->expectError(422, 'WRONG_STEP', $move(4, 0));
+        $rolled = $world->act($game, 0, ['type' => 'roll', 'version' => 4]);
+        $check->same(200, $rolled['status'], 'lancer');
+        $check->same([0], $rolled['json']['game']['turn']['movablePawns'], 'personnages jouables');
+        $world->expectError(422, 'WRONG_STEP', $world->act($game, 0, ['type' => 'roll', 'version' => 5]));
+        $world->expectError(422, 'ILLEGAL_MOVE', $move(5, 1));
+
+        $face = $rolled['json']['game']['turn']['face'];
+        $moved = $move(5, 0);
+        $check->same(200, $moved['status'], 'déplacement');
+        $check->same(1, count($moved['json']['events']), 'un seul événement');
+        $event = $moved['json']['events'][0];
+        // L'ordre des champs n'a pas de sens en JSON : on les trie pour comparer.
+        ksort($event);
+        $check->same([
+            'arrived' => false, 'captured' => [], 'from' => 10, 'pawn' => 0,
+            'playerId' => $game['players'][0], 'to' => 10 + $face, 'type' => 'moved', 'version' => 6,
+        ], $event, 'événement');
+    },
+    'Une action en retard est refusée et la main passe' => function (HttpWorld $world, Checker $check): void {
+        $game = $world->newGame(4);
+        $world->setDeadline($game['id'], -1);
+        $world->expectError(403, 'NOT_YOUR_TURN', $world->act($game, 0, ['type' => 'roll', 'version' => 4]));
+        $state = $world->state($game);
+        $check->same([5, $game['players'][1]], [$state['version'], $state['turn']['playerId']], 'version et tour');
+        $check->same(0, $world->countEvents($game['id'], 'rolled'), 'aucun lancer enregistré');
+    },
+];

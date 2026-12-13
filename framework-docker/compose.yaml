@@ -1,0 +1,104 @@
+# Stack du jeu : 1 Nginx -> 1 PHP-FPM -> 1 PostgreSQL, + 1 service "init" qui
+# prépare le projet. Adaptée du TP Docker de Florian (2 Nginx, 2 PHP, MySQL).
+#
+# À lancer depuis la racine du projet :
+#   docker compose --env-file .env -f framework-docker/compose.yaml up -d --build
+#
+# Les ${...} viennent du fichier .env de la racine : une seule source pour les
+# identifiants de la base.
+
+name: ludo
+
+# Configuration commune aux services PHP (ancre YAML, pour ne pas la répéter).
+x-php: &php
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+  image: ludo-php:latest
+  environment:
+    APP_ENV: ${APP_ENV:-dev}
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: ${DB_NAME:?Copiez .env.example en .env}
+    DB_USER: ${DB_USER:?Copiez .env.example en .env}
+    DB_PASSWORD: ${DB_PASSWORD:?Copiez .env.example en .env}
+  volumes:
+    - ..:/var/www/html
+    - vendor:/var/www/html/vendor
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  # Base de données. Aucun port publié : seul PHP a besoin de la joindre.
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Copiez .env.example en .env}
+      POSTGRES_USER: ${DB_USER:?Copiez .env.example en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copiez .env.example en .env}
+    volumes:
+      - db_data:/var/lib/postgresql
+    networks:
+      - db
+    # "Saine" seulement quand PostgreSQL accepte vraiment les connexions.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Service ponctuel : autoload, styles, migrations. Il démarre quand la base
+  # est saine, fait son travail, puis s'arrête.
+  init:
+    <<: *php
+    command: ["sh", "/var/www/html/framework-docker/docker/php/init.sh"]
+    networks:
+      - db
+    restart: "no"
+
+  # Serveur applicatif : exécute l'API du jeu.
+  # Le projet est en lecture seule : seul "init" a besoin d'y écrire.
+  php:
+    <<: *php
+    volumes:
+      - ..:/var/www/html:ro
+      - vendor:/var/www/html/vendor
+    networks:
+      - web
+      - db
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Serveur web : donne les fichiers au navigateur, passe /api/ à PHP.
+  # Seuls les dossiers utiles au navigateur sont montés, en lecture seule.
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      PHP_HOST: php
+    volumes:
+      - ../game/front:/var/www/html/game/front:ro
+      - ../framework-js:/var/www/html/framework-js:ro
+      - ../public/build:/var/www/html/public/build:ro
+      - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    networks:
+      - web
+    depends_on:
+      - php
+    restart: unless-stopped
+
+# Deux réseaux : "web" relie Nginx et PHP, "db" relie PHP et PostgreSQL.
+# Nginx n'est pas sur "db" : il ne peut pas joindre la base.
+networks:
+  web:
+  db:
+
+# Volumes nommés : ils survivent à "docker compose down".
+volumes:
+  db_data:
+  vendor:

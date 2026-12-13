@@ -10,6 +10,28 @@
   box-shadow: 0 0 0 $focus-offset var(--background);
 }
 
+// Panneau de surface : tour, dé, joueurs, journal, formulaires.
+@mixin panel {
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background-color: var(--surface);
+}
+
+// Champ de saisie. Le texte reste à 16 px au moins : en dessous, iOS agrandit
+// la page quand on touche le champ. Bord : au moins 3:1 avec la surface.
+@mixin control {
+  box-sizing: border-box;
+  min-height: $control-min-height;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--text-secondary);
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
 // Place un élément dans la grille de son parent avec les variables --row,
 // --col et --span, écrites par le JS (src/board/boardView.js).
 @mixin grid-placement {

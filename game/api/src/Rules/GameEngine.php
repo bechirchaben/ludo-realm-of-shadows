@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ludo\Rules;
+
+/**
+ * L'arbitre : applique les règles du Ludo.
+ *
+ * Chaque méthode reçoit un état et renvoie un nouvel état avec les événements.
+ * L'heure et la face du dé sont des paramètres : le moteur ne tire rien et ne
+ * regarde aucune horloge, on peut donc vérifier chaque règle sans serveur.
+ */
+final class GameEngine
+{
+    /**
+     * Lance la partie : le joueur de la place 1 a la main.
+     */
+    public function start(GameState $state, int $nowMs): Outcome
+    {
+        if ($state->status !== GameStatus::Waiting || count($state->players) !== GameRules::PLAYERS) {
+            throw new \LogicException('Une partie commence une seule fois, avec 4 joueurs.');
+        }
+
+        $next = $state->copy();
+        $next->status = GameStatus::Playing;
+        $next->turn = new Turn(1, $nowMs + GameRules::TURN_DURATION_MS);
+
+        return new Outcome($next, [new GameEvent(EventType::Started, $next->players[1]->id)]);
+    }
+
+    /**
+     * Applique un lancer dont la face a déjà été tirée.
+     */
+    public function roll(GameState $state, int $playerId, int $face, int $nowMs): Outcome
+    {
+        $this->requireTurnOf($state, $playerId);
+        $this->requireStep($state, TurnStep::Roll);
+
+        if ($face < GameRules::MIN_FACE || $face > GameRules::MAX_FACE) {
+            throw new \InvalidArgumentException('Face de dé impossible : ' . $face);
+        }
+
+        $next = $state->copy();
+        $turn = $next->turn;
+        $isSix = $face === GameRules::EXTRA_ROLL_FACE;
+
+        $turn->sixesInARow = $isSix ? $turn->sixesInARow + 1 : 0;
+        $next->lastRollSeat = $turn->seat;
+        $next->lastRollFace = $face;
+
+        $isCancelled = $turn->sixesInARow === GameRules::MAX_SIXES_IN_A_ROW;
+        $canMove = $next->activePlayer()->movablePawns($face) !== [];
+
+        $event = new GameEvent(EventType::Rolled, $playerId, [
+            'face' => $face,
+            'extraRoll' => $isSix && !$isCancelled,
+            'sixesInARow' => $turn->sixesInARow,
+            'turnCancelled' => $isCancelled,
+            'noMovePossible' => !$isCancelled && !$canMove,
+        ]);
+
+        if ($canMove && !$isCancelled) {
+            $turn->step = TurnStep::Move;
+            $turn->face = $face;
+        } elseif ($isCancelled || !$isSix) {
+            $this->passTurn($next, $nowMs);
+        }
+        // Dernier cas, un 6 sans déplacement possible : on reste à l'étape
+        // « roll », le même joueur relance tout de suite.
+
+        return new Outcome($next, [$event]);
+    }
+
+    /**
+     * Déplace un personnage du joueur actif avec la face du dernier lancer.
+     */
+    public function move(GameState $state, int $playerId, int $pawn, int $nowMs): Outcome
+    {
+        $this->requireTurnOf($state, $playerId);
+        $this->requireStep($state, TurnStep::Move);
+
+        $next = $state->copy();
+        $turn = $next->turn;
+        $player = $next->activePlayer();
+        $from = $player->pawns[$pawn] ?? null;
+        $to = Board::destination($from, $turn->face);
+
+        if (!array_key_exists($pawn, $player->pawns) || $to === null) {
+            throw new RuleException(RuleException::ILLEGAL_MOVE, $this->explainIllegalMove($from, $turn->face));
+        }
+
+        $player->pawns[$pawn] = $to;
+        $events = [new GameEvent(EventType::Moved, $playerId, [
+            'pawn' => $pawn,
+            'from' => $from,
+            'to' => $to,
+            'captured' => $this->capture($next, $player->seat, $to),
+            'arrived' => $to === GameRules::HOME,
+        ])];
+
+        if ($player->hasFinished()) {
+            // Son tour s'arrête, même avec un 6 : il n'a plus rien à jouer.
+            $player->rank = $next->rankedCount() + 1;
+            $events[] = new GameEvent(EventType::Finished, $playerId, ['rank' => $player->rank]);
+
+            if ($next->rankedCount() === GameRules::RANKED_TO_END) {
+                $events[] = $this->endGame($next);
+            } else {
+                $this->passTurn($next, $nowMs);
+            }
+        } elseif ($turn->face === GameRules::EXTRA_ROLL_FACE) {
+            // Relance : même joueur, même échéance (le minuteur ne repart pas).
+            $turn->step = TurnStep::Roll;
+            $turn->face = null;
+        } else {
+            $this->passTurn($next, $nowMs);
+        }
+
+        return new Outcome($next, $events);
+    }
+
+    /**
+     * Le temps du tour est-il écoulé ?
+     */
+    public function isTurnExpired(GameState $state, int $nowMs): bool
+    {
+        return $state->turn !== null && $nowMs >= $state->turn->deadlineMs;
+    }
+
+    /**
+     * Temps écoulé : la main passe au suivant, sans coup automatique.
+     */
+    public function expireTurn(GameState $state, int $nowMs): Outcome
+    {
+        if (!$this->isTurnExpired($state, $nowMs)) {
+            throw new \LogicException("Le temps de ce tour n'est pas écoulé.");
+        }
+
+        $next = $state->copy();
+        $event = new GameEvent(EventType::TimedOut, $next->activePlayer()->id);
+        $this->passTurn($next, $nowMs);
+
+        return new Outcome($next, [$event]);
+    }
+
+    public function requirePlaying(GameState $state): void
+    {
+        if ($state->status !== GameStatus::Playing) {
+            throw new RuleException(RuleException::GAME_NOT_PLAYING, "La partie n'est pas en cours.");
+        }
+    }
+
+    public function requireTurnOf(GameState $state, int $playerId): void
+    {
+        $this->requirePlaying($state);
+
+        if ($state->activePlayer()->id !== $playerId) {
+            throw new RuleException(RuleException::NOT_YOUR_TURN, "Ce n'est pas votre tour.");
+        }
+    }
+
+    private function requireStep(GameState $state, TurnStep $expected): void
+    {
+        if ($state->turn->step !== $expected) {
+            $message = $expected === TurnStep::Roll
+                ? "Choisissez d'abord un personnage à déplacer."
+                : "Lancez d'abord le dé.";
+
+            throw new RuleException(RuleException::WRONG_STEP, $message);
+        }
+    }
+
+    /**
+     * Renvoie à l'écurie tous les personnages adverses de la case d'arrivée.
+     *
+     * @return list<array{playerId: int, pawn: int}> les personnages capturés
+     */
+    private function capture(GameState $state, int $seat, int $progress): array
+    {
+        $square = Board::circuitSquare($seat, $progress);
+
+        if ($square === null || Board::isSafeSquare($square)) {
+            return [];
+        }
+
+        $captured = [];
+
+        foreach ($state->players as $opponent) {
+            if ($opponent->seat === $seat) {
+                continue;
+            }
+
+            foreach ($opponent->pawns as $pawn => $opponentProgress) {
+                if (Board::circuitSquare($opponent->seat, $opponentProgress) === $square) {
+                    $opponent->pawns[$pawn] = null;
+                    $captured[] = ['playerId' => $opponent->id, 'pawn' => $pawn];
+                }
+            }
+        }
+
+        return $captured;
+    }
+
+    /**
+     * Donne la main au joueur suivant qui n'est pas encore classé, avec un
+     * minuteur neuf.
+     */
+    private function passTurn(GameState $state, int $nowMs): void
+    {
+        $seat = $state->turn->seat;
+
+        do {
+            $seat = $seat % GameRules::PLAYERS + 1;
+        } while ($state->players[$seat]->rank !== null);
+
+        $state->turn = new Turn($seat, $nowMs + GameRules::TURN_DURATION_MS);
+    }
+
+    /**
+     * Trois joueurs sont classés : le dernier reçoit le rang 4.
+     */
+    private function endGame(GameState $state): GameEvent
+    {
+        $winnerId = 0;
+
+        foreach ($state->players as $player) {
+            $player->rank ??= GameRules::PLAYERS;
+
+            if ($player->rank === 1) {
+                $winnerId = $player->id;
+            }
+        }
+
+        $state->status = GameStatus::Finished;
+        $state->turn = null;
+
+        return new GameEvent(EventType::GameOver, $winnerId);
+    }
+
+    private function explainIllegalMove(?int $from, int $face): string
+    {
+        return match (true) {
+            $from === null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
+            $from === GameRules::HOME => 'Ce personnage est déjà arrivé.',
+            default => "Ce personnage dépasserait l'arrivée avec un $face.",
+        };
+    }
+}

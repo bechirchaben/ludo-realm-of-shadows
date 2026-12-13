@@ -1,0 +1,60 @@
+@use "../abstracts" as *;
+
+// Salle d'attente : code bien visible et lien d'invitation.
+.waiting {
+  @include panel;
+
+  text-align: center;
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  &__count,
+  &__code-line,
+  &__message {
+    margin-block: 0.5rem;
+    text-align: center;
+  }
+
+  &__code {
+    display: block;
+    font-size: 2.5rem;
+    letter-spacing: 0.15em;
+    line-height: 1.2;
+    // Compense l'espace après la dernière lettre : le code reste centré.
+    text-indent: 0.15em;
+    text-align: center;
+  }
+
+  &__invite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  &__link {
+    @include control;
+
+    flex: 0 1 24rem;
+    min-width: 0;
+  }
+
+  &__copy {
+    min-height: $control-min-height;
+    border-radius: $radius;
+    font-weight: 700;
+  }
+
+  &__message {
+    font-weight: 700;
+
+    &:empty {
+      display: none;
+    }
+  }
+}

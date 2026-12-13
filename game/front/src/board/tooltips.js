@@ -1,5 +1,5 @@
-// Infobulles des pions : elles s'affichent en CSS (survol ou focus, voir
-// components/_pawn.scss). Ce module ajoute la fermeture par la touche Échap,
+// Infobulles du plateau : elles s'affichent en CSS (survol ou focus, voir
+// components/_board-stop.scss). Ce module ajoute la fermeture par la touche Échap,
 // exigée pour un contenu qui apparaît au survol (RGAA 10.13, WCAG 1.4.13) :
 // l'infobulle reste fermée jusqu'à ce que le focus ou la souris passe sur
 // un autre élément du plateau.

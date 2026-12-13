@@ -1,5 +1,5 @@
-// Vue du dé et de son panneau : structures pour le moteur generateStructure
-// du framework JS, et mise à jour de la face affichée.
+// Vue du dé : structure pour le moteur generateStructure du framework JS, mise
+// à jour de la face affichée et animation du lancer.
 //
 // Le dé est une grille 3 × 3 dessinée en HTML/CSS : 7 emplacements de points
 // (coins, milieux des côtés gauche et droit, centre). La face est donnée par
@@ -7,18 +7,21 @@
 // chaque face, placés comme sur un vrai dé. Les points sont décoratifs : le nom
 // accessible du dé (« Dé : 4 ») donne la valeur.
 
-import { DICE_ROLL_ANIMATION_MS } from "../config/constants.js";
-import { diceLabel, NO_RESULT_TEXT } from "./rollResponse.js";
+import { DICE_FACES, DICE_ROLL_ANIMATION_MS, DICE_ROLL_FRAME_MS } from "../config/constants.js";
+import { wait } from "../utils/wait.js";
+import { diceLabel } from "./rollResponse.js";
 
 // Emplacements des points : haut-gauche, haut-droite, milieu-gauche, centre,
 // milieu-droite, bas-gauche, bas-droite.
 const PIP_POSITIONS = Object.freeze(["tl", "tr", "ml", "c", "mr", "bl", "br"]);
 
 // Face du dé avant le premier lancer : aucun point.
-const NO_FACE = 0;
+export const NO_FACE = 0;
+
+const ROLLING_CLASS = "dice--rolling";
 
 /** Structure du dé, sans face. */
-function diceStructure() {
+export function diceStructure() {
   return {
     tag: "div",
     props: {
@@ -36,41 +39,28 @@ function diceStructure() {
   };
 }
 
-/**
- * Structure du panneau « Dé » : titre, dé, bouton, résultat, mention de démo.
- * @param {{id: string, titleId: string}} options identifiants à relier
- */
-export function dicePanelStructure({ id, titleId }) {
-  return {
-    tag: "section",
-    props: { id, class: "dice-panel", "aria-labelledby": titleId },
-    children: [
-      { tag: "h2", props: { id: titleId, class: "dice-panel__title" }, children: ["Dé"] },
-      diceStructure(),
-      {
-        tag: "button",
-        props: { type: "button", class: "button button--primary dice-panel__button" },
-        children: ["Lancer le dé"],
-      },
-      // Résultat visible. Ce n'est pas une région aria-live : l'annonceur de
-      // l'écran lit déjà le résultat (pas de double lecture).
-      { tag: "p", props: { class: "dice-panel__result" }, children: [NO_RESULT_TEXT] },
-      {
-        tag: "p",
-        props: { class: "dice-panel__notice" },
-        children: ["Démo : résultat tiré par le navigateur en attendant le serveur"],
-      },
-    ],
-  };
-}
-
-/** Change seulement les points affichés (étapes de l'animation). */
-export function showPips(dice, face) {
-  dice.dataset.face = String(face);
-}
-
-/** Affiche une face définitive : points et nom accessible. */
+/** Affiche une face : points et nom accessible. */
 export function showFace(dice, face) {
-  showPips(dice, face);
+  dice.dataset.face = String(face);
   dice.setAttribute("aria-label", diceLabel(face));
+}
+
+/**
+ * Fait rouler le dé jusqu'à la face donnée par le serveur. Pendant le lancer,
+ * les faces défilent dans l'ordre (1, 2, 3…) : rien n'est tiré au hasard ici.
+ * @param {HTMLElement} dice
+ * @param {number} face
+ * @param {AbortSignal} signal interrompt l'animation : la face s'affiche aussitôt
+ */
+export async function rollTo(dice, face, signal) {
+  dice.classList.add(ROLLING_CLASS);
+  let shown = Number(dice.dataset.face);
+  const frames = setInterval(() => {
+    shown = (shown % DICE_FACES) + 1;
+    dice.dataset.face = String(shown);
+  }, DICE_ROLL_FRAME_MS);
+  await wait(DICE_ROLL_ANIMATION_MS, signal);
+  clearInterval(frames);
+  dice.classList.remove(ROLLING_CLASS);
+  showFace(dice, face);
 }

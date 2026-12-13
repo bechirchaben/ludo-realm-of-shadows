@@ -3,8 +3,8 @@
 //   touche Tab entre dans le plateau puis en sort en un seul pas ;
 // - les flèches déplacent le focus vers le prochain arrêt dans cette
 //   direction sur la grille (on saute les zones sans arrêt) ;
-// - Entrée, Espace ou un clic appellent onActivate(arrêt) (pour l'instant :
-//   afficher et annoncer son contenu).
+// - Entrée, Espace ou un clic appellent onActivate(arrêt, événement) : jouer le
+//   personnage qui s'y trouve, ou afficher et annoncer son contenu.
 // Un arrêt est un élément qui porte data-row, data-col et data-span.
 
 import { GRID_SIZE } from "../config/constants.js";
@@ -34,7 +34,7 @@ function readArea(stop) {
 /**
  * Active la navigation au clavier dans le plateau.
  * @param {HTMLElement} board
- * @param {{onActivate: (stop: HTMLElement) => void}} options
+ * @param {{onActivate: (stop: HTMLElement, event: MouseEvent) => void}} options
  * @returns {() => void} fonction qui retire les écouteurs
  */
 export function setupBoardNavigation(board, { onActivate }) {
@@ -106,7 +106,7 @@ export function setupBoardNavigation(board, { onActivate }) {
     const stop = event.target.closest(STOP_SELECTOR);
     if (stop) {
       makeCurrent(stop);
-      onActivate(stop);
+      onActivate(stop, event);
     }
   }
 

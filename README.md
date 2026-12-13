@@ -12,34 +12,24 @@ Le projet repose sur **trois frameworks maison**, indépendants du jeu :
 
 ## Installer
 
-Prérequis : Git, Docker Desktop (lancé) et Node.js (pour `node --check`). La compilation Sass demande Dart Sass :
-commande commune à venir (voir `CLAUDE.md`). PHP n'a pas besoin
-d'être installé : il tourne dans Docker. Aucune bibliothèque externe à installer (voir `CLAUDE.md`, « Technologies
+Prérequis : Git, Docker Desktop (lancé) et Node.js (pour `node --check`). PHP, PostgreSQL et Dart Sass n'ont pas besoin
+d'être installés : ils tournent dans Docker. Aucune bibliothèque externe à installer (voir `CLAUDE.md`, « Technologies
 autorisées »).
 
 ## Lancer le projet (une commande)
 
-```bash
-cp .env.example .env
-docker compose up -d --build
-```
-
-Puis ouvrir http://localhost:8080. Comptes de test : voir `docs/comptes-test.md`.
-
-> **Pas encore possible** : le `docker-compose.yml` est en cours (tâche de Bach, sprint 1).
-
-### En attendant : voir le plateau (page de test)
-
-Depuis Git Bash, à la racine du projet, Docker Desktop lancé :
+Docker Desktop ouvert, depuis la racine du projet :
 
 ```bash
-# 1. Compiler les styles du jeu (commande provisoire, voir CLAUDE.md)
-node "C:/Users/isafl/Documents/Cours/SASS/TP2-framework-master/node_modules/sass/sass.js" --no-source-map game/front/styles/main.scss public/build/app.css
-# 2. Lancer un petit serveur web
-MSYS_NO_PATHCONV=1 docker run --rm -d --name ludo-test-plateau -p 8000:8000 -v "$(pwd -W):/app" -w /app php:8.3-cli php -S 0.0.0.0:8000
+cp .env.example .env        # la première fois seulement
+docker compose --env-file .env -f framework-docker/compose.yaml up -d --build
 ```
 
-Ouvrir http://localhost:8000/game/front/ , puis arrêter le serveur avec `docker stop ludo-test-plateau`.
+Puis ouvrir http://localhost:8080. Pour essayer seul, ouvrir **4 onglets** : chaque onglet est un joueur. Le premier
+crée la partie, les trois autres la rejoignent avec le code.
+
+Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml down`. Détails :
+[framework-docker/README.md](framework-docker/README.md).
 
 ## Vérifier
 
@@ -49,6 +39,8 @@ Ouvrir http://localhost:8000/game/front/ , puis arrêter le serveur avec `docker
 | Syntaxe d'un fichier PHP (Git Bash) | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php -l <fichier.php>` |
 | Syntaxe d'un module JS | `node --check <fichier.js>` |
 | Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
+| Règles du jeu (jeu lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php` |
+| API, partie complète (jeu lancé, environ 1 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
 | Géométrie du plateau | `node game/front/src/board/boardGeometry.check.js` |
 
 La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.yml`).
@@ -59,14 +51,15 @@ La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.ym
 /framework-php     routeur, conteneur, Request/Response, PDO, validation, CLI
 /framework-js      composants, DOM virtuel, store, routeur, client HTTP, type_checker
 /framework-sass    tokens, mixins, fonctions, grille, composants
+/framework-docker  lancement du jeu : Nginx, PHP, PostgreSQL, compilation Sass
 /game/api          contrôleurs et règles du jeu (PHP) — routes/ : un fichier par module
 /game/front        écrans du jeu (src/ = JS, styles/ = SASS)
 /demo-app          mini-application de généricité (< 300 lignes)
 /docs              dossier, ADR, OpenAPI, guides, journaux
 /no-code           exports des scénarios n8n
 /scripts           outils de l'équipe (mise en place GitHub…)
-docker-compose.yml
 .env.example
+composer.json      chargement automatique des classes PHP
 CLAUDE.md          instructions pour les assistants de code
 ```
 

@@ -5,13 +5,18 @@
 // variables --row, --col et --span (lues par components/_board.scss).
 // Chaque case, emplacement de base et la Zone de Victoire est un « arrêt »
 // de la navigation au clavier : un bouton avec un nom accessible et sa
-// position sur la grille (data-row, data-col, data-span).
+// position sur la grille (data-row, data-col, data-span). Les personnages sont
+// posés ensuite dans leur emplacement (data-place) par board/pawnLayer.js.
 
-import { pawnStructure } from "./pawnView.js";
+import { stopLabel } from "./boardModel.js";
 
 // Les lignes d'une grille CSS sont numérotées à partir de 1, les cases du
 // modèle à partir de 0.
 const FIRST_GRID_LINE = 1;
+
+// Une infobulle peut dépasser de sa case : près des bords gauche et droit du
+// plateau, elle s'aligne sur la case pour ne pas sortir de l'écran.
+const EDGE_COLUMNS = 2;
 
 /** Place un élément dans la grille de son parent. */
 function placement(row, col, span) {
@@ -23,11 +28,13 @@ function placement(row, col, span) {
  * l'ordre de tabulation (tabindex -1) : la navigation au clavier en remet un
  * seul à 0 (« roving tabindex »).
  */
-function stopProps({ row, col, size, label }, className) {
+function stopProps(stop, className) {
+  const { row, col, size, place } = stop;
   return {
     type: "button",
     class: `board__stop ${className}`,
-    "aria-label": label,
+    "aria-label": stopLabel(stop, []),
+    dataPlace: place,
     tabindex: "-1",
     dataRow: String(row),
     dataCol: String(col),
@@ -35,9 +42,22 @@ function stopProps({ row, col, size, label }, className) {
   };
 }
 
+/**
+ * Contenu commun d'un arrêt : la place des personnages et une infobulle avec
+ * leurs noms. Décoratif : le nom accessible est celui du bouton.
+ */
+function contentsStructure() {
+  return [
+    { tag: "span", props: { class: "board__pawns", "aria-hidden": "true" } },
+    { tag: "span", props: { class: "board__tooltip", "aria-hidden": "true" } },
+  ];
+}
+
 /** Case du circuit ou d'un chemin de finition. */
-function cellStructure(cell) {
+function cellStructure(cell, boardSize) {
   const classes = ["board__cell", `board__cell--${cell.kind}`];
+  if (cell.col < EDGE_COLUMNS) classes.push("board__stop--left-edge");
+  if (cell.col >= boardSize - EDGE_COLUMNS) classes.push("board__stop--right-edge");
   if (cell.isSafe) classes.push("board__cell--safe");
   if (cell.isStart) classes.push("board__cell--start");
 
@@ -51,10 +71,10 @@ function cellStructure(cell) {
   const children = cell.isSafe
     ? [{ tag: "span", props: { class: "board__star", dataIcon: "star" } }]
     : [];
-  return { tag: "button", props, children };
+  return { tag: "button", props, children: [...children, ...contentsStructure()] };
 }
 
-/** Base d'un camp : un groupe nommé qui contient un emplacement par personnage. */
+/** Base (écurie) d'un camp : un groupe nommé, un emplacement par personnage. */
 function baseStructure(base) {
   return {
     tag: "div",
@@ -83,13 +103,16 @@ function baseStructure(base) {
           ...stopProps(slot, "camp-base__slot"),
           style: placement(slot.localRow, slot.localCol, slot.size),
         },
-        children: [pawnStructure(slot)],
+        children: contentsStructure(),
       })),
     ],
   };
 }
 
-/** Zone de Victoire : un triangle par camp, du côté de son chemin de finition. */
+/**
+ * Zone de Victoire : un triangle par camp, du côté de son chemin de finition,
+ * où se rangent ses personnages arrivés.
+ */
 function centerStructure(center) {
   return {
     tag: "button",
@@ -97,14 +120,25 @@ function centerStructure(center) {
       ...stopProps(center, "board__center"),
       style: placement(center.row, center.col, center.size),
     },
-    children: center.triangles.map((triangle) => ({
-      tag: "span",
-      props: {
-        class: `board__triangle board__triangle--${triangle.side}`,
-        dataCamp: triangle.campId,
-        "aria-hidden": "true",
-      },
-    })),
+    children: [
+      ...center.triangles.map((triangle) => ({
+        tag: "span",
+        props: {
+          class: `board__triangle board__triangle--${triangle.side}`,
+          dataCamp: triangle.campId,
+          "aria-hidden": "true",
+        },
+      })),
+      ...center.triangles.map((triangle) => ({
+        tag: "span",
+        props: {
+          class: `board__pawns board__finish board__finish--${triangle.side}`,
+          dataFinish: triangle.campId,
+          "aria-hidden": "true",
+        },
+      })),
+      { tag: "span", props: { class: "board__tooltip", "aria-hidden": "true" } },
+    ],
   };
 }
 
@@ -125,7 +159,7 @@ export function boardStructure(model, { id, describedBy }) {
       style: `--grid-size: ${model.size}`,
     },
     children: [
-      ...model.cells.map(cellStructure),
+      ...model.cells.map((cell) => cellStructure(cell, model.size)),
       ...model.bases.map(baseStructure),
       centerStructure(model.center),
     ],

@@ -83,7 +83,7 @@ et non 4 pions identiques. Un pion doit donc dire deux choses : **à qui il est*
   L'étoile est réservée aux cases sécurisées.
 - Chaque pion a un **contour de la couleur du texte principal** (foncé le jour, clair la nuit) pour rester visible
   sur les cases du chemin et dans les bases. Sur son propre chemin d'arrivée (même couleur que le pion), un liseré
-  supplémentaire sera nécessaire : à régler avant de déplacer les pions.
+  supplémentaire le garde visible.
 - Au survol ou au focus, une bulle affiche le nom complet (« Voleur, camp bleu ») ; c'est aussi
   le libellé lu par les lecteurs d'écran.
 

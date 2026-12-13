@@ -115,7 +115,6 @@ $neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
 
   // Zone de Victoire : un triangle par camp, tourné vers son chemin de finition.
   &__center {
-    overflow: hidden;
     background-color: var(--surface);
   }
 

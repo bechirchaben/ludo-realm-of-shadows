@@ -9,6 +9,7 @@ class Request
     private readonly array $headers;
     private readonly string $body;
     private readonly array $query;
+    private array $routeParams = [];
 
     public function __construct()
     {
@@ -48,5 +49,25 @@ class Request
     {
         $value = $this->query[$name] ?? null;
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * Paramètre lu dans l'adresse : pour la route /items/{id}, getRouteParam('id').
+     */
+    public function getRouteParam(string $name): ?string
+    {
+        return $this->routeParams[$name] ?? null;
+    }
+
+    /**
+     * Copie de la requête avec les paramètres trouvés par le routeur.
+     *
+     * @param array<string, string> $params
+     */
+    public function withRouteParams(array $params): self
+    {
+        $copy = clone $this;
+        $copy->routeParams = $params;
+        return $copy;
     }
 }

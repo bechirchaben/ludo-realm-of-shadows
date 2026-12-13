@@ -2,10 +2,11 @@
 // la géométrie, il décrit chaque élément à afficher (cases, bases, centre) et
 // son nom pour les lecteurs d'écran, en français.
 //
-// Pour l'instant le plateau est statique : chaque personnage est dans sa base,
-// toutes les cases sont vides. Plus tard, l'état de la partie viendra du serveur.
+// Le plateau lui-même ne change pas pendant une partie : seul le contenu de
+// chaque arrêt (les personnages présents) change, et son nom avec (stopLabel).
 
 import { CAMPS, CHARACTERS, HOME_PATH_LENGTH } from "../config/constants.js";
+import { basePlace, circuitPlace, homePlace, FINISH_PLACE } from "./pawnPath.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 const charactersById = new Map(CHARACTERS.map((character) => [character.id, character]));
@@ -17,13 +18,28 @@ export function pawnName(characterId, campId) {
 
 /**
  * Contenu d'une case en toutes lettres.
- * @param {Array<{characterId: string, campId: string}>} pawns
+ * @param {Array<{characterId: string, campId: string, movable?: boolean}>} pawns
  */
 export function describeContents(pawns) {
   if (pawns.length === 0) {
     return "vide";
   }
-  return pawns.map((pawn) => pawnName(pawn.characterId, pawn.campId)).join(", ");
+  return pawns
+    .map((pawn) => pawnName(pawn.characterId, pawn.campId) + (pawn.movable ? " (jouable)" : ""))
+    .join(", ");
+}
+
+/**
+ * Nom complet d'un arrêt du plateau, avec son contenu actuel.
+ * @param {{name: string, emptyName?: string}} stop
+ * @param {Array<{characterId: string, campId: string, movable?: boolean}>} pawns
+ */
+export function stopLabel(stop, pawns) {
+  // Écurie : l'emplacement n'a pas d'autre nom que le personnage qui l'occupe.
+  if (stop.emptyName) {
+    return pawns.length === 0 ? stop.emptyName : `${describeContents(pawns)}, à l'écurie`;
+  }
+  return `${stop.name}, ${describeContents(pawns)}`;
 }
 
 /** Côté du centre par lequel arrive un chemin de finition (pour le triangle). */
@@ -45,16 +61,16 @@ function circuitCells(geometry) {
     const parts = [`Case ${cell.index + 1}`];
     if (campId) parts.push(`départ du camp ${campsById.get(campId).name}`);
     if (isSafe) parts.push("case sécurisée");
-    parts.push(describeContents([]));
     return {
       kind: "circuit",
+      place: circuitPlace(cell.index),
       row: cell.row,
       col: cell.col,
       size: 1,
       campId,
       isSafe,
       isStart: campId !== null,
-      label: parts.join(", "),
+      name: parts.join(", "),
     };
   });
 }
@@ -64,24 +80,26 @@ function homeCells(geometry) {
   return geometry.camps.flatMap((camp) =>
     camp.homePath.map((cell, step) => ({
       kind: "home",
+      place: homePlace(camp.id, step),
       row: cell.row,
       col: cell.col,
       size: 1,
       campId: camp.id,
       isSafe: false,
       isStart: false,
-      label: `Chemin de finition du camp ${campsById.get(camp.id).name}, `
-        + `case ${step + 1} sur ${HOME_PATH_LENGTH}, ${describeContents([])}`,
+      name: `Chemin de finition du camp ${campsById.get(camp.id).name}, `
+        + `case ${step + 1} sur ${HOME_PATH_LENGTH}`,
     }))
   );
 }
 
-/** Bases : chaque emplacement contient le personnage qui y démarre. */
+/** Bases (écuries) : un emplacement par personnage du camp. */
 function bases(geometry) {
   const characterNames = CHARACTERS.map((character) => character.name).join(", ");
   return geometry.camps.map((camp) => {
     const { base } = camp;
-    const slots = camp.slots.map((slot) => ({
+    const slots = camp.slots.map((slot, pawn) => ({
+      place: basePlace(camp.id, pawn),
       // Position sur le plateau (navigation) et dans la base (affichage).
       row: slot.row,
       col: slot.col,
@@ -89,9 +107,7 @@ function bases(geometry) {
       localCol: slot.col - base.col,
       size: slot.size,
       campId: camp.id,
-      characterId: slot.characterId,
-      pawnName: pawnName(slot.characterId, camp.id),
-      label: `${pawnName(slot.characterId, camp.id)}, dans sa base`,
+      emptyName: `Emplacement vide : ${pawnName(slot.characterId, camp.id)}`,
     }));
     // Cour de la base : le carré qui entoure tous les emplacements.
     const yardRow = Math.min(...slots.map((slot) => slot.localRow));
@@ -102,7 +118,7 @@ function bases(geometry) {
       campLabel: campsById.get(camp.id).label,
       ...base,
       yard: { row: yardRow, col: yardCol, size: yardEnd - yardRow },
-      label: `Base du camp ${campsById.get(camp.id).name} : ${characterNames}`,
+      label: `Écurie du camp ${campsById.get(camp.id).name} : ${characterNames}`,
       slots,
     };
   });
@@ -113,18 +129,23 @@ function bases(geometry) {
  * @param {ReturnType<import("./boardGeometry.js").buildBoardGeometry>} geometry
  */
 export function buildBoardModel(geometry) {
-  const { center } = geometry;
+  const cells = [...circuitCells(geometry), ...homeCells(geometry)];
+  const campBases = bases(geometry);
+  const center = {
+    ...geometry.center,
+    place: FINISH_PLACE,
+    name: "Zone de Victoire",
+    triangles: geometry.camps.map((camp) => ({
+      campId: camp.id,
+      side: sideOfCenter(camp.homePath[camp.homePath.length - 1], geometry.center),
+    })),
+  };
   return {
     size: geometry.size,
-    cells: [...circuitCells(geometry), ...homeCells(geometry)],
-    bases: bases(geometry),
-    center: {
-      ...center,
-      label: `Zone de Victoire, ${describeContents([])}`,
-      triangles: geometry.camps.map((camp) => ({
-        campId: camp.id,
-        side: sideOfCenter(camp.homePath[camp.homePath.length - 1], center),
-      })),
-    },
+    cells,
+    bases: campBases,
+    center,
+    // Tous les arrêts du clavier, pour retrouver un emplacement par son nom.
+    stops: [...cells, ...campBases.flatMap((base) => base.slots), center],
   };
 }

@@ -1,0 +1,81 @@
+@use "../abstracts" as *;
+
+// Panneau « Tour » : à qui de jouer, consigne et temps restant. Bande de la
+// couleur et du motif du camp actif ; quand c'est mon tour, cadre épais et
+// couleurs inversées sur le titre.
+.turn-panel {
+  @include panel;
+
+  border-inline-start: 0.5rem var(--camp-ring, solid) var(--camp, var(--border));
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  &__instruction {
+    margin-block: 0.25rem 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  // Répète le journal, trop bas sur mobile ; inutile quand il est à côté.
+  &__highlight {
+    margin-block: 0.5rem 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    &:empty {
+      display: none;
+    }
+
+    @media (min-width: $layout-wide-min) {
+      display: none;
+    }
+  }
+
+  &--mine {
+    border-block: 3px solid var(--primary);
+    border-inline-end: 3px solid var(--primary);
+  }
+
+  &--mine &__title {
+    padding: 0.25rem 0.5rem;
+    border-radius: $radius;
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+}
+
+// Temps restant : texte et barre. La barre se vide vers la gauche.
+.timer {
+  &__value {
+    margin-block: 0 0.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__track {
+    overflow: hidden;
+    height: 0.625rem;
+    border: 1px solid var(--text-secondary);
+    border-radius: 1rem;
+  }
+
+  &__bar {
+    height: 100%;
+    background-color: var(--primary);
+    transform-origin: 0 50%;
+    transition: scale 0.25s linear;
+  }
+
+  // Bientôt fini : texte plus grand et barre rayée, en plus de la couleur.
+  &--low &__value {
+    font-size: 1.25rem;
+  }
+
+  &--low &__bar {
+    background: repeating-linear-gradient(135deg, var(--trap) 0 0.5rem, var(--text) 0.5rem 0.75rem);
+  }
+}

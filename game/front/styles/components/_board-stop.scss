@@ -1,0 +1,131 @@
+@use "../abstracts" as *;
+
+// Contenu des arrêts du plateau : personnages présents, infobulle, aperçu de la
+// case d'arrivée. Le JS (src/board/pawnLayer.js) donne --pawn-columns, le
+// nombre de personnages par rangée quand une case en contient plusieurs.
+.board {
+  &__pawns {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--pawn-columns, 1), auto);
+    place-content: center;
+    place-items: center;
+  }
+
+  // Case partagée : personnages plus petits, rangés en carré. Chacun occupe sa
+  // part de la case, anneau compris. round() : taille en pixels entiers, pour
+  // que les tout petits disques restent ronds sur mobile.
+  &__stop--shared .pawn {
+    --pawn-size: round(calc(var(--cell) * 0.7 / var(--pawn-columns)), 1px);
+    --ring-width: clamp(0.5px, calc(var(--cell) * 0.12 / var(--pawn-columns)), #{$motif-min-width});
+    --ring-gap: 0px;
+    --edge-width: 1px;
+
+    margin: var(--ring-width);
+  }
+
+  // Personnages arrivés : près du bord de leur triangle, trois puis un.
+  &__finish {
+    inset: calc(var(--cell) * 0.06);
+    display: flex;
+    flex-flow: row wrap;
+    place-content: flex-start center;
+    width: calc(var(--cell) * 1.8);
+    margin-inline: auto;
+
+    .board__stop & .pawn {
+      --pawn-size: round(calc(var(--cell) * 0.36), 1px);
+      --ring-width: clamp(1px, calc(var(--cell) * 0.06), #{$motif-min-width});
+      --ring-gap: 0px;
+      --edge-width: 1px;
+
+      margin: calc(var(--cell) * 0.1);
+    }
+
+    &--bottom {
+      flex-wrap: wrap-reverse;
+    }
+
+    &--left,
+    &--right {
+      flex-direction: column;
+      width: auto;
+      height: calc(var(--cell) * 1.8);
+      margin: auto 0;
+    }
+
+    &--right {
+      flex-wrap: wrap-reverse;
+    }
+  }
+
+  // Infobulle : noms des personnages de la case, au-dessus d'elle (charte,
+  // section 4). Rien à montrer sur une case vide.
+  &__tooltip {
+    position: absolute;
+    bottom: calc(100% - var(--cell) * 0.05);
+    left: 50%;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(var(--cell) * 5);
+    padding: 0.125rem 0.5rem;
+    border-radius: $radius;
+    background-color: var(--text);
+    color: var(--surface);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: center;
+    white-space: pre-line;
+    translate: -50% 0;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast),
+      visibility var(--duration-fast);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Près des bords, l'infobulle s'aligne sur la case pour rester à l'écran.
+  &__stop--left-edge &__tooltip {
+    left: 0;
+    translate: none;
+  }
+
+  &__stop--right-edge &__tooltip {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+
+  &__stop--playable {
+    cursor: pointer;
+
+    // L'infobulle passe au-dessus de la flèche des personnages jouables.
+    .board__tooltip {
+      bottom: calc(100% + var(--cell) * 0.4);
+    }
+  }
+
+  // Aperçu de la case d'arrivée du personnage survolé ou qui a le focus.
+  &__stop--target::after {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    z-index: 1;
+    border: max(2px, calc(var(--cell) * 0.07)) dashed var(--text);
+    outline: max(1.5px, calc(var(--cell) * 0.04)) solid var(--surface);
+    border-radius: 25%;
+    pointer-events: none;
+  }
+}
+
+// Affichage au survol ou au focus de la case, sauf après Échap (classe posée
+// sur le plateau par src/board/tooltips.js).
+.board:not(.board--tooltips-dismissed) .board__stop:is(:hover, :focus-visible) > .board__tooltip {
+  visibility: visible;
+  opacity: 1;
+}

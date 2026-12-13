@@ -1,0 +1,53 @@
+# L'image nginx officielle remplace ${PHP_HOST} au démarrage (variable définie
+# dans compose.yaml) et écrit le résultat dans /etc/nginx/conf.d/default.conf.
+
+server {
+    listen 80;
+    server_name _;
+    root /var/www/html;
+
+    # Toujours revalider les fichiers : pendant le développement, une page
+    # rechargée montre la dernière version.
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    # Accueil -> page du jeu. Adresse relative : garde le bon port.
+    location = / {
+        absolute_redirect off;
+        return 302 /game/front/;
+    }
+
+    # Fichiers donnés tels quels au navigateur ; ailleurs, rien n'est exposé.
+    location /game/front/ { index index.html; try_files $uri $uri/ =404; }
+    location /framework-js/ { try_files $uri =404; }
+    location /public/build/ { try_files $uri =404; }
+
+    # API : tout passe par le point d'entrée unique, joint par le NOM du service.
+    # Nginx n'a pas besoin de voir le fichier PHP. "^~" : cette règle passe avant
+    # celles du bas (une adresse /api/x.php reçoit aussi une erreur en JSON).
+    location ^~ /api/ {
+        # Un add_header ici annule ceux du dessus : c'est l'API qui choisit son
+        # Cache-Control.
+        add_header X-Content-Type-Options "nosniff" always;
+        fastcgi_hide_header X-Powered-By;
+        client_max_body_size 16k;
+        error_page 413 @too_large;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_pass ${PHP_HOST}:9000;
+    }
+
+    # Corps trop gros : même format d'erreur que l'API.
+    location @too_large {
+        default_type application/json;
+        return 413 '{"error":{"code":"PAYLOAD_TOO_LARGE","message":"Requête trop volumineuse.","details":{}}}';
+    }
+
+    location / { return 404; }
+
+    # Aucun fichier PHP ni caché (.env, .git…) n'est donné en clair.
+    # "~*" : sans tenir compte des majuscules (Windows ne les distingue pas).
+    location ~* \.php$ { return 404; }
+    location ~ /\. { return 404; }
+}

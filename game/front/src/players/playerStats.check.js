@@ -1,0 +1,49 @@
+// Contrôle des comptes par joueur et des lectures de l'état.
+//   node game/front/src/players/playerStats.check.js
+
+import assert from "node:assert/strict";
+import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
+import { canRoll, isMyTurn, playablePawns, ranking, winner } from "../game/gameState.js";
+
+let passed = 0;
+function check(description, test) {
+  test();
+  passed += 1;
+  console.log(`OK  ${description}`);
+}
+
+const pawns = (...values) => values.map((progress, pawn) => ({ pawn, progress }));
+
+check("comptes : écurie, en chemin (circuit et couloir), arrivés ; toujours 4 au total", () => {
+  assert.deepEqual(countPawns(pawns(null, null, null, null)), { stable: 4, path: 0, finished: 0 });
+  assert.deepEqual(countPawns(pawns(12, null, 53, 56)), { stable: 1, path: 2, finished: 1 });
+  assert.deepEqual(countPawns(pawns(0, 50, 51, 55)), { stable: 0, path: 4, finished: 0 });
+  assert.deepEqual(countPawns(pawns(56, 56, 56, 56)), { stable: 0, path: 0, finished: 4 });
+});
+
+check("phrase des comptes et rangs", () => {
+  assert.equal(describeCounts({ stable: 1, path: 2, finished: 1 }), "1 à l'écurie, 2 en chemin, 1 arrivé");
+  assert.equal(describeCounts({ stable: 0, path: 2, finished: 2 }), "0 à l'écurie, 2 en chemin, 2 arrivés");
+  assert.deepEqual([1, 2, 4].map(rankLabel), ["1er", "2e", "4e"]);
+});
+
+const turn = (playerId, step, movablePawns = []) => ({ playerId, step, movablePawns });
+
+check("lancer ou jouer : seulement à mon tour et à la bonne étape", () => {
+  assert.equal(canRoll({ you: 3, turn: turn(3, "roll") }), true);
+  assert.equal(canRoll({ you: 3, turn: turn(4, "roll") }), false);
+  assert.equal(canRoll({ you: 3, turn: turn(3, "move", [1]) }), false);
+  assert.equal(canRoll({ you: 3, turn: null }), false);
+  assert.equal(isMyTurn({ you: 3, turn: null }), false);
+  assert.deepEqual(playablePawns({ you: 3, turn: turn(3, "move", [0, 2]) }), [0, 2]);
+  assert.deepEqual(playablePawns({ you: 3, turn: turn(4, "move", [0, 2]) }), []);
+});
+
+check("classement et vainqueur", () => {
+  const players = [{ id: 1, rank: 2 }, { id: 2, rank: null }, { id: 3, rank: 1 }, { id: 4, rank: null }];
+  assert.deepEqual(ranking({ players }).map((player) => player.id), [3, 1]);
+  assert.equal(winner({ players }).id, 3);
+  assert.equal(winner({ players: [{ id: 1, rank: null }] }), null);
+});
+
+console.log(`\n${passed} vérifications réussies.`);

@@ -1,0 +1,33 @@
+@use "../abstracts" as *;
+
+// Accueil : les deux formulaires, l'un sous l'autre puis côte à côte.
+.home {
+  flex: 1;
+  box-sizing: border-box;
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  padding: 1rem;
+
+  &__intro {
+    margin-block: 0.5rem 1.5rem;
+    text-align: center;
+  }
+
+  &__notice {
+    margin-block: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 3px solid var(--primary);
+    border-radius: $radius;
+    background-color: var(--surface);
+    font-weight: 700;
+  }
+
+  &__forms {
+    display: grid;
+    gap: 1rem;
+
+    @media (min-width: $layout-forms-min) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}

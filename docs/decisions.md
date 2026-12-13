@@ -113,3 +113,44 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : la nuit devient une vraie phase de jeu, tendue (on avance sans voir les dangers), et aucune triche
   possible par les outils du navigateur.
 - **Écarté** : tout cacher, y compris ses propres pions (injouable) ; pièges visibles (règle actuelle, moins tendue).
+
+## 2026-12-13 — Ludo classique à 4 joueurs d'abord
+
+- **Besoin** : Florian veut un vrai Ludo jouable en ligne avant les règles spéciales ; Bach et @OTCHO00 sont d'accord
+  pour que le serveur et l'écran soient développés dans cette tâche.
+- **Décision** :
+  - exactement 4 joueurs ; 60 s pour tout le tour, puis la main passe sans coup automatique (l'équipe avait prévu 3 à
+    4 joueurs et 45 s avec un coup automatique : **à valider en équipe**) ;
+  - au troisième 6, les déplacements déjà faits pendant le tour sont gardés ;
+  - la dernière case du couloir est la Zone de Victoire, au centre ; pas de blocage ni de bonus de capture ;
+  - pas de compte pour l'instant : un jeton secret par joueur, donné quand il crée ou rejoint une partie avec un code ;
+  - synchronisation par interrogation du serveur toutes les secondes ; le serveur contrôle le minuteur à chaque
+    requête (pas de programme qui tourne en permanence) ;
+  - les règles sont dans des classes PHP sans base ni réseau : les cartes, capacités et le Tour Nocturne s'y
+    ajouteront.
+- **Pourquoi** : simple, vérifiable, et possible avec les seules technologies du projet.
+- **Écarté** : WebSocket (demande un serveur permanent en PHP, et le mode de synchronisation doit faire l'objet d'un
+  ADR) ; attendre les comptes pour jouer.
+
+## 2026-12-13 — Trois ajouts au framework PHP
+
+- **Besoin** : l'API du jeu demande des adresses avec paramètres, une base de données et des erreurs en JSON.
+- **Décision** (accord de Florian) : le framework PHP reçoit trois outils génériques : routes avec paramètres
+  (`/games/{id}`), connexion PDO avec requêtes préparées, réponses d'erreur JSON sans détail technique. Pour que le jeu puisse s'en
+  servir, le routeur est devenu réglable : fichiers de routes, espace de noms et fabrique de contrôleurs donnés par
+  l'application, méthode `dispatch()`. Sans réglage, il se comporte comme avant.
+- **Pourquoi** : ce sont les manques relevés à l'analyse ; ils servent à n'importe quelle application.
+- **Écarté** : les écrire dans `game/api/` (le jeu n'utiliserait alors pas vraiment le framework).
+
+## 2026-12-13 — Docker : reprise du TP de Florian dans `framework-docker/`
+
+- **Besoin** : lancer le jeu (serveur web, PHP, PostgreSQL) en une commande, alors que `docker-compose.yml` n'existe
+  pas encore.
+- **Décision** (Florian) : copier la partie Docker de son TP « Docker projet vidéo » dans `framework-docker/` et
+  l'adapter : 1 Nginx et 1 PHP au lieu de 2, PostgreSQL au lieu de MySQL, Dart Sass au lieu de Node, et un service
+  `init` qui prépare l'autoload, les styles et la base. L'original n'est pas modifié. Remplace l'idée d'un script
+  provisoire dans `scripts/`.
+- **Pourquoi** : base déjà comprise et testée par Florian ; même commande pour toute l'équipe, compilation Sass
+  comprise.
+- **Écarté** : l'application Laravel du TP (Laravel et Tailwind sont interdits par le sujet) et son `.env` (mots de
+  passe). **À voir avec Bach** : garder ce dossier, ou en faire le `docker-compose.yml` de la racine avec n8n.

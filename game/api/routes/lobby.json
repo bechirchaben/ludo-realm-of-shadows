@@ -1,0 +1,12 @@
+[
+    {
+        "uri": "/api/games",
+        "method": "POST",
+        "controller": "CreateGameController"
+    },
+    {
+        "uri": "/api/games/join",
+        "method": "POST",
+        "controller": "JoinGameController"
+    }
+]

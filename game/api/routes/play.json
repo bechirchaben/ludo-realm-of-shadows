@@ -1,0 +1,12 @@
+[
+    {
+        "uri": "/api/games/{id}/state",
+        "method": "GET",
+        "controller": "GetGameStateController"
+    },
+    {
+        "uri": "/api/games/{id}/actions",
+        "method": "POST",
+        "controller": "PlayActionController"
+    }
+]

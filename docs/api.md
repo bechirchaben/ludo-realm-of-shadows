@@ -46,112 +46,169 @@
 | Méthode | Route | Rôle | Codes HTTP |
 |---|---|---|---|
 | GET | `/games?status=waiting` | Liste des parties ouvertes (salon) | 200 |
-| POST | `/games` | Créer une partie publique ou privée | 201, 422 |
-| POST | `/games/join` | Rejoindre par code (6 caractères) | 200, 404, 409 pleine |
+| POST | `/games` | Créer une partie (détaillé plus bas) | 201, 422 |
+| POST | `/games/join` | Rejoindre par code (6 caractères) | 200, 404, 409 pleine ou pseudo pris, 422 |
 | POST | `/games/{id}/ready` | Se déclarer prêt | 200 |
 | POST | `/games/{id}/start` | Lancer la partie (hôte) | 200, 403, 409 |
 | POST | `/games/{id}/leave` | Quitter / abandonner | 204 |
-| GET | `/games/{id}/state?since={version}` | Synchronisation de l'état | 200, 304 |
-| POST | `/games/{id}/actions` | Envoyer une action (pioche, carte, capacité, lancer, déplacement) | 200, 401, 404, 403 pas son tour, 409 version ou partie pas en cours, 422 |
+| GET | `/games/{id}/state?since={version}` | Synchronisation de l'état | 200, 401, 404, 422 |
+| POST | `/games/{id}/actions` | Envoyer une action (aujourd'hui : lancer, déplacement ; plus tard : pioche, carte, capacité) | 200, 401, 404, 403 pas son tour, 409 version ou partie pas en cours, 422 |
 | GET | `/games/{id}/moves` | Coups possibles du joueur actif | 200 |
 | GET | `/games/{id}/replay` | Historique pour le rejeu | 200, 404 |
 | GET / POST | `/games/{id}/messages` | Lire / envoyer dans le chat (1 à 200 caractères) | 200, 201, 429 |
 | GET | `/leaderboard` | Classement général | 200 |
 
-## Action « lancer le dé » (détaillée)
+## Partie de Ludo classique (version 1, détaillée)
 
-> Proposition du 12/12/2026, à valider par Bach avant de coder le serveur. Convention proposée pour les noms de
-> champs JSON : `camelCase`.
+> Écrit le 13/12/2026 à la demande de Florian. Version jouable **sans** cartes, capacités ni Tour Nocturne : exactement
+> 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
-Le lancer passe par la route des actions. **Le navigateur ne choisit jamais la valeur** : il demande un lancer, le
-serveur tire le nombre (`random_int(1, 6)`, générateur sûr de PHP), l'enregistre dans `actions` (rejeu) et le
-renvoie.
+### Identité sans compte
 
-**Étapes du tour** (liste fermée des valeurs de `step`) : `draw → action → roll → move → resolve`.
-Le lancer est accepté quand `step` vaut **`action`** (l'action est facultative : lancer revient à la passer) ou
-**`roll`**. À toute autre étape : 422 `WRONG_STEP`.
+Les comptes n'existent pas encore. Créer ou rejoindre une partie renvoie un **jeton secret** propre au joueur et à
+cette partie, à renvoyer dans `Authorization: Bearer <jeton>`. Le serveur ne garde que son empreinte (SHA-256). Quand
+les comptes arriveront, le jeton de connexion le remplacera ; le reste du contrat ne change pas.
 
-**Requête**
+### Créer, rejoindre
 
-```http
-POST /api/games/{id}/actions
-Authorization: Bearer <jeton>
-Content-Type: application/json
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /api/games` | `{ "name": "Alice" }` | 201 `{ "token", "playerId", "game", "events" }` |
+| `POST /api/games/join` | `{ "code": "K7M2QX", "name": "Bob" }` | 200, même forme |
 
-{ "type": "roll", "version": 41 }
-```
+- `name` : 2 à 20 caractères une fois les espaces du début et de la fin retirés, sans caractère de contrôle ni
+  invisible ni accent combinant (le navigateur envoie le nom normalisé : `name.normalize("NFC")`), pas déjà pris dans la
+  partie (sans tenir compte des majuscules).
+- `code` : 6 caractères, majuscules ou minuscules acceptées. Caractères utilisés : `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
+  (sans I, O, 0, 1, faciles à confondre).
+- Les places et les camps suivent l'ordre d'arrivée : 1 `red`, 2 `blue`, 3 `green`, 4 `pink`.
+- `events` contient les événements de cette arrivée (`joined`, plus `started` au 4e joueur).
+- À l'arrivée du 4e joueur, la partie **commence toute seule** : le joueur 1 a la main, le minuteur démarre.
 
-- Le corps doit être un objet JSON.
-- `type` : `"roll"` (obligatoire).
-- `version` : la version de l'état connue par le navigateur (obligatoire, **nombre entier JSON** ≥ 0 ; `"41"` ou
-  `41.5` sont refusés).
-- Tout autre champ (par exemple une valeur de dé) est **refusé** avec une erreur 422 `INVALID_ACTION`.
+### Synchronisation : `GET /api/games/{id}/state?since={version}`
 
-**Réponse 200**
+Chaque navigateur interroge cette route environ une fois par seconde, avec la dernière version qu'il connaît.
+
+- Rien de neuf : 200 `{ "changed": false, "version": 41 }`.
+- Sinon, ou sans `since` : 200 `{ "changed": true, "game": {…}, "events": […] }`.
+- `since` : entier ≥ 0, sinon 422 `INVALID_REQUEST`. Supérieur à la version actuelle : état complet, sans événement.
+
+**`game`**
 
 ```json
 {
-  "roll": {
-    "face": 6,
-    "extraRoll": true,
-    "sixesInARow": 1,
-    "turnCancelled": false,
-    "noMovePossible": false
+  "id": 12,
+  "code": "K7M2QX",
+  "status": "playing",
+  "version": 41,
+  "you": 3,
+  "players": [
+    {
+      "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null,
+      "pawns": [
+        { "pawn": 0, "character": "horse", "progress": 12 },
+        { "pawn": 1, "character": "knight", "progress": null },
+        { "pawn": 2, "character": "mage", "progress": 53 },
+        { "pawn": 3, "character": "thief", "progress": 56 }
+      ]
+    }
+  ],
+  "turn": {
+    "playerId": 3, "step": "move", "face": 6, "sixesInARow": 1,
+    "movablePawns": [0, 1], "remainingMs": 48200, "durationMs": 60000
   },
-  "version": 42,
-  "step": "move",
-  "activePlayerId": 7
+  "lastRoll": { "playerId": 3, "face": 6 }
 }
 ```
 
 | Champ | Sens |
 |---|---|
-| `roll.face` | Face obtenue, entier de 1 à 6 (ce que le dé affiche) |
-| `roll.extraRoll` | `true` si le même joueur relancera (un 6 qui n'annule pas le tour) |
-| `roll.sixesInARow` | Nombre de 6 consécutifs dans ce tour, ce lancer compris : 0 si la face n'est pas un 6, sinon 1 à 3 |
-| `roll.turnCancelled` | `true` au troisième 6 consécutif : le tour est annulé |
-| `roll.noMovePossible` | `true` si aucun personnage ne peut bouger avec cette face (par exemple tous en base sans 6) ; toujours `false` quand `turnCancelled` vaut `true` |
-| `version` | Nouvelle version de l'état |
-| `step` | Étape suivante (voir ci-dessous) |
-| `activePlayerId` | Joueur qui a la main après ce lancer : identifiant du compte (`users.id`, entier ≥ 1), le même que dans `/state` |
+| `status` | `waiting` (moins de 4 joueurs), `playing`, `finished` |
+| `you` | Identifiant du joueur à qui appartient le jeton |
+| `players` | Dans l'ordre des places (1 à 4) ; 1 à 4 éléments pendant `waiting` |
+| `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a pas fini |
+| `progress` | `null` : à l'écurie · 0 à 50 : sur le circuit, en cases depuis **sa** case de départ · 51 à 55 : couloir · 56 : arrivé |
+| `turn` | `null` si la partie n'est pas en cours |
+| `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
+| `turn.face` | Face à jouer pendant `move`, `null` pendant `roll` |
+| `turn.movablePawns` | Personnages jouables avec cette face ; vide pendant `roll` |
+| `turn.remainingMs` | Temps restant **calculé par le serveur** au moment de la réponse. Le navigateur fait défiler ce temps sans se fier à son horloge |
+| `lastRoll` | Dernier lancer de la partie, `null` avant le premier |
 
-**Étape suivante**
+**`events`** : ce qui s'est passé après `since`, du plus ancien au plus récent (au plus les 50 derniers) ; liste vide
+sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujours la vérité**. Chaque événement porte
+`type`, `version` et `playerId`.
 
-| Cas | `step` | `activePlayerId` |
+| `type` | Champs en plus | Quand |
 |---|---|---|
-| Cas normal | `move` | le même joueur |
-| `noMovePossible` et `extraRoll` | `roll` | le même joueur |
-| `noMovePossible` sans `extraRoll` | `draw` | le joueur suivant |
-| `turnCancelled` (alors `extraRoll: false`, `sixesInARow: 3`) | `draw` | le joueur suivant |
+| `joined` | — | Un joueur arrive |
+| `started` | — | La partie commence (`playerId` : premier joueur) |
+| `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible` | Un lancer |
+| `moved` | `pawn`, `from`, `to`, `captured: [{ "playerId", "pawn" }]`, `arrived` | Un déplacement (`from: null` : sortie de l'écurie ; `arrived` : atteint 56) |
+| `timedOut` | — | Le temps de ce joueur est écoulé |
+| `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
+| `gameOver` | — | Classement complet (`playerId` : vainqueur) |
 
-Après le déplacement qui suit un lancer avec `extraRoll: true`, le même joueur revient directement à l'étape `roll`
-(sans repasser par `draw` ni `action`). Le déplacement est une autre action (`"type": "move"`) ; c'est sa réponse
-qui portera les bonus nés du déplacement (lancer bonus et pioche après une capture) et les passifs des personnages
-(Trot du Cheval). Les effets des cartes sur le dé (Dé Pipé, Lancer Maudit) seront ajoutés avec les cartes.
-**À trancher en équipe** : au troisième 6, les déplacements déjà faits pendant ce tour sont-ils gardés (proposition)
-ou annulés ?
+Un navigateur ignore les champs et les types qu'il ne connaît pas.
 
-**Erreurs** (contrôlées dans cet ordre)
+### Jouer : `POST /api/games/{id}/actions`
 
-| Ordre | Code HTTP | `error.code` | Quand |
+- Lancer : `{ "type": "roll", "version": 41 }`. **Le navigateur ne choisit jamais la valeur** : le serveur la tire
+  (`random_int(1, 6)`).
+- Déplacer : `{ "type": "move", "version": 42, "pawn": 0 }`, avec `pawn` de 0 à 3 (toujours un de ses propres
+  personnages : l'identité vient du jeton).
+- `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
+  valeur de dé, par exemple) est refusé.
+- Réponse 200 : `{ "changed": true, "game", "events" }`, événements postérieurs à la `version` envoyée.
+
+### Règles appliquées par le serveur
+
+1. **Ordre** : places 1 → 2 → 3 → 4 → 1 ; un joueur classé est sauté.
+2. **Sortie** : seulement avec un 6, vers sa case de départ (`progress` 0). **Déplacement** : exactement la face.
+3. **Arrivée exacte** : un personnage qui dépasserait 56 ne peut pas jouer ; arrivé, il ne bouge plus.
+4. **6** : le joueur relance après son déplacement, ou tout de suite si aucun personnage ne peut bouger (sauf s'il
+   vient de rentrer son dernier personnage : son tour s'arrête). **Troisième 6 de suite** : le tour s'arrête sans
+   déplacement ; les déplacements déjà faits sont gardés.
+5. **Aucun déplacement possible sans 6** : la main passe tout de suite au joueur suivant (`noMovePossible`).
+6. **Capture** : finir sur une case du circuit renvoie à l'écurie **tous** les personnages adverses qui s'y trouvent.
+   Pas de capture sur les cases protégées (départs et étoiles : `progress` 0, 8, 13, 21, 26, 34, 39, 47) ni dans un
+   couloir. Deux personnages d'un même camp peuvent partager une case ; il n'y a pas de blocage. Pas de bonus.
+7. **Minuteur** : 60 s pour **tout le tour**, relances comprises. À la fin, la main passe au suivant, sans coup
+   automatique. Le serveur contrôle l'échéance à chaque requête sur la partie (état ou action), avant de la traiter ;
+   le nouveau tour démarre alors avec 60 s. Une action arrivée trop tard reçoit donc 403 `NOT_YOUR_TURN`.
+8. **Fin** : le premier à rentrer ses 4 personnages gagne (`rank` 1). Les autres continuent ; quand 3 joueurs sont
+   classés, le dernier reçoit le rang 4 (sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
+   la partie passe à `finished`.
+
+### Erreurs (contrôlées dans cet ordre pour une action)
+
+| Ordre | HTTP | `error.code` | Quand |
 |---|---|---|---|
-| 1 | 401 | `UNAUTHENTICATED` | Jeton absent ou invalide |
+| 1 | 401 | `UNAUTHENTICATED` | Jeton absent ou inconnu |
 | 2 | 404 | `GAME_NOT_FOUND` | Partie inconnue, ou le joueur n'en fait pas partie (on ne révèle pas son existence) |
-| 3 | 409 | `GAME_NOT_PLAYING` | La partie n'est pas en cours (`waiting`, `ready`, `finished`, `abandoned`) |
-| 4 | 422 | `INVALID_ACTION` | Corps invalide : pas un objet JSON, type inconnu, version manquante ou non entière, champ en trop (`details.fields` : tableau des noms de champs en cause, par exemple `["value"]`) |
+| 3 | 409 | `GAME_NOT_PLAYING` | La partie n'est pas en cours |
+| 4 | 422 | `INVALID_ACTION` | Corps invalide, type inconnu, champ manquant, mal typé ou en trop (`details.fields` : noms des champs en cause) |
 | 5 | 403 | `NOT_YOUR_TURN` | Ce n'est pas le tour de ce joueur |
-| 6 | 409 | `STALE_VERSION` | La version envoyée est périmée (`details.currentVersion` donne la version actuelle) |
-| 7 | 422 | `WRONG_STEP` | Le tour n'est ni à l'étape `action` ni à l'étape `roll` |
+| 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
+| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, ou déplacer pendant `roll` |
+| 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face |
 
-**Côté serveur (obligatoire)**
+Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
+(partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405
+`METHOD_NOT_ALLOWED` ; corps de plus de 16 Ko : 413 `PAYLOAD_TOO_LARGE` ; erreur interne : 500 `INTERNAL_ERROR`, **sans détail technique**.
 
-- La vérification de la version, le tirage, l'insertion dans `actions` et `UPDATE games … SET version = version + 1
-  WHERE id = ? AND version = ?` se font **dans une seule transaction**. Si l'`UPDATE` ne modifie aucune ligne : tout
-  est annulé, réponse 409 `STALE_VERSION`, **aucun tirage n'est enregistré ni renvoyé** (impossible de « pêcher » un
-  bon dé en provoquant des échecs).
-- Une ligne de `actions` pour un lancer contient : la partie, le joueur, le type `roll`, la face, la version
-  obtenue, la date, et un indicateur `automatic` (vrai quand le serveur lance seul après les 45 s du tour).
-- La vue `/state` contient le dernier lancer (face, joueur), pour que les autres joueurs voient le dé.
+### Côté serveur (obligatoire)
+
+- Contrôle de la version, tirage, insertion dans `actions` et `UPDATE games … SET version = version + 1 WHERE id = ?
+  AND version = ?` dans **une seule transaction**. Si l'`UPDATE` ne modifie aucune ligne : tout est annulé, 409
+  `STALE_VERSION`, aucun tirage n'est enregistré ni renvoyé.
+- Chaque événement est une ligne de `actions` (partie, joueur, type, version obtenue, données, date, indicateur
+  `automatic` vrai quand le serveur agit seul) : l'historique suffira pour le rejeu.
+
+### Prévu pour la suite
+
+Les cartes ajouteront les étapes `draw` et `action` avant `roll` ; les cartes, les capacités et le Tour Nocturne
+ajouteront des types d'action et d'événement.
 
 ## Administration (outils no code)
 
@@ -168,8 +225,7 @@ ou annulés ?
   proposée par Florian le 11/12/2026, à valider en équipe) : la vue d'un joueur ne contient **que ses propres
   personnages** ; les positions des pions adverses et des pièges ne sont **jamais envoyées** (sinon visibles dans
   les outils du navigateur). L'état indique la phase (`day` / `night`) et le nombre de tours de nuit restants.
-- Le mode de synchronisation (ADR sur la synchronisation) : interrogation régulière de `/state?since=` ou autre. Si
-  rien n'a changé, un `200 { "changed": false }` ou un `204` est plus simple à gérer avec `fetch` qu'un `304`.
+- Le mode de synchronisation : interrogation régulière de `/state?since=` retenue pour la version 1 ; ADR à écrire.
 
 ## Manquant par rapport au sujet (à ajouter avec Bach)
 

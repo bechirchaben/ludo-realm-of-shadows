@@ -1,0 +1,37 @@
+<?php
+
+// Vérifie l'API de bout en bout, avec la vraie base et le vrai dé.
+// La stack Docker doit être lancée ; depuis la racine du projet :
+//   docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php
+// Les parties d'essai sont supprimées à la fin.
+
+declare(strict_types=1);
+
+require __DIR__ . '/support/bootstrap.php';
+
+use Ludo\Checks\ApiClient;
+use Ludo\Checks\Checker;
+use Ludo\Checks\HttpWorld;
+use Ludo\Database\ConnectionFactory;
+
+$checker = new Checker();
+$world = new HttpWorld(
+    // « nginx » est le nom du serveur web dans le réseau Docker.
+    new ApiClient(getenv('API_URL') ?: 'http://nginx/api'),
+    ConnectionFactory::fromEnvironment(),
+    $checker,
+);
+
+try {
+    foreach (['lobby', 'state', 'actions', 'concurrency', 'full-game'] as $group) {
+        echo PHP_EOL, $group, PHP_EOL;
+
+        foreach (require __DIR__ . "/http/$group.php" as $title => $case) {
+            $checker->run($title, fn () => $case($world, $checker));
+        }
+    }
+} finally {
+    $world->cleanUp();
+}
+
+exit($checker->finish());
