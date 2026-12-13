@@ -57,8 +57,13 @@ En thème clair, la couleur de l'en-tête est foncée de 15 % : le titre blanc y
 **Le camp qui joue brille sur le plateau** : cadre clair et halo autour de son écurie, chemin de finition allumé, et son
 nom devient « ▶ Rouge joue » (ou « ▶ À vous ! »). L'éclat bat moins de 5 secondes, puis reste fixe.
 
-**Cases du couloir numérotées** de 1 à 5, puis 6 au centre. De 2 à 6, c'est le dé qu'il faut pour y aller ; la
-case 1 demande le nombre exact. Chiffre couleur texte sur un rond couleur surface (17,3:1 en jour, 14,4:1 en nuit), en couleurs inversées dans le couloir du camp qui joue.
+**Taille du plateau** : il prend la hauteur disponible, jusqu'à 56 rem, sous un en-tête réduit dès la salle d'attente. Les couloirs font
+1,6 case de large, les autres cases sont carrées. Au centre, la case 6 de chaque couloir et son triangle forment une
+seule forme de la couleur du camp.
+
+**Cases du couloir numérotées** de 1 à 6 ; la case 6 est l'arrivée. De 2 à 6, c'est le dé qu'il faut pour y aller ; la
+case 1 demande le nombre exact. Chiffre couleur texte sur un rond couleur surface (17,3:1 en jour, 14,4:1 en nuit), avec une petite lumière blanche autour dans le couloir du camp qui joue. Là,
+le rond est foncé dans les deux thèmes, pour ne pas éblouir.
 
 ### 3.2 Joueurs
 
@@ -101,6 +106,9 @@ et non 4 pions identiques. Un pion doit donc dire deux choses : **à qui il est*
 - Chaque pion a un **contour de la couleur du texte principal** (foncé le jour, clair la nuit) pour rester visible
   sur les cases du chemin et dans les bases. Sur son propre chemin d'arrivée (même couleur que le pion), un liseré
   supplémentaire le garde visible.
+- **Exception, la case 6 (arrivée)** : jusqu'à 4 pions s'y partagent une case, sans anneau à motif, avec un contour de
+  la couleur du pictogramme. Un seul camp peut y venir et le reste de son couloir montre toujours son motif : la
+  couleur n'est donc pas le seul repère.
 - Au survol ou au focus, une bulle affiche le nom complet (« Voleur, camp bleu ») ; c'est aussi
   le libellé lu par les lecteurs d'écran.
 

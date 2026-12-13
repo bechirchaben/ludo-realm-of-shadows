@@ -7,24 +7,47 @@ $neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
 // qu'un personnage, qui le couvre.
 $number-size: 0.52;
 
-// Plateau : grille carrée de --grid-size × --grid-size cases (valeur donnée
-// par le JS, depuis src/config/constants.js). Chaque élément est placé par
-// --row, --col et --span. Les traits entre les cases sont le fond du plateau,
-// visible dans les espaces de la grille.
+// Dépassement de la forme d'arrivée : sans lui, un trait clair se verrait entre
+// deux pointes voisines.
+$overlap: 1px;
+
+// Repères de la forme d'arrivée, dans un carré dont elle occupe toute la longueur :
+// les deux bords, dépassement compris, et l'épaule, entre la case et le triangle.
+// La pointe avance d'un demi-couloir : ses côtés sont à 45°.
+$tip: $corridor-width * 0.5;
+$goal-inset: calc(#{-100% * $tip} - #{$grid-line});
+$before: -$overlap;
+$after: calc(100% + #{$overlap});
+$shoulder: calc((100% - #{$grid-line}) / #{1 + $tip} + #{$overlap});
+$shoulder-back: calc(100% - #{$shoulder});
+
+// Épaissit une forme découpée d'un trait de cette couleur, sur tous ses bords.
+@function thicken($width, $color) {
+  @return drop-shadow($width 0 $color) drop-shadow(-$width 0 $color)
+    drop-shadow(0 $width $color) drop-shadow(0 (-$width) $color);
+}
+
+// Plateau : grille carrée. La ligne et la colonne du milieu, celles des couloirs,
+// sont plus larges ($corridor-width) ; --side-cells, donné par le JS, est le
+// nombre de cases de chaque côté. Chaque élément est placé par --row, --col et
+// --span. Les traits entre les cases sont le fond du plateau, visible dans les
+// espaces de la grille.
 .board {
   // Côté d'une case, utilisé par les éléments du plateau : le plateau est un
   // conteneur, 100cqi vaut sa largeur.
-  --cell: calc(100cqi / var(--grid-size));
+  --cell: calc(100cqi / (2 * var(--side-cells) + #{$corridor-width}));
+  --side-tracks: repeat(var(--side-cells), minmax(0, 1fr));
+  --tracks: var(--side-tracks) minmax(0, #{$corridor-width * 1fr}) var(--side-tracks);
 
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(var(--grid-size), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--grid-size), minmax(0, 1fr));
+  grid-template: var(--tracks) / var(--tracks);
   gap: $grid-line;
   box-sizing: border-box;
-  width: min(100%, #{$board-max-size}, max(#{$board-min-size}, calc(100vh - #{$board-reserved-height})));
-  width: min(100%, #{$board-max-size}, max(#{$board-min-size}, calc(100dvh - #{$board-reserved-height})));
+  width: min(100%, #{$board-width});
+  // min-height : un nom d'écurie trop haut ne doit pas étirer le carré.
   aspect-ratio: 1;
+  min-height: 0;
   border: $board-frame solid var(--text-secondary);
   background-color: var(--text-secondary);
 
@@ -47,14 +70,15 @@ $number-size: 0.52;
       .board__cell {
         box-shadow: $neon-glow;
 
-        &:focus-visible {
+        // L'arrivée a son propre contour, autour de toute sa forme.
+        &:not(.board__cell--finish):focus-visible {
           box-shadow: 0 0 0 $focus-offset var(--background), $neon-glow;
         }
       }
     }
   }
 
-  // Arrêt du clavier : case, emplacement de base ou Zone de Victoire.
+  // Arrêt du clavier : case ou emplacement de base.
   &__stop {
     position: relative;
     display: grid;
@@ -117,9 +141,10 @@ $number-size: 0.52;
     color: var(--safe-star);
   }
 
-  // Numéro du couloir (1 à 5, puis 6 au centre) : de 2 à 6, le dé qu'il faut
-  // pour y aller ; la case 1 demande le nombre exact. Le rond de la couleur des surfaces garde le chiffre lisible, que le
-  // couloir soit éteint ou allumé. Un personnage posé sur la case le couvre.
+  // Numéro du couloir (1 à 6, la dernière case étant l'arrivée) : de 2 à 6, le
+  // dé qu'il faut pour y aller ; la case 1 demande le nombre exact. Le rond de la
+  // couleur des surfaces garde le chiffre lisible, que le couloir soit éteint ou
+  // allumé. Un personnage posé sur la case le couvre, sauf à l'arrivée.
   &__number {
     position: relative;
     display: grid;
@@ -134,40 +159,78 @@ $number-size: 0.52;
     line-height: 1;
   }
 
-  // Zone de Victoire : un triangle par camp, tourné vers son chemin de finition.
-  &__center {
-    background-color: var(--surface);
+  // Arrivée (case 6) : la case et un triangle dont la pointe touche le milieu du
+  // plateau ne font qu'une forme. --toward-x et --toward-y donnent la direction du
+  // centre ; --goal-inset agrandit la case jusqu'au milieu, --goal-shape la découpe.
+  &__cell--from-top {
+    --toward-x: 0;
+    --toward-y: 1;
+    --goal-inset: 0 0 #{$goal-inset} 0;
+    --goal-shape: polygon(#{$before} #{$before}, #{$after} #{$before}, #{$after} #{$shoulder}, 50% #{$after}, #{$before} #{$shoulder});
   }
 
-  // La marge intérieure place le 6 vers la pointe, entre les personnages arrivés
-  // (au bord) et le milieu ; le quatrième arrivé le couvre.
-  &__triangle {
-    --number-shift: calc(var(--cell) * 1.2);
+  &__cell--from-right {
+    --toward-x: -1;
+    --toward-y: 0;
+    --goal-inset: 0 0 0 #{$goal-inset};
+    --goal-shape: polygon(#{$after} #{$before}, #{$after} #{$after}, #{$shoulder-back} #{$after}, #{$before} 50%, #{$shoulder-back} #{$before});
+  }
 
+  &__cell--from-bottom {
+    --toward-x: 0;
+    --toward-y: -1;
+    --goal-inset: #{$goal-inset} 0 0 0;
+    --goal-shape: polygon(#{$before} #{$after}, #{$after} #{$after}, #{$after} #{$shoulder-back}, 50% #{$before}, #{$before} #{$shoulder-back});
+  }
+
+  &__cell--from-left {
+    --toward-x: 1;
+    --toward-y: 0;
+    --goal-inset: 0 #{$goal-inset} 0 0;
+    --goal-shape: polygon(#{$before} #{$before}, #{$shoulder} #{$before}, #{$after} 50%, #{$shoulder} #{$after}, #{$before} #{$after});
+  }
+
+  &__cell--finish {
+    // Distance entre le milieu de toute la forme et le numéro.
+    --number-ahead: calc(var(--cell) * #{0.5 - $tip * 0.08});
+
+    border: none;
+
+    // Le numéro est dans le triangle, à distance de ses bords : les personnages
+    // arrivés, dans la case, ne le couvrent pas.
+    .board__number {
+      position: absolute;
+      top: calc(50% + var(--toward-y) * (50% + var(--cell) * #{$tip * 0.42}));
+      left: calc(50% + var(--toward-x) * (50% + var(--cell) * #{$tip * 0.42}));
+      translate: -50% -50%;
+    }
+
+    // Contour de focus : il suit toute la forme au lieu de la case seule. Le
+    // contour transparent reste utile au mode contraste élevé de Windows.
+    &:focus-visible {
+      outline-color: transparent;
+      box-shadow: none;
+
+      .board__goal {
+        filter: thicken($focus-offset, var(--background)) thicken($focus-width, var(--focus));
+      }
+    }
+  }
+
+  // Seule la forme découpée répond à la souris : les coins vides du carré
+  // appartiennent aux arrivées voisines.
+  &__goal {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background-color: var(--camp);
+    inset: var(--goal-inset);
+    pointer-events: none;
 
-    &--top {
-      padding-bottom: var(--number-shift);
-      clip-path: polygon(0 0, 100% 0, 50% 50%);
-    }
-
-    &--right {
-      padding-left: var(--number-shift);
-      clip-path: polygon(100% 0, 100% 100%, 50% 50%);
-    }
-
-    &--bottom {
-      padding-top: var(--number-shift);
-      clip-path: polygon(0 100%, 100% 100%, 50% 50%);
-    }
-
-    &--left {
-      padding-right: var(--number-shift);
-      clip-path: polygon(0 0, 0 100%, 50% 50%);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      clip-path: var(--goal-shape);
+      background-color: var(--camp);
+      pointer-events: auto;
     }
   }
 }

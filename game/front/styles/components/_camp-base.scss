@@ -45,9 +45,10 @@
       --pawn-size: calc(var(--cell) * 1.1);
     }
 
-    // Pas plus large que la base : elle resterait sinon hors de l'écran.
+    // Pas plus large que la base, marges intérieures comprises : sur mobile, elle
+    // sortirait sinon de l'écran.
     .board__tooltip {
-      max-width: calc(var(--cell) * 4);
+      max-width: calc(var(--cell) * 4 - 0.5rem);
     }
 
     // Emplacement vide : un simple rond en pointillé, décoratif.

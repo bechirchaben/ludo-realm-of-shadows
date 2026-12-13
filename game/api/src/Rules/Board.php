@@ -7,8 +7,8 @@ namespace Ludo\Rules;
 /**
  * Géométrie du parcours : où va un personnage, et sur quelle case du circuit.
  *
- * progress : null = écurie · 0 à 50 = circuit · 51 à 55 = couloir (cases 1 à 5) ·
- * 56 = arrivé (case 6). La case 50 est celle « devant le couloir ».
+ * progress : null = écurie · 0 à 54 = circuit · 55 à 59 = couloir (cases 1 à 5) ·
+ * 60 = arrivé (case 6). La case 54 est celle « devant le couloir ».
  */
 final class Board
 {
@@ -39,7 +39,7 @@ final class Board
     /**
      * Ce déplacement se termine-t-il par un recul ? Oui si la face mène plus loin
      * que la case 1 du couloir, pour un personnage qui est encore sur le circuit.
-     * Juste devant le couloir (50), seul un 1 fait entrer : sinon il recule de
+     * Juste devant le couloir (54), seul un 1 fait entrer : sinon il recule de
      * toute la face.
      */
     public static function bounces(?int $progress, int $face): bool
@@ -63,9 +63,9 @@ final class Board
     }
 
     /**
-     * Numéro de la case sur le circuit commun (0 à 51), ou null en dehors du
+     * Numéro de la case sur le circuit commun (0 à 55), ou null en dehors du
      * circuit (écurie, couloir, arrivée). Le départ de la place n est la case
-     * 13 × (n - 1).
+     * 14 × (n - 1).
      */
     public static function circuitSquare(int $seat, ?int $progress): ?int
     {

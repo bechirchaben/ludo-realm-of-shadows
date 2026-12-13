@@ -1,12 +1,12 @@
 // Modèle d'affichage du plateau : module pur (aucun accès au DOM). À partir de
-// la géométrie, il décrit chaque élément à afficher (cases, bases, centre) et
+// la géométrie, il décrit chaque élément à afficher (cases, bases) et
 // son nom pour les lecteurs d'écran, en français.
 //
 // Le plateau lui-même ne change pas pendant une partie : seul le contenu de
 // chaque arrêt (les personnages présents) change, et son nom avec (stopLabel).
 
-import { CAMPS, CHARACTERS, FINISH_PROGRESS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
-import { basePlace, circuitPlace, homeNumber, homePlace, FINISH_PLACE } from "./pawnPath.js";
+import { CAMPS, CHARACTERS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
+import { basePlace, circuitPlace, homeNumber, homePlace } from "./pawnPath.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 const charactersById = new Map(CHARACTERS.map((character) => [character.id, character]));
@@ -42,7 +42,7 @@ export function stopLabel(stop, pawns) {
   return `${stop.name}, ${describeContents(pawns)}`;
 }
 
-/** Côté du centre par lequel arrive un chemin de finition (pour le triangle). */
+/** Côté du centre par lequel arrive un chemin de finition. */
 function sideOfCenter(cell, center) {
   if (cell.row < center.row) return "top";
   if (cell.row >= center.row + center.size) return "bottom";
@@ -75,25 +75,27 @@ function circuitCells(geometry) {
   });
 }
 
-// Numéro écrit au centre, à la suite des cases du couloir : le dé pour arriver.
-const FINISH_NUMBER = homeNumber(FINISH_PROGRESS);
-
 /**
  * Nom d'une case du couloir, avec le dé qu'il faut pour y aller. Pour la case 1,
- * la face dépend de la distance : il faut tomber juste.
+ * la face dépend de la distance : il faut tomber juste. La dernière est l'arrivée.
  */
 function homeCellName(campId, number) {
   const need = number === 1 ? "le nombre exact" : `un ${number}`;
-  return `Couloir du camp ${campsById.get(campId).name}, case ${number} sur ${HOME_PATH_LENGTH}, `
-    + `à atteindre avec ${need}`;
+  const cell = number === HOME_PATH_LENGTH
+    ? `case ${number}, arrivée dans la Zone de Victoire`
+    : `case ${number} sur ${HOME_PATH_LENGTH}`;
+  return `Couloir du camp ${campsById.get(campId).name}, ${cell}, à atteindre avec ${need}`;
 }
 
-/** Cases des chemins de finition (les couloirs), numérotées de 1 à 5. */
+/** Cases des chemins de finition (les couloirs), numérotées de 1 à 6. */
 function homeCells(geometry) {
-  return geometry.camps.flatMap((camp) =>
-    camp.homePath.map((cell, step) => ({
+  return geometry.camps.flatMap((camp) => {
+    const side = sideOfCenter(camp.homePath.at(-1), geometry.center);
+    return camp.homePath.map((cell, step) => ({
       kind: "home",
+      side,
       number: homeNumber(HOME_PATH_START + step),
+      isFinish: step === HOME_PATH_LENGTH - 1,
       place: homePlace(camp.id, step),
       row: cell.row,
       col: cell.col,
@@ -102,8 +104,8 @@ function homeCells(geometry) {
       isSafe: false,
       isStart: false,
       name: homeCellName(camp.id, homeNumber(HOME_PATH_START + step)),
-    }))
-  );
+    }));
+  });
 }
 
 /** Bases (écuries) : un emplacement par personnage du camp. */
@@ -144,22 +146,12 @@ function bases(geometry) {
 export function buildBoardModel(geometry) {
   const cells = [...circuitCells(geometry), ...homeCells(geometry)];
   const campBases = bases(geometry);
-  const center = {
-    ...geometry.center,
-    place: FINISH_PLACE,
-    name: `Zone de Victoire, à atteindre avec un ${FINISH_NUMBER}`,
-    triangles: geometry.camps.map((camp) => ({
-      campId: camp.id,
-      number: FINISH_NUMBER,
-      side: sideOfCenter(camp.homePath[camp.homePath.length - 1], geometry.center),
-    })),
-  };
   return {
     size: geometry.size,
     cells,
     bases: campBases,
-    center,
-    // Tous les arrêts du clavier, pour retrouver un emplacement par son nom.
-    stops: [...cells, ...campBases.flatMap((base) => base.slots), center],
+    // Tous les arrêts du clavier, pour retrouver un emplacement par son nom. Le
+    // centre n'en est pas un : aucun personnage n'y va.
+    stops: [...cells, ...campBases.flatMap((base) => base.slots)],
   };
 }

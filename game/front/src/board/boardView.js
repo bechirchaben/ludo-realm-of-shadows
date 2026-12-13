@@ -3,10 +3,10 @@
 //
 // Le plateau est une grille CSS : chaque élément reçoit sa place par les
 // variables --row, --col et --span (lues par components/_board.scss).
-// Chaque case, emplacement de base et la Zone de Victoire est un « arrêt »
-// de la navigation au clavier : un bouton avec un nom accessible et sa
-// position sur la grille (data-row, data-col, data-span). Les personnages sont
-// posés ensuite dans leur emplacement (data-place) par board/pawnLayer.js.
+// Chaque case et chaque emplacement de base est un « arrêt » de la navigation
+// au clavier : un bouton avec un nom accessible et sa position sur la grille
+// (data-row, data-col, data-span). Les personnages sont posés ensuite dans leur
+// emplacement (data-place) par board/pawnLayer.js.
 
 import { stopLabel } from "./boardModel.js";
 
@@ -16,7 +16,7 @@ const FIRST_GRID_LINE = 1;
 
 // Une infobulle peut dépasser de sa case : près des bords gauche et droit du
 // plateau, elle s'aligne sur la case pour ne pas sortir de l'écran.
-const EDGE_COLUMNS = 2;
+const EDGE_COLUMNS = 3;
 
 /** Place un élément dans la grille de son parent. */
 function placement(row, col, span) {
@@ -68,6 +68,8 @@ function cellStructure(cell, boardSize) {
   if (cell.col >= boardSize - EDGE_COLUMNS) classes.push("board__stop--right-edge");
   if (cell.isSafe) classes.push("board__cell--safe");
   if (cell.isStart) classes.push("board__cell--start");
+  if (cell.side) classes.push(`board__cell--from-${cell.side}`);
+  if (cell.isFinish) classes.push("board__cell--finish");
 
   const props = {
     ...stopProps(cell, classes.join(" ")),
@@ -79,6 +81,8 @@ function cellStructure(cell, boardSize) {
   const children = contentsStructure();
   if (cell.isSafe) children.unshift({ tag: "span", props: { class: "board__star", dataIcon: "star" } });
   if (cell.kind === "home") children.unshift(numberStructure(cell.number));
+  // Arrivée : sa forme, case et pointe vers le centre, est dessinée en dessous.
+  if (cell.isFinish) children.unshift({ tag: "span", props: { class: "board__goal", "aria-hidden": "true" } });
   return { tag: "button", props, children };
 }
 
@@ -118,40 +122,6 @@ function baseStructure(base) {
 }
 
 /**
- * Zone de Victoire : un triangle par camp, du côté de son chemin de finition,
- * où se rangent ses personnages arrivés.
- */
-function centerStructure(center) {
-  return {
-    tag: "button",
-    props: {
-      ...stopProps(center, "board__center"),
-      style: placement(center.row, center.col, center.size),
-    },
-    children: [
-      ...center.triangles.map((triangle) => ({
-        tag: "span",
-        props: {
-          class: `board__triangle board__triangle--${triangle.side}`,
-          dataCamp: triangle.campId,
-          "aria-hidden": "true",
-        },
-        children: [numberStructure(triangle.number)],
-      })),
-      ...center.triangles.map((triangle) => ({
-        tag: "span",
-        props: {
-          class: `board__pawns board__finish board__finish--${triangle.side}`,
-          dataFinish: triangle.campId,
-          "aria-hidden": "true",
-        },
-      })),
-      { tag: "span", props: { class: "board__tooltip", "aria-hidden": "true" } },
-    ],
-  };
-}
-
-/**
  * Structure complète du plateau.
  * @param {ReturnType<import("./boardModel.js").buildBoardModel>} model
  * @param {{id: string, describedBy: string}} options identifiants à relier
@@ -165,12 +135,12 @@ export function boardStructure(model, { id, describedBy }) {
       role: "group",
       "aria-label": "Plateau de jeu",
       "aria-describedby": describedBy,
-      style: `--grid-size: ${model.size}`,
+      // Cases de chaque côté de la ligne du milieu, plus large.
+      style: `--side-cells: ${Math.floor(model.size / 2)}`,
     },
     children: [
       ...model.cells.map((cell) => cellStructure(cell, model.size)),
       ...model.bases.map(baseStructure),
-      centerStructure(model.center),
     ],
   };
 }

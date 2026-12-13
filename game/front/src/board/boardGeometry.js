@@ -65,7 +65,7 @@ function rotateArea(area, times) {
 }
 
 /**
- * Les 13 cases du circuit dans le quart du camp rouge, dans l'ordre du
+ * Les 14 cases du circuit dans le quart du camp rouge, dans l'ordre du
  * parcours (sens horaire). La première est sa case de départ.
  */
 function redCircuitQuarter() {
@@ -74,8 +74,9 @@ function redCircuitQuarter() {
   for (let col = FIRST_ARM_CELL; col < BASE_SIZE; col++) {
     cells.push({ row: BASE_SIZE, col });
   }
+  // Case d'angle, où le chemin tourne : (6,6).
+  cells.push({ row: BASE_SIZE, col: BASE_SIZE });
   // Bras du haut, colonne de gauche, du centre vers le bord : (5,6) … (0,6).
-  // Le passage de (6,5) à (5,6) se fait en diagonale, comme au Ludo classique.
   for (let row = BASE_SIZE - 1; row >= 0; row--) {
     cells.push({ row, col: BASE_SIZE });
   }
@@ -86,7 +87,7 @@ function redCircuitQuarter() {
   return cells;
 }
 
-/** Chemin de finition du camp rouge, du bord vers le centre : (7,1) … (7,5). */
+/** Chemin de finition du camp rouge, du bord vers le centre : (7,1) … (7,6). */
 function redHomePath() {
   return Array.from({ length: HOME_PATH_LENGTH }, (_, step) => ({
     row: MIDDLE_LINE,
@@ -97,8 +98,8 @@ function redHomePath() {
 /** Base du camp rouge : le carré du coin haut-gauche. */
 const RED_BASE = Object.freeze({ row: 0, col: 0, size: BASE_SIZE });
 
-/** Zone de Victoire : le carré central, à la croisée des bras. */
-const CENTER = Object.freeze({ row: BASE_SIZE, col: BASE_SIZE, size: ARM_WIDTH });
+/** Centre : une seule case, où se rejoignent les quatre arrivées. */
+const CENTER = Object.freeze({ row: MIDDLE_LINE, col: MIDDLE_LINE, size: 1 });
 
 /**
  * Construit toute la géométrie du plateau.

@@ -54,7 +54,7 @@ return [
     '7 et 8 : mauvaise étape, déplacement illégal (422)' => function (HttpWorld $world, Checker $check): void {
         $game = $world->newStartedGame(4);
         // Ainsi, n'importe quelle face permet de jouer le personnage 0, et lui seul.
-        $world->setPawns($game['players'][0], [10, 56, 56, 56]);
+        $world->setPawns($game['players'][0], [10, 60, 60, 60]);
         $move = fn (int $version, int $pawn) => $world->act($game, 0, [
             'type' => 'move',
             'version' => $version,

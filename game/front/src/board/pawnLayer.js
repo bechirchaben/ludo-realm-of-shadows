@@ -7,7 +7,7 @@
 
 import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
 import { pawnName, stopLabel } from "./boardModel.js";
-import { FINISH_PLACE, placeOf } from "./pawnPath.js";
+import { placeOf } from "./pawnPath.js";
 import { pawnStructure } from "./pawnView.js";
 import { mountIcons } from "./icons.js";
 
@@ -31,14 +31,6 @@ export function createPawnLayer(board, stopModels) {
 
   const pawnsAt = (place) => [...pawns.values()].filter((pawn) => pawn.place === place);
 
-  /** Élément qui reçoit un personnage (au centre : le côté de son camp). */
-  function holderOf(place, campId) {
-    const stop = stops.get(place);
-    return stop.querySelector(
-      place === FINISH_PLACE ? `[data-finish="${campId}"]` : ".board__pawns"
-    );
-  }
-
   /** Nom accessible, infobulle et disposition d'une case selon son contenu. */
   function refreshStop(place) {
     const stop = stops.get(place);
@@ -50,6 +42,7 @@ export function createPawnLayer(board, stopModels) {
     // Plusieurs personnages sur une case : rangés en carré (2 × 2, 3 × 3…).
     const columns = Math.max(1, Math.ceil(Math.sqrt(content.length)));
     stop.style.setProperty("--pawn-columns", String(columns));
+    stop.style.setProperty("--pawn-lines", String(Math.ceil(content.length / columns)));
     stop.classList.toggle("board__stop--shared", content.length > 1);
     stop.classList.toggle("board__stop--playable", content.some((pawn) => pawn.movable));
   }
@@ -59,7 +52,7 @@ export function createPawnLayer(board, stopModels) {
     pawn.progress = progress;
     pawn.place = placeOf(pawn.campId, pawn.pawn, progress);
     if (pawn.place === previous) return;
-    holderOf(pawn.place, pawn.campId).append(pawn.element);
+    stops.get(pawn.place).querySelector(".board__pawns").append(pawn.element);
     if (previous) refreshStop(previous);
     refreshStop(pawn.place);
   }

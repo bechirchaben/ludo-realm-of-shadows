@@ -74,7 +74,7 @@ return [
         Checker $check,
     ): void {
         $game = $world->newStartedGame(4);
-        $world->setPawns($game['players'][0], [10, 56, 56, 56]);
+        $world->setPawns($game['players'][0], [10, 60, 60, 60]);
         $world->act($game, 0, ['type' => 'roll', 'version' => 5]);
         $world->setDeadline($game['id'], -1);
         $state = $world->state($game);

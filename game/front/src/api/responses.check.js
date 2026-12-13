@@ -22,7 +22,7 @@ const player = (id, seat, camp, progress = [null, null, null, null]) => ({
 // Exemple du contrat, complété à 4 joueurs.
 const game = {
   id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3,
-  players: [player(3, 1, "red", [12, null, 53, 56]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
+  players: [player(3, 1, "red", [12, null, 57, 60]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
   turn: { playerId: 3, step: "move", face: 6, sixesInARow: 1, movablePawns: [0, 1], remainingMs: 48200, durationMs: 60000 },
   lastRoll: { playerId: 3, face: 6 },
 };
@@ -75,7 +75,7 @@ check("un état hors contrat est refusé", () => {
     change((g) => { g.players[1].camp = "red"; }),
     change((g) => { g.players[0].pawns.pop(); }),
     change((g) => { g.players[0].pawns[1].pawn = 0; }),
-    change((g) => { g.players[0].pawns[0].progress = 57; }),
+    change((g) => { g.players[0].pawns[0].progress = 61; }),
     change((g) => { delete g.players[0].pawns[0].progress; }),
     change((g) => { g.players[0].rank = 5; }),
     change((g) => { g.players.push(player(7, 4, "pink")); }),
@@ -92,7 +92,7 @@ check("événements : les 7 types du contrat sont lus", () => {
     { type: "started", version: 4, playerId: 3 },
     { type: "rolled", version: 39, playerId: 3, face: 6, extraRoll: true, sixesInARow: 1, turnCancelled: false, noMovePossible: false },
     moved,
-    { ...moved, from: 47, to: 47, bounced: true },
+    { ...moved, from: 51, to: 51, bounced: true },
     { type: "timedOut", version: 41, playerId: 3 },
     { type: "finished", version: 42, playerId: 3, rank: 1 },
     { type: "gameOver", version: 43, playerId: 3 },

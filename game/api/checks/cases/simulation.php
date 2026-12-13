@@ -31,7 +31,7 @@ $checkInvariants = function (Checker $check, Table $table): void {
         }
 
         foreach ($player->pawns as $progress) {
-            $check->true($progress === null || ($progress >= 0 && $progress <= 56), 'progress valide');
+            $check->true($progress === null || ($progress >= 0 && $progress <= 60), 'progress valide');
             $square = Board::circuitSquare($seat, $progress);
 
             if ($square !== null && !Board::isSafeSquare($square)) {

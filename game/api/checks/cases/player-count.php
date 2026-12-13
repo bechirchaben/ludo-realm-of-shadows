@@ -12,7 +12,7 @@ use Ludo\Rules\GameStatus;
 use Ludo\Rules\PlayerState;
 
 // Un joueur qui gagne avec un 6.
-$almost = [55, 56, 56, 56];
+$almost = [59, 60, 60, 60];
 
 /** Partie en attente, avec un joueur à chacune de ces places. */
 $waiting = function (array $seats): GameState {
@@ -83,19 +83,19 @@ return [
         $check->same(1, $table->activeSeat(), 'place active après trois 6');
     },
     'À 2 : capture entre les places 1 et 3, dans les deux sens' => function (Checker $check): void {
-        // Place 1 : 28 + 2 = case 30. Place 3 : 26 + 4 = case 30.
-        $table = (new Table([1 => [28, null, null, null], 3 => [4, 9, null, null]], [1, 3]))->roll(2)->move(0);
+        // Place 1 : 28 + 2 = case 30. Place 3 : 28 + 2 = case 30.
+        $table = (new Table([1 => [28, null, null, null], 3 => [2, 9, null, null]], [1, 3]))->roll(2)->move(0);
         $check->same([['playerId' => 30, 'pawn' => 0]], $table->events[0]->data['captured'], 'captures');
         $check->same([null, 9, null, null], $table->pawns(3), 'place 3');
 
-        // Place 3 : 26 + 29 + 2 = 57, donc case 5 après un tour. Place 1 : case 5.
-        $table = new Table([1 => [5, 20, null, null], 3 => [29, null, null, null]], [1, 3]);
+        // Place 3 : 28 + 31 + 2 = 61, donc case 5 après un tour. Place 1 : case 5.
+        $table = new Table([1 => [5, 20, null, null], 3 => [31, null, null, null]], [1, 3]);
         $table->roll(1)->move(1)->roll(2)->move(0);
         $check->same([['playerId' => 10, 'pawn' => 0]], $table->events[0]->data['captured'], 'captures');
         $check->same([null, 21, null, null], $table->pawns(1), 'place 1');
     },
     'À 2 : pas de capture sur la case de départ adverse' => function (Checker $check): void {
-        $table = (new Table([1 => [25, null, null, null], 3 => [0, null, null, null]], [1, 3]))->roll(1)->move(0);
+        $table = (new Table([1 => [27, null, null, null], 3 => [0, null, null, null]], [1, 3]))->roll(1)->move(0);
         $check->same([], $table->events[0]->data['captured'], 'captures');
         $check->same(0, $table->pawns(3)[0], 'place 3');
     },
@@ -109,7 +109,7 @@ return [
         $check->refused('GAME_NOT_PLAYING', fn () => $table->roll(1, 3));
     },
     "À 2 : l'invité peut gagner aussi" => function (Checker $check): void {
-        $table = (new Table([3 => [55, 56, 56, 56]], [1, 3]))->roll(1)->roll(6)->move(0);
+        $table = (new Table([3 => [59, 60, 60, 60]], [1, 3]))->roll(1)->roll(6)->move(0);
         $check->same(30, $table->events[2]->playerId, 'vainqueur');
         $check->same([1 => 2, 3 => 1], $table->ranks(), 'classement');
     },

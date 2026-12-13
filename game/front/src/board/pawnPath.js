@@ -18,7 +18,6 @@ import {
 export const circuitPlace = (index) => `circuit-${index}`;
 export const homePlace = (campId, step) => `home-${campId}-${step}`;
 export const basePlace = (campId, pawn) => `base-${campId}-${pawn}`;
-export const FINISH_PLACE = "finish";
 
 /**
  * Emplacement d'un personnage.
@@ -29,13 +28,12 @@ export const FINISH_PLACE = "finish";
  */
 export function placeOf(campId, pawn, progress) {
   if (progress === null) return basePlace(campId, pawn);
-  if (progress >= FINISH_PROGRESS) return FINISH_PLACE;
   if (progress >= HOME_PATH_START) return homePlace(campId, progress - HOME_PATH_START);
   const campIndex = CAMPS.findIndex((camp) => camp.id === campId);
   return circuitPlace((campIndex * CELLS_PER_CAMP + progress) % CIRCUIT_LENGTH);
 }
 
-/** Numéro d'une position du couloir : 1 à 5, puis 6 pour le centre. */
+/** Numéro d'une case du couloir : 1 à 6, la dernière étant l'arrivée. */
 export const homeNumber = (progress) => progress - HOME_FRONT;
 
 /**

@@ -187,7 +187,7 @@ function choiceAction(progress, face) {
     const end = to === progress ? "revenir à sa place" : `reculer de ${stepsBack(to)}`;
     return `avancer, puis ${end}`;
   }
-  if (to === FINISH_PROGRESS) return "arriver au centre";
+  if (to === FINISH_PROGRESS) return `arriver à la case ${homeNumber(to)}`;
   if (to === HOME_PATH_START) return "entrer dans le couloir";
   if (to > HOME_PATH_START) return `aller à la case ${homeNumber(to)} du couloir`;
   return `avancer de ${plural(face, "case")}`;

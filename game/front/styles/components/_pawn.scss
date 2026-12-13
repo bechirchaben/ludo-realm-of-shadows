@@ -4,7 +4,7 @@
 // anneau extérieur au motif du camp (--camp-ring), pictogramme du personnage
 // au centre (couleur --on-camp). Toutes les épaisseurs suivent --pawn-size.
 // Un liseré de la couleur des surfaces entoure le tout : l'anneau reste visible
-// sur le chemin de finition et au centre, de la même couleur que le pion.
+// sur le chemin de finition, de la même couleur que le pion.
 .pawn {
   --pawn-size: calc(var(--cell) * 0.62);
   --ring-width: max(#{$motif-min-width}, calc(var(--pawn-size) * 0.1));

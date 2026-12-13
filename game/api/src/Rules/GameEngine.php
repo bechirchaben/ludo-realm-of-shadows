@@ -257,7 +257,7 @@ final class GameEngine
         return match ($from) {
             null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
             GameRules::HOME => 'Ce personnage est déjà arrivé.',
-            GameRules::HOME - 1 => "Il faut un $neededFace pour arriver au centre.",
+            GameRules::HOME - 1 => "Il faut un $neededFace pour arriver à la case $neededFace.",
             default => "Il faut un $neededFace pour avancer à la case $neededFace.",
         };
     }

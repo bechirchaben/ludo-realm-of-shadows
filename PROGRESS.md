@@ -31,6 +31,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Plateau de 56 cases** (13/12/2026, demande de Florian, d'après la photo d'un vrai plateau) : une case de plus dans
+  chaque angle intérieur, plus aucun saut en diagonale ; chaque couloir a une vraie case 6, l'arrivée. Couloirs
+  plus larges, grand pavé au centre et plateau plus grand à l'écran. Les parties commencées sont converties, chaque personnage reste sur sa case. Vérifié : règles
+  (64 contrôles), API (41 contrôles), écran (91 contrôles), conversion des parties existantes, partie complète à 2 dans
+  Edge. Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
 - **Arrivée comme aux petits chevaux** (13/12/2026, demande de Florian après son test) : nombre exact pour entrer dans le
   couloir, recul si on va trop loin, puis case par case avec un 2, 3, 4, 5 et enfin 6. Cases numérotées sur le plateau,
   recul animé et annoncé sur le bouton. Vérifié : règles (60 contrôles, dont toutes les positions avec toutes les faces),
@@ -67,7 +72,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   (vérificateur : OK). Vu dans le navigateur par Florian : en attente de son retour.
 
 - **Plateau du jeu, statique** (11/12/2026, demande de Florian, branche `feat/plateau`) :
-  `game/front/` affiche le plateau (52 cases, bases, chemins d'arrivée, centre, cases sécurisées), les 4 personnages
+  `game/front/` affiche le plateau (52 cases à l'époque, 56 depuis le 13/12/2026, bases, chemins
+  d'arrivée, centre, cases sécurisées), les 4 personnages
   de chaque camp avec couleur + motif d'anneau + pictogramme, les chemins néon prêts pour le Tour Nocturne (classe
   `board--night`, pas encore déclenchée par le serveur), la navigation au clavier et les
   annonces pour lecteur d'écran, avec la charte Clair de lune et ses polices locales. Utilise `framework-sass`
@@ -112,8 +118,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
-- 13/12/2026 — Durée des parties : la nouvelle arrivée les allonge d'environ 60 % (simulation à 5 s par tour : 17 min à 2
-  joueurs, 42 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
+- 13/12/2026 — Durée des parties : la nouvelle arrivée les allonge d'environ 60 % (simulation à 5 s par tour, plateau de
+  56 cases : 18 min à 2 joueurs, 30 min à 3, 44 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
   5 secondes (WCAG 2.2.2). Coupé si l'utilisateur a demandé de réduire les animations.
 - 13/12/2026 — Si l'hôte ferme son onglet dans la salle d'attente, personne d'autre ne peut lancer la partie : il faut en

@@ -60,35 +60,49 @@ $pulse-count: 3;
   }
 }
 
-// Chemin de finition : une lumière au centre de chaque case, sous les pions.
-// Le motif du camp, au bord de la case, reste visible. Le numéro passe en
-// couleurs inversées, comme le nom du camp : sur un petit écran, son rond cache
-// presque toute la lumière.
-.board__cell--home {
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(circle closest-side, var(--white) 70%, transparent 115%);
-    opacity: 0;
-    transition: opacity var(--duration-fast);
-    pointer-events: none;
-  }
+// Chemin de finition : une petite lumière blanche autour de chaque numéro, sous les
+// pions. Le reste de la case garde la couleur et le motif du camp. Le rond du numéro
+// est foncé dans les deux thèmes (choix de Florian, 13/12/2026) : clair, il se
+// confondrait avec la lumière.
+.board__cell--home::before,
+.board__goal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at var(--light-position, center), var(--white) calc(var(--cell) * 0.32), transparent calc(var(--cell) * 0.5));
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+  pointer-events: none;
+}
 
-  &.board__cell--active::before {
+// À l'arrivée, la lumière suit le numéro, dans le triangle, sans en déborder.
+.board__cell--finish::before {
+  content: none;
+}
+
+.board__goal::after {
+  --light-position: calc(50% + var(--toward-x) * var(--number-ahead)) calc(50% + var(--toward-y) * var(--number-ahead));
+
+  clip-path: var(--goal-shape);
+}
+
+.board__cell--active {
+  &::before,
+  .board__goal::after {
     opacity: 0.8;
   }
 
-  &.board__cell--active .board__number {
-    background-color: var(--text);
-    color: var(--surface);
+  .board__number {
+    background-color: light-dark(var(--text), var(--surface));
+    color: light-dark(var(--surface), var(--text));
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .camp-base--active,
   .camp-base--active .camp-base__yard,
-  .board__cell--active::before {
+  .board__cell--active::before,
+  .board__cell--active .board__goal::after {
     animation: $pulse-duration ease-in-out var(--duration-fast) $pulse-count;
   }
 
@@ -100,7 +114,8 @@ $pulse-count: 3;
     animation-name: yard-pulse;
   }
 
-  .board__cell--active::before {
+  .board__cell--active::before,
+  .board__cell--active .board__goal::after {
     animation-name: home-pulse;
   }
 }

@@ -9,32 +9,33 @@ export const GRID_SIZE = 15;
 // Côté d'une base (écurie), posée dans chaque coin de la grille.
 export const BASE_SIZE = 6;
 
-// Largeur d'un bras de la croix (et côté de la Zone de Victoire au centre).
+// Largeur d'un bras de la croix : deux rangées du circuit et, entre elles, un couloir.
 export const ARM_WIDTH = 3;
 
-// Nombre de cases du circuit principal.
-export const CIRCUIT_LENGTH = 52;
+// Nombre de cases du circuit principal, comme aux petits chevaux.
+export const CIRCUIT_LENGTH = 56;
 
-// Nombre de cases dans un chemin de finition (« couloir » dans les textes affichés).
-export const HOME_PATH_LENGTH = 5;
+// Nombre de cases dans un chemin de finition (« couloir » dans les textes
+// affichés). La dernière est l'arrivée, la Zone de Victoire du camp.
+export const HOME_PATH_LENGTH = 6;
 
 // Écart entre la case de départ d'un camp et la dernière case du circuit qu'il
 // parcourt avant son chemin de finition (il ne fait pas un tour complet).
 export const HOME_ENTRY_OFFSET = CIRCUIT_LENGTH - 2;
 
-// Progression d'un personnage (docs/api.md) : null = à l'écurie, 0 à 50 = sur le
-// circuit, compté depuis la case de départ de son camp, 51 à 55 = chemin de
-// finition, 56 = arrivé au centre.
+// Progression d'un personnage (docs/api.md) : null = à l'écurie, 0 à 54 = sur le
+// circuit, compté depuis la case de départ de son camp, 55 à 59 = cases 1 à 5 du
+// chemin de finition, 60 = arrivé, sur la case 6.
 export const HOME_PATH_START = HOME_ENTRY_OFFSET + 1;
 // Case du circuit juste devant le couloir : on s'y arrête avant de reculer.
 export const HOME_FRONT = HOME_PATH_START - 1;
-export const FINISH_PROGRESS = HOME_PATH_START + HOME_PATH_LENGTH;
+export const FINISH_PROGRESS = HOME_FRONT + HOME_PATH_LENGTH;
 
 // --- Camps ---
 
 // Camps dans l'ordre des places du contrat (docs/api.md : 1 rouge, 2 bleu,
 // 3 vert, 4 rose), dans le sens horaire depuis l'écurie en haut à gauche. Le
-// camp k part de la case 13 × k du circuit (index 0 = départ du camp rouge).
+// camp k part de la case 14 × k du circuit (index 0 = départ du camp rouge).
 // `name` sert dans les phrases (« camp bleu »), `label` dans l'affichage.
 // Le motif de l'anneau de chaque camp est dans le Sass (abstracts/_camps).
 export const CAMPS = Object.freeze([
@@ -44,13 +45,13 @@ export const CAMPS = Object.freeze([
   Object.freeze({ id: "pink", name: "rose", label: "Rose" }),
 ]);
 
-// Nombre de cases du circuit entre deux cases de départ (52 / 4 = 13).
+// Nombre de cases du circuit entre deux cases de départ (56 / 4 = 14).
 export const CELLS_PER_CAMP = CIRCUIT_LENGTH / CAMPS.length;
 
 // Cases sécurisées du contrat (docs/api.md, règle 6), données par leur décalage
-// depuis la case de départ de chaque camp : 0 = le départ, 8 = l'étoile. Simple
+// depuis la case de départ de chaque camp : 0 = le départ, 9 = l'étoile. Simple
 // affichage : c'est le serveur qui interdit la capture sur ces cases.
-export const SAFE_OFFSETS = Object.freeze([0, 8]);
+export const SAFE_OFFSETS = Object.freeze([0, 9]);
 
 // --- Personnages ---
 

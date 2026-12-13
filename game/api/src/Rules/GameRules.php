@@ -35,17 +35,17 @@ final class GameRules
     // Parcours d'un personnage, en cases depuis SA case de départ (« progress »)
     public const int START = 0;
     /** Dernière case du circuit : « devant le couloir ». */
-    public const int LAST_CIRCUIT = 50;
+    public const int LAST_CIRCUIT = 54;
     /** Case 1 du couloir, la seule par laquelle on entre. */
-    public const int FIRST_LANE = 51;
-    public const int HOME = 56;
+    public const int FIRST_LANE = 55;
+    public const int HOME = 60;
 
     // Circuit commun
-    public const int CIRCUIT_LENGTH = 52;
-    public const int SQUARES_BETWEEN_STARTS = 13;
+    public const int CIRCUIT_LENGTH = 56;
+    public const int SQUARES_BETWEEN_STARTS = 14;
 
     /** Cases protégées : les départs et les étoiles, comptés depuis n'importe quel départ. */
-    public const array SAFE_SQUARES = [0, 8, 13, 21, 26, 34, 39, 47];
+    public const array SAFE_SQUARES = [0, 9, 14, 23, 28, 37, 42, 51];
 
     // Temps
     public const int TURN_DURATION_MS = 60_000;

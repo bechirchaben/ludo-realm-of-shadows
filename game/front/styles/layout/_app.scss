@@ -1,5 +1,18 @@
 @use "../abstracts" as *;
 
+// Espace entre les colonnes.
+$gap: 1rem;
+
+// Largeur d'un panneau de côté : la place que le plateau laisse à chacun, entre le
+// minimum et le maximum.
+@function side-width($panels) {
+  @return clamp(
+    #{$side-panel-min-width},
+    (100% - #{$board-width}) / #{$panels} - #{$gap},
+    #{$side-panel-max-width}
+  );
+}
+
 // Mise en page des écrans : en-tête en haut ; dessous, le plateau et ses panneaux.
 .app {
   display: flex;
@@ -20,9 +33,11 @@
     background-color: var(--surface);
   }
 
-  // Pendant une partie, l'en-tête porte la couleur du joueur. En clair, elle est
-  // un peu foncée : le titre blanc y garde au moins 4,5:1, même sur le rose.
+  // Dès la salle d'attente, l'en-tête porte la couleur du joueur. En clair, elle est
+  // un peu foncée : le titre blanc y garde au moins 4,5:1, même sur le rose. Il est
+  // aussi plus bas, pour laisser la hauteur au plateau ($board-reserved-height).
   &[data-camp] &__header {
+    padding-block: 0.25rem;
     background-color: light-dark(color-mix(in srgb, var(--camp) 85%, black), var(--camp));
     color: var(--on-camp);
   }
@@ -34,6 +49,10 @@
     line-height: 1.1;
   }
 
+  &[data-camp] &__title {
+    font-size: 1.5rem;
+  }
+
   // Mobile : bandeaux, plateau, tour et dé, joueurs et journal, aide, l'un
   // sous l'autre. Puis panneaux à droite ; puis joueurs à gauche, tour à droite.
   &__main {
@@ -42,16 +61,19 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     justify-content: center;
-    gap: 1rem;
-    padding: 1rem;
+    gap: $gap;
+    padding: 0.5rem 1rem;
 
+    // Plusieurs colonnes : pas d'espace entre les rangées, il resterait au-dessus du
+    // plateau quand il n'y a pas de bandeau. Les marges sont plus bas.
     @media (min-width: $layout-wide-min) {
+      row-gap: 0;
       grid-template:
         "top top" auto
         "board turn" auto
         "board players" 1fr
         "help help" auto
-        / minmax(0, #{$board-max-size}) $side-panel-width;
+        / minmax(0, #{$board-width}) #{side-width(1)};
     }
 
     @media (min-width: $layout-three-columns-min) {
@@ -59,7 +81,7 @@
         "top top top" auto
         "players board turn" auto
         "help help help" auto
-        / $side-panel-width minmax(0, #{$board-max-size}) $side-panel-width;
+        / #{side-width(2)} minmax(0, #{$board-width}) #{side-width(2)};
     }
   }
 
@@ -71,7 +93,7 @@
     display: grid;
     gap: 1rem;
     justify-self: center;
-    width: min(100%, #{$board-max-size});
+    width: min(100%, #{$content-max-size});
 
     &:not(:has(> :not([hidden]))) {
       display: none;
@@ -85,6 +107,12 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
+
+    // Mobile : le plateau va presque jusqu'aux bords de l'écran, ses cases sont plus
+    // grandes. Reste la place du contour de focus.
+    @media (max-width: calc(#{$layout-wide-min} - 1px)) {
+      margin-inline: -0.75rem;
+    }
   }
 
   // Colonne de panneaux.
@@ -93,13 +121,14 @@
     flex-direction: column;
     gap: 1rem;
     justify-self: center;
-    width: min(100%, #{$board-max-size});
+    width: min(100%, #{$content-max-size});
     min-width: 0;
   }
 
   @media (min-width: $layout-wide-min) {
     &__top {
       grid-area: top;
+      margin-block-end: 1rem;
     }
 
     &__board-area {
@@ -116,12 +145,19 @@
 
     &__help {
       grid-area: help;
+      margin-block-start: 1rem;
+    }
+  }
+
+  @media (min-width: $layout-wide-min) and (max-width: calc(#{$layout-three-columns-min} - 1px)) {
+    &__side--players {
+      margin-block-start: 1rem;
     }
   }
 
   // Case sélectionnée (dernière case activée).
   &__selection {
-    max-width: $board-max-size;
+    max-width: $content-max-size;
     margin-block: 0;
     padding-inline: 0.5rem;
     border-radius: $radius;
@@ -134,7 +170,7 @@
 
   &__help {
     justify-self: center;
-    max-width: $board-max-size;
+    max-width: $content-max-size;
     margin-block: 0;
     // Hors de portée de l'éclat des écuries du bas.
     padding-block-start: 1.25rem;

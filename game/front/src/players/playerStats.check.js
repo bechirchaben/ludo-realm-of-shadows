@@ -16,9 +16,9 @@ const pawns = (...values) => values.map((progress, pawn) => ({ pawn, progress })
 
 check("comptes : écurie, en chemin (circuit et couloir), arrivés ; toujours 4 au total", () => {
   assert.deepEqual(countPawns(pawns(null, null, null, null)), { stable: 4, path: 0, finished: 0 });
-  assert.deepEqual(countPawns(pawns(12, null, 53, 56)), { stable: 1, path: 2, finished: 1 });
-  assert.deepEqual(countPawns(pawns(0, 50, 51, 55)), { stable: 0, path: 4, finished: 0 });
-  assert.deepEqual(countPawns(pawns(56, 56, 56, 56)), { stable: 0, path: 0, finished: 4 });
+  assert.deepEqual(countPawns(pawns(12, null, 57, 60)), { stable: 1, path: 2, finished: 1 });
+  assert.deepEqual(countPawns(pawns(0, 54, 55, 59)), { stable: 0, path: 4, finished: 0 });
+  assert.deepEqual(countPawns(pawns(60, 60, 60, 60)), { stable: 0, path: 0, finished: 4 });
 });
 
 check("phrase des comptes et rangs", () => {

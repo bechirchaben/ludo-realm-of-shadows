@@ -19,7 +19,8 @@ const geometry = buildBoardGeometry();
 const key = (cell) => `${cell.row},${cell.col}`;
 const rowDistance = (a, b) => Math.abs(a.row - b.row);
 const colDistance = (a, b) => Math.abs(a.col - b.col);
-const isNeighbour = (a, b) => Math.max(rowDistance(a, b), colDistance(a, b)) === 1;
+// Deux cases voisines ont un côté commun : un coin commun ne suffit pas.
+const isNeighbour = (a, b) => rowDistance(a, b) + colDistance(a, b) === 1;
 const isDiagonalStep = (a, b) => rowDistance(a, b) === 1 && colDistance(a, b) === 1;
 const isInside = (cell, area) =>
   cell.row >= area.row && cell.row < area.row + area.size &&
@@ -53,11 +54,21 @@ check("chaque case touche la suivante et le circuit est fermé", () => {
   });
 });
 
-check("exactement 4 passages en diagonale (les 4 coins intérieurs, comme au Ludo classique)", () => {
+check("aucun passage en diagonale", () => {
   const diagonals = circuit.filter((cell, index) =>
     isDiagonalStep(cell, circuit[(index + 1) % CIRCUIT_LENGTH])
   );
-  assert.equal(diagonals.length, CAMPS.length);
+  assert.equal(diagonals.length, 0);
+});
+
+check("cas d'exemple : les 4 cases d'angle, en (6,6), (6,8), (8,8) et (8,6), sont les 6es de chaque quart", () => {
+  const corners = camps.map((camp) => key(circuit[camp.startIndex + 5]));
+  assert.deepEqual(corners, ["6,6", "6,8", "8,8", "8,6"]);
+});
+
+check("cas d'exemple : le centre est la seule case (7,7), les couloirs finissent autour", () => {
+  assert.deepEqual(center, { row: 7, col: 7, size: 1 });
+  assert.deepEqual(camps.map((camp) => key(camp.homePath.at(-1))), ["7,6", "6,7", "7,8", "8,7"]);
 });
 
 check(`les ${CAMPS.length} cases de départ sont espacées de ${CELLS_PER_CAMP}`, () => {
@@ -93,7 +104,7 @@ check(`chaque chemin de finition : ${HOME_PATH_LENGTH} cases en ligne droite, ho
     camp.homePath.forEach((cell, step) => {
       assert.ok(!circuitKeys.has(key(cell)), `${key(cell)} est aussi sur le circuit`);
       if (step > 0) {
-        assert.ok(isNeighbour(cell, camp.homePath[step - 1]) && !isDiagonalStep(cell, camp.homePath[step - 1]));
+        assert.ok(isNeighbour(cell, camp.homePath[step - 1]));
       }
     });
   });
@@ -121,9 +132,9 @@ check(`cases sécurisées : ${SAFE_OFFSETS.length} par camp, départs compris`, 
   camps.forEach((camp) => assert.ok(safeIndexes.includes(camp.startIndex)));
 });
 
-check("cas d'exemple : la case d'index 8, en (2,6), est sécurisée", () => {
-  assert.ok(safeIndexes.includes(8));
-  assert.equal(key(circuit[8]), "2,6");
+check("cas d'exemple : la case d'index 9, en (2,6), est sécurisée", () => {
+  assert.ok(safeIndexes.includes(9));
+  assert.equal(key(circuit[9]), "2,6");
 });
 
 check(`les ${CHARACTERS.length} emplacements de chaque base sont dans la base, sans chevauchement`, () => {

@@ -9,14 +9,14 @@ use Ludo\Checks\Table;
 use Ludo\Rules\GameStatus;
 
 // Un joueur qui gagne avec un 6.
-$almost = [55, 56, 56, 56];
+$almost = [59, 60, 60, 60];
 
 return [
     'Les 4 personnages peuvent arriver, le premier joueur gagne' => function (Checker $check): void {
-        $table = new Table([1 => [55, 55, 55, 55]]);
+        $table = new Table([1 => [59, 59, 59, 59]]);
         foreach ([0, 1, 2, 3] as $pawn) {
             $table->roll(6)->move($pawn);
-            $check->same(56, $table->pawns(1)[$pawn], "personnage $pawn");
+            $check->same(60, $table->pawns(1)[$pawn], "personnage $pawn");
             // Le joueur 1 relance (il a fait 6), puis les 3 autres jouent : avec
             // un 1, personne ne peut bouger.
             for ($i = 0; $i < 4 && $pawn < 3; $i++) {
@@ -30,14 +30,14 @@ return [
         $check->same(2, $table->activeSeat(), 'place active');
     },
     "Dernier personnage rentré avec un 6 : le tour s'arrête" => function (Checker $check): void {
-        $table = (new Table([1 => [55, 56, 56, 56]]))->roll(6)->move(0);
+        $table = (new Table([1 => [59, 60, 60, 60]]))->roll(6)->move(0);
         $check->same(1, $table->state->players[1]->rank, 'rang');
         $check->same(2, $table->activeSeat(), 'place active');
         $check->same('roll', $table->step(), 'étape');
         $check->same(0, $table->state->turn->sixesInARow, 'compte des 6');
     },
     'Personnage rentré avec un 6, mais pas le dernier : relance' => function (Checker $check): void {
-        $table = (new Table([1 => [55, 10, 56, 56]]))->roll(6)->move(0);
+        $table = (new Table([1 => [59, 10, 60, 60]]))->roll(6)->move(0);
         $check->same(1, $table->activeSeat(), 'même joueur');
         $check->same('roll', $table->step(), 'étape');
     },

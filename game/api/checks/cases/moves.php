@@ -26,10 +26,10 @@ return [
         );
     },
     'Un 6 peut aussi déplacer un personnage déjà sorti, au choix' => function (Checker $check): void {
-        $table = (new Table([1 => [10, null, 54, 56]]))->roll(6);
+        $table = (new Table([1 => [10, null, 58, 60]]))->roll(6);
         $check->same([0, 1], $table->state->movablePawns(), 'sortir ou avancer');
         $table->move(0);
-        $check->same([16, null, 54, 56], $table->pawns(1), 'personnages');
+        $check->same([16, null, 58, 60], $table->pawns(1), 'personnages');
     },
     'Un déplacement vaut exactement la face du dé' => function (Checker $check): void {
         foreach ([1, 2, 3, 4, 5, 6] as $face) {
@@ -38,7 +38,7 @@ return [
         }
     },
     'Choisir un personnage qui ne peut pas jouer est refusé' => function (Checker $check): void {
-        $table = (new Table([1 => [10, null, 54, 56]]))->roll(4);
+        $table = (new Table([1 => [10, null, 58, 60]]))->roll(4);
         $check->same([0], $table->state->movablePawns(), 'personnages jouables');
         foreach ([1, 2, 3, 4] as $pawn) {
             $check->refused('ILLEGAL_MOVE', fn () => $table->move($pawn));
@@ -46,43 +46,53 @@ return [
         $check->same('move', $table->step(), 'étape inchangée');
     },
     'Tour complet du circuit, puis couloir et arrivée, case par case' => function (Checker $check): void {
-        $table = new Table([1 => [0, 56, 56, 56]]);
+        $table = new Table([1 => [0, 60, 60, 60]]);
         $squares = [];
-        // Un 1 suffit jusqu'à la case 51 ; ensuite, le numéro de la case suivante.
-        $laneFaces = [52 => 2, 53 => 3, 54 => 4, 55 => 5, 56 => 6];
-        for ($progress = 1; $progress <= 56; $progress++) {
+        // Un 1 suffit jusqu'à la case 55 ; ensuite, le numéro de la case suivante.
+        $laneFaces = [56 => 2, 57 => 3, 58 => 4, 59 => 5, 60 => 6];
+        for ($progress = 1; $progress <= 60; $progress++) {
             $table->roll($laneFaces[$progress] ?? 1)->move(0);
             $check->same($progress, $table->pawns(1)[0], 'progress');
             $squares[] = Board::circuitSquare(1, $progress);
-            for ($i = 0; $i < 3 && $progress < 56; $i++) {
+            for ($i = 0; $i < 3 && $progress < 60; $i++) {
                 $table->roll(1); // Les 3 autres joueurs ne peuvent pas bouger.
             }
         }
-        $check->same(range(1, 50), array_slice($squares, 0, 50), 'cases du circuit');
-        $check->same([null, null, null, null, null, null], array_slice($squares, 50), 'couloir et arrivée');
+        $check->same(range(1, 54), array_slice($squares, 0, 54), 'cases du circuit');
+        $check->same([null, null, null, null, null, null], array_slice($squares, 54), 'couloir et arrivée');
     },
     'Entrée dans le couloir sans arrêt obligatoire devant, mais jamais plus loin que la case 1' => function (
         Checker $check,
     ): void {
-        $table = (new Table([1 => [48, null, null, null]]))->roll(3)->move(0);
-        $check->same(51, $table->pawns(1)[0], '48 avec un 3 : case 1 du couloir');
-        $table = (new Table([1 => [48, null, null, null]]))->roll(5)->move(0);
-        $check->same(47, $table->pawns(1)[0], '48 avec un 5 : recul');
+        $table = (new Table([1 => [52, null, null, null]]))->roll(3)->move(0);
+        $check->same(55, $table->pawns(1)[0], '52 avec un 3 : case 1 du couloir');
+        $table = (new Table([1 => [52, null, null, null]]))->roll(5)->move(0);
+        $check->same(51, $table->pawns(1)[0], '52 avec un 5 : recul');
     },
-    'Chaque camp part de la case 13 × (place - 1) et boucle après la case 51' => function (Checker $check): void {
+    'Le circuit a 56 cases, chaque camp en parcourt 55' => function (Checker $check): void {
+        // Case que chaque camp n'emprunte pas : celle juste avant son départ.
+        $skipped = [1 => 55, 2 => 13, 3 => 27, 4 => 41];
+        foreach ($skipped as $seat => $expected) {
+            $squares = array_map(fn (int $progress) => Board::circuitSquare($seat, $progress), range(0, 54));
+            $check->same(55, count(array_unique($squares)), "cases différentes, place $seat");
+            $check->same([$expected], array_values(array_diff(range(0, 55), $squares)), "case évitée, place $seat");
+            $check->same(null, Board::circuitSquare($seat, 55), "couloir, place $seat");
+        }
+    },
+    'Chaque camp part de la case 14 × (place - 1) et boucle après la case 55' => function (Checker $check): void {
         $starts = array_map(fn (int $seat) => Board::circuitSquare($seat, 0), [1, 2, 3, 4]);
-        $check->same([0, 13, 26, 39], $starts, 'départs');
-        $check->same(51, Board::circuitSquare(4, 12), 'dernière case');
-        $check->same(0, Board::circuitSquare(4, 13), 'retour à la case 0');
-        $check->same(37, Board::circuitSquare(4, 50), 'dernière case du camp 4 avant son couloir');
+        $check->same([0, 14, 28, 42], $starts, 'départs');
+        $check->same(55, Board::circuitSquare(4, 13), 'dernière case');
+        $check->same(0, Board::circuitSquare(4, 14), 'retour à la case 0');
+        $check->same(40, Board::circuitSquare(4, 54), 'dernière case du camp 4 avant son couloir');
     },
     "L'arrivée demande le nombre exact" => function (Checker $check): void {
-        $table = (new Table([1 => [55, 10, null, null]]))->roll(5);
+        $table = (new Table([1 => [59, 10, null, null]]))->roll(5);
         $check->same([1], $table->state->movablePawns(), 'un 5 ne suffit pas');
         $check->refused('ILLEGAL_MOVE', fn () => $table->move(0));
 
-        $table = (new Table([1 => [55, 10, null, null]]))->roll(6)->move(0);
-        $check->same(56, $table->pawns(1)[0], 'progress');
+        $table = (new Table([1 => [59, 10, null, null]]))->roll(6)->move(0);
+        $check->same(60, $table->pawns(1)[0], 'progress');
         $check->true($table->events[0]->data['arrived'], 'arrivée annoncée');
         $check->same(1, $table->activeSeat(), 'relance, parce que la face est un 6');
     },

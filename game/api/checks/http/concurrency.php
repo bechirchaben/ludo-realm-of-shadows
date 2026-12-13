@@ -45,7 +45,7 @@ return [
             $game = $world->newStartedGame(4);
             // Toute face laisse le joueur 1 à l'étape « move » : les perdants
             // reçoivent donc toujours « version périmée ».
-            $world->setPawns($game['players'][0], [10, 56, 56, 56]);
+            $world->setPawns($game['players'][0], [10, 60, 60, 60]);
             $path = "/games/{$game['id']}/actions";
             $roll = ['POST', $path, $game['tokens'][0], ['type' => 'roll', 'version' => 5]];
             $answers = $world->race($game, [$roll, $roll, $roll, $roll]);
@@ -63,7 +63,7 @@ return [
     },
     'Déplacements simultanés : un seul passe' => function (HttpWorld $world, Checker $check): void {
         $game = $world->newStartedGame(4);
-        $world->setPawns($game['players'][0], [10, 20, 56, 56]);
+        $world->setPawns($game['players'][0], [10, 20, 60, 60]);
         $world->act($game, 0, ['type' => 'roll', 'version' => 5]);
         $move = fn (int $pawn) => [
             'POST',

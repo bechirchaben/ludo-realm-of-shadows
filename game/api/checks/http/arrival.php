@@ -11,7 +11,7 @@ use Ludo\Checks\HttpWorld;
 /** Prépare une partie à 2 où le joueur 1 doit jouer cette face avec son personnage 0, puis la joue. */
 $play = function (HttpWorld $world, int $progress, int $face): array {
     $game = $world->newStartedGame(2);
-    $world->setPawns($game['players'][0], [$progress, 10, 56, 56]);
+    $world->setPawns($game['players'][0], [$progress, 10, 60, 60]);
     $world->setFaceToPlay($game['id'], $face);
 
     return [$game, $world->act($game, 0, ['type' => 'move', 'version' => 3, 'pawn' => 0])];
@@ -22,7 +22,7 @@ return [
         $play,
     ): void {
         // Position, face, case finale, recul ?
-        $cases = [[47, 4, 51, false], [47, 5, 48, true], [47, 6, 47, true], [50, 5, 45, true], [55, 6, 56, false]];
+        $cases = [[51, 4, 55, false], [51, 5, 52, true], [51, 6, 51, true], [54, 5, 49, true], [59, 6, 60, false]];
         foreach ($cases as $case) {
             [$from, $face, $to, $bounced] = $case;
             [$game, $answer] = $play($world, $from, $face);
@@ -36,7 +36,7 @@ return [
             $check->same(1, count($read['events']), "$label : un événement");
             $event = $read['events'][0];
             $check->same(
-                [$from, $to, $bounced, $to === 56],
+                [$from, $to, $bounced, $to === 60],
                 [$event['from'], $event['to'], $event['bounced'], $event['arrived']],
                 "$label : événement",
             );
@@ -49,8 +49,8 @@ return [
         Checker $check,
     ) use ($play): void {
         $messages = [
-            52 => 'Il faut un 3 pour avancer à la case 3.',
-            55 => 'Il faut un 6 pour arriver au centre.',
+            56 => 'Il faut un 3 pour avancer à la case 3.',
+            59 => 'Il faut un 6 pour arriver à la case 6.',
         ];
         foreach ($messages as $progress => $message) {
             [$game, $answer] = $play($world, $progress, 5);

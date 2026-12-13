@@ -1,5 +1,9 @@
 // Dimensions communes de l'interface du jeu.
 
+// Largeur d'un couloir, en cases du circuit. Réglage unique : toute la grille et
+// le centre du plateau en dépendent.
+$corridor-width: 1.6;
+
 // Contour de focus : épaisseur et écart avec l'élément.
 $focus-width: 3px;
 $focus-offset: 2px;
@@ -9,11 +13,15 @@ $grid-line: 1px;
 $board-frame: 2px;
 
 // Taille du plateau : jamais plus large que $board-max-size, et assez petit
-// pour tenir dans la hauteur de l'écran, en laissant la place de l'en-tête
-// et de l'aide ($board-reserved-height) ; jamais plus petit que $board-min-size.
-$board-max-size: 48rem;
+// pour tenir dans la hauteur de l'écran, sous l'en-tête ($board-reserved-height :
+// en-tête et marges) ; jamais plus petit que $board-min-size.
+$board-max-size: 56rem;
 $board-min-size: 18rem;
-$board-reserved-height: 11rem;
+$board-reserved-height: 3.5rem;
+$board-width: min(#{$board-max-size}, max(#{$board-min-size}, 100dvh - #{$board-reserved-height}));
+
+// Largeur maximale des bandeaux, des panneaux empilés et des textes d'aide.
+$content-max-size: 48rem;
 
 // Épaisseur des bordures à motif (cadres des cases, cour des bases) :
 // proportionnelle à la case (--cell), jamais sous $motif-min-width, car en
@@ -24,9 +32,11 @@ $motif-width: max(#{$motif-min-width}, calc(var(--cell) * #{$motif-cell-ratio}))
 
 // Mise en page : tout l'un sous l'autre sur mobile ; puis les panneaux à droite
 // du plateau ; puis, sur grand écran, les joueurs à gauche et le tour à droite.
+// Les panneaux rétrécissent un peu quand la largeur limite le plateau.
 $layout-wide-min: 62rem;
 $layout-three-columns-min: 80rem;
-$side-panel-width: 18rem;
+$side-panel-min-width: 16rem;
+$side-panel-max-width: 18rem;
 
 // Largeur à partir de laquelle les deux formulaires de l'accueil se côtoient.
 $layout-forms-min: 45rem;

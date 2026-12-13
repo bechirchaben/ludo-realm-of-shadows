@@ -211,9 +211,9 @@ await check("durée d'animation : dé, une durée par case, retour d'un capturé
   assert.equal(animationDuration([move(3, 7)]), 4 * PAWN_STEP_MS);
   assert.equal(animationDuration([move(null, 0), move(3, 5, [{}])]), 3 * PAWN_STEP_MS + PAWN_CAPTURE_MS);
   // Recul : toutes les cases comptent, même s'il revient d'où il vient.
-  assert.equal(animationDuration([move(47, 47, [], true)]), 6 * PAWN_STEP_MS);
-  assert.equal(animationDuration([move(47, 48, [], true)]), 5 * PAWN_STEP_MS);
-  assert.equal(animationDuration([move(50, 45, [], true)]), 5 * PAWN_STEP_MS);
+  assert.equal(animationDuration([move(51, 51, [], true)]), 6 * PAWN_STEP_MS);
+  assert.equal(animationDuration([move(51, 52, [], true)]), 5 * PAWN_STEP_MS);
+  assert.equal(animationDuration([move(54, 49, [], true)]), 5 * PAWN_STEP_MS);
   assert.equal(animationDuration([{ type: "joined" }]), 0);
 });
 

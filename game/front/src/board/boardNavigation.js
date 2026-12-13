@@ -2,14 +2,14 @@
 // - un seul arrêt du plateau est dans l'ordre de tabulation (tabindex 0) : la
 //   touche Tab entre dans le plateau puis en sort en un seul pas ;
 // - les flèches déplacent le focus vers le prochain arrêt dans cette
-//   direction sur la grille (on saute les zones sans arrêt) ;
+//   direction sur la grille (on saute les zones sans arrêt, dont le centre) ;
 // - Entrée, Espace ou un clic appellent onActivate(arrêt, événement) : jouer le
 //   personnage qui s'y trouve, ou afficher et annoncer son contenu.
 // Un arrêt est un élément qui porte data-row, data-col et data-span.
 
 import { GRID_SIZE } from "../config/constants.js";
 
-// Sélecteur des arrêts du clavier (cases, emplacements de base, centre).
+// Sélecteur des arrêts du clavier (cases, emplacements de base).
 export const STOP_SELECTOR = "[data-row]";
 
 // Déplacement (ligne, colonne) de chaque flèche.
@@ -44,7 +44,7 @@ export function setupBoardNavigation(board, { onActivate }) {
   }
 
   // Chaque case de la grille pointe vers l'arrêt qui la couvre (un
-  // emplacement de base ou la Zone de Victoire couvrent plusieurs cases).
+  // emplacement de base couvre plusieurs cases).
   const stopsByCell = new Map();
   for (const stop of stops) {
     const { row, col, span } = readArea(stop);

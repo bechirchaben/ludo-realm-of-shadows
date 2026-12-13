@@ -2,7 +2,8 @@
 
 // Contenu des arrêts du plateau : personnages présents, infobulle, aperçu de la
 // case d'arrivée. Le JS (src/board/pawnLayer.js) donne --pawn-columns, le
-// nombre de personnages par rangée quand une case en contient plusieurs.
+// nombre de personnages par rangée quand une case en contient plusieurs, et
+// --pawn-lines, le nombre de rangées.
 .board {
   &__pawns {
     position: absolute;
@@ -13,56 +14,58 @@
     place-items: center;
   }
 
+  // Couloir venant de la gauche ou de la droite : la case est plus haute que
+  // large, les personnages se suivent de haut en bas.
+  &__cell--from-left &__pawns,
+  &__cell--from-right &__pawns {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--pawn-columns, 1), auto);
+    grid-template-columns: none;
+  }
+
   // Case partagée : personnages plus petits, rangés en carré. Chacun occupe sa
-  // part de la case, anneau compris. round() : taille en pixels entiers, pour
-  // que les tout petits disques restent ronds sur mobile.
+  // part de la case (--pawn-share), anneau compris. round() : taille en pixels
+  // entiers, pour que les tout petits disques restent ronds sur mobile.
   &__stop--shared .pawn {
-    --pawn-size: round(calc(var(--cell) * 0.7 / var(--pawn-columns)), 1px);
-    --ring-width: clamp(0.5px, calc(var(--cell) * 0.12 / var(--pawn-columns)), #{$motif-min-width});
+    --pawn-size: round(calc(var(--cell) * 0.7 * var(--pawn-share)), 1px);
+    --ring-width: clamp(0.5px, calc(var(--cell) * 0.12 * var(--pawn-share)), #{$motif-min-width});
     --ring-gap: 0px;
     --edge-width: 1px;
 
     margin: var(--ring-width);
   }
 
+  &__stop {
+    --pawn-share: calc(1 / var(--pawn-columns, 1));
+  }
+
+  // Couloir : deux personnages profitent de la longueur de la case.
+  &__cell--home {
+    --pawn-share: min(1 / var(--pawn-lines, 1), #{$corridor-width - 0.1} / var(--pawn-columns, 1));
+  }
+
   // Couloir partagé : le numéro se verrait en morceaux entre les personnages.
-  &__cell#{&}__stop--shared &__number {
+  // Sauf à l'arrivée, où il est à côté d'eux.
+  &__cell--home#{&}__stop--shared:not(#{&}__cell--finish) &__number {
     visibility: hidden;
   }
 
-  // Personnages arrivés : près du bord de leur triangle, trois puis un.
-  &__finish {
-    inset: calc(var(--cell) * 0.06);
-    display: flex;
-    flex-flow: row wrap;
-    place-content: flex-start center;
-    width: calc(var(--cell) * 1.8);
-    margin-inline: auto;
+  // Arrivée (case 6) : un seul camp y vient. Ses personnages n'ont donc pas
+  // d'anneau : leur pictogramme est plus grand. Contour de la couleur du
+  // pictogramme, lisible sur la couleur du camp.
+  &__cell--finish .pawn {
+    --pawn-size: round(down, calc(var(--cell) * min(0.8, 0.96 * var(--pawn-share))), 1px);
 
-    .board__stop & .pawn {
-      --pawn-size: round(calc(var(--cell) * 0.36), 1px);
-      --ring-width: clamp(1px, calc(var(--cell) * 0.06), #{$motif-min-width});
-      --ring-gap: 0px;
-      --edge-width: 1px;
+    margin: 0;
+    border-width: max(1px, calc(var(--pawn-size) * 0.06));
+    border-color: var(--on-camp);
+    outline: none;
+    box-shadow: none;
+  }
 
-      margin: calc(var(--cell) * 0.1);
-    }
-
-    &--bottom {
-      flex-wrap: wrap-reverse;
-    }
-
-    &--left,
-    &--right {
-      flex-direction: column;
-      width: auto;
-      height: calc(var(--cell) * 1.8);
-      margin: auto 0;
-    }
-
-    &--right {
-      flex-wrap: wrap-reverse;
-    }
+  &__cell--finish .pawn__icon {
+    width: 80%;
+    height: 80%;
   }
 
   // Infobulle : noms des personnages de la case, au-dessus d'elle (charte,
@@ -106,6 +109,12 @@
     translate: none;
   }
 
+  // Arrivée du bas : sa pointe est au-dessus d'elle, l'infobulle passe dessous.
+  &__cell--finish#{&}__cell--from-bottom &__tooltip {
+    top: calc(100% + var(--cell) * 0.15);
+    bottom: auto;
+  }
+
   &__stop--playable {
     cursor: pointer;
 
@@ -119,19 +128,24 @@
   &__stop--target::after {
     content: "";
     position: absolute;
-    inset: 6%;
+    inset: calc(var(--cell) * 0.06);
     z-index: 1;
     border: max(2px, calc(var(--cell) * 0.07)) dashed var(--text);
     outline: max(1.5px, calc(var(--cell) * 0.04)) solid var(--surface);
-    border-radius: 25%;
+    border-radius: calc(var(--cell) * 0.25);
     pointer-events: none;
   }
 
   // Arrivée sur une case occupée par un personnage jouable, par exemple celui qui
   // recule jusqu'à sa place : cadre plus grand, sinon caché par son contour.
   &__stop--target#{&}__stop--playable::after {
-    inset: -14%;
+    inset: calc(var(--cell) * -0.14);
     z-index: 4;
+  }
+
+  // Arrivée déjà partagée : juste autour des personnages, sans toucher le numéro.
+  &__stop--target#{&}__cell--finish#{&}__stop--shared::after {
+    inset: calc(var(--cell) * -0.03);
   }
 }
 

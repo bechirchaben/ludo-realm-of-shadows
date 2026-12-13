@@ -155,6 +155,22 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : c'est la règle connue en France ; la fin de partie est plus tendue.
 - **Conséquence** : les parties sont plus longues (la durée cible est de 20 à 30 minutes, voir `docs/identite.md`).
 
+## 2026-12-13 — Plateau de 56 cases, comme aux petits chevaux
+
+- **Besoin** : Florian a comparé le jeu à un vrai plateau (photo) ; il manquait la case de chaque angle intérieur, que le
+  personnage sautait en diagonale.
+- **Décision** (Florian) : 4 cases d'angle en plus, soit un circuit de 56 cases au lieu de 52. Elles prennent les coins de
+  la grande zone centrale. Chaque couloir a maintenant une vraie case 6, l'arrivée, où se rangent les personnages
+  arrivés. Les départs et les étoiles ne bougent pas
+  à l'écran ; leurs numéros changent (une étoile est à 9 cases du départ, au lieu de 8).
+- **Base de données** : nouvelle migration. Les personnages des parties déjà commencées restent sur la même case du
+  plateau (ancien `progress` p → p + partie entière de (p + 8) / 13). L'historique de ces parties n'est pas converti.
+- **Dessin** (Florian, choisi sur images) : les couloirs sont plus larges que les autres cases, comme sur la
+  photo. Le centre reste ainsi un grand pavé aux 4 couleurs, sans rien prendre aux écuries. Le plateau est aussi plus
+  grand à l'écran. Écartés : un centre d'une seule case (trop petit), des cases d'angle prises dans les écuries.
+- **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
+- **Remplace** le plateau de 52 cases des décisions précédentes.
+
 ## 2026-12-13 — Trois ajouts au framework PHP
 
 - **Besoin** : l'API du jeu demande des adresses avec paramètres, une base de données et des erreurs en JSON.
