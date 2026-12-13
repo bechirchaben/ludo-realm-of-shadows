@@ -1,0 +1,98 @@
+@use "sass:list";
+@use "../abstracts" as *;
+
+// Dé : carré aux coins arrondis, grille 3 × 3 de points. La face vient de
+// l'attribut data-face (0 = pas encore lancé, aucun point visible).
+// Points de la couleur du texte sur la surface (17,3:1 en clair, 14,4:1 en
+// sombre) ; bord en texte secondaire (7,1:1 / 7,2:1 avec la surface).
+
+// Points visibles pour chaque face, placés comme sur un vrai dé.
+$dice-faces: (
+  1: (c),
+  2: (tl, br),
+  3: (tl, c, br),
+  4: (tl, tr, bl, br),
+  5: (tl, tr, c, bl, br),
+  6: (tl, tr, ml, mr, bl, br),
+);
+
+// Place de chaque emplacement dans la grille : (ligne, colonne).
+$dice-pip-cells: (
+  tl: (1, 1),
+  tr: (1, 3),
+  ml: (2, 1),
+  c: (2, 2),
+  mr: (2, 3),
+  bl: (3, 1),
+  br: (3, 3),
+);
+
+.dice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  box-sizing: border-box;
+  width: $dice-size;
+  height: $dice-size;
+  padding: calc(#{$dice-size} * 0.12);
+  border: $dice-border solid var(--text-secondary);
+  border-radius: 18%;
+  background-color: var(--surface);
+
+  &__pip {
+    place-self: center;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--text);
+    visibility: hidden;
+  }
+
+  @each $position, $cell in $dice-pip-cells {
+    &__pip--#{$position} {
+      grid-row: list.nth($cell, 1);
+      grid-column: list.nth($cell, 2);
+    }
+  }
+
+  @each $face, $positions in $dice-faces {
+    @each $position in $positions {
+      &[data-face="#{$face}"] &__pip--#{$position} {
+        visibility: visible;
+      }
+    }
+  }
+
+  // Lancer : le dé tourne sur lui-même (durée donnée par le JS, depuis
+  // constants.js). Le JS n'ajoute pas cette classe si l'utilisateur a demandé
+  // de réduire les animations ; la règle ci-dessous le garantit aussi.
+  &--rolling {
+    animation: dice-tumble var(--dice-roll-duration) ease-in-out;
+  }
+}
+
+@keyframes dice-tumble {
+  50% {
+    rotate: 200deg;
+    scale: 0.85;
+  }
+
+  100% {
+    rotate: 360deg;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice--rolling {
+    animation: none;
+  }
+}
+
+// Mode de contraste élevé de Windows : les fonds sont remplacés par le
+// système, les points reprennent la couleur du texte.
+@media (forced-colors: active) {
+  .dice__pip {
+    background-color: CanvasText;
+  }
+}

@@ -22,5 +22,14 @@ $motif-min-width: 3px;
 $motif-cell-ratio: 0.08;
 $motif-width: max(#{$motif-min-width}, calc(var(--cell) * #{$motif-cell-ratio}));
 
+// Mise en page : à partir de cette largeur d'écran, le panneau du dé passe à
+// droite du plateau (dessous en dessous de cette largeur) ; largeur du panneau.
+$layout-wide-min: 62rem;
+$side-panel-width: 15rem;
+
+// Dé : côté et épaisseur du bord.
+$dice-size: 5.5rem;
+$dice-border: 3px;
+
 // Arrondi des panneaux et des boutons.
 $radius: 0.5rem;

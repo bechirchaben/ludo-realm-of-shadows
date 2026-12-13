@@ -62,7 +62,19 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `node --check`, compilation Sass, contrastes, Edge sans interface (clavier, clic, nuit, mobile, console vide) ;
   vérificateur : OK. Non vérifié : vrai lecteur d'écran, Firefox, vrai téléphone.
 
+- **Dé à l'écran** (12/12/2026, demande de Florian, branche `feat/de`) : panneau à côté du plateau (dessous sur
+  mobile), faces avec points, animation coupée si mouvement réduit, bouton protégé contre les doubles clics,
+  résultat annoncé une fois, messages selon la réponse du serveur (relance, tour annulé, aucun déplacement, erreurs).
+  Le résultat vient d'une **source de démonstration** isolée (`game/front/src/dice/demoRollSource.js`), à remplacer
+  par l'appel au serveur. Contrat de l'action « lancer le dé » détaillé dans `docs/api.md`. Vérifié :
+  `dice.check.js` (8 vérifications, répartition uniforme), Edge sans interface (clic, clavier, mobile, console vide) ;
+  vérificateur : OK.
+
 ## Ce qui reste à faire
+
+- Serveur : coder l'action « lancer le dé » selon `docs/api.md` (Bach, après validation du contrat), puis brancher
+  le dé du front dessus (une ligne dans `game/front/src/main.js`).
+- À trancher en équipe : au troisième 6, les déplacements déjà faits pendant le tour sont-ils gardés ou annulés ?
 
 - Faire valider en équipe la version du Tour Nocturne proposée par Florian (2 tours, pièges cachés, chacun ne voit
   que ses pions) : voir `docs/decisions.md`, puis corriger `docs/regles.md` (Bach).

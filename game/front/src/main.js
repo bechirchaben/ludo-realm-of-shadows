@@ -1,5 +1,10 @@
-// Point d'entrée de l'interface du jeu : affiche l'écran du plateau.
-// Aucune logique ici : tout est dans les modules importés.
+// Point d'entrée de l'interface du jeu : affiche l'écran du plateau et lui
+// donne sa source de lancers de dé. Aucune logique ici : tout est dans les
+// modules importés.
+//
+// DÉMONSTRATION : la source des lancers est demoRollSource.js, en attendant le
+// serveur (POST /api/games/{id}/actions, docs/api.md). Pour passer au vrai dé,
+// tiré par le serveur, on ne remplacera que cette source.
 //
 // L'écran est chargé par un import dynamique : si un module manque ou ne se
 // charge pas (erreur réseau), on affiche un message au lieu d'un écran vide.
@@ -13,6 +18,8 @@ function showLoadError(error) {
   console.error(error);
 }
 
-import("./ui/boardScreen.js")
-  .then(({ mountBoardScreen }) => mountBoardScreen(root))
+Promise.all([import("./ui/boardScreen.js"), import("./dice/demoRollSource.js")])
+  .then(([{ mountBoardScreen }, { createDemoRollSource }]) =>
+    mountBoardScreen(root, { rollSource: createDemoRollSource() })
+  )
   .catch(showLoadError);

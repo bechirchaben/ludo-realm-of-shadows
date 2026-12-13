@@ -1,5 +1,5 @@
 // Écran du plateau : construit la page avec le moteur du framework JS, puis
-// branche les comportements (clavier, infobulles, annonces).
+// branche les comportements (clavier, infobulles, dé, annonces).
 // Retourne une fonction de démontage qui libère tout (écouteurs, minuteries) :
 // elle servira quand un routeur remplacera cet écran par un autre.
 
@@ -10,17 +10,22 @@ import { boardStructure } from "../board/boardView.js";
 import { mountIcons } from "../board/icons.js";
 import { setupBoardNavigation } from "../board/boardNavigation.js";
 import { setupTooltipDismissal } from "../board/tooltips.js";
+import { dicePanelStructure } from "../dice/diceView.js";
+import { setupDicePanel } from "../dice/dicePanel.js";
 import { appStructure, IDS, selectionText } from "./appLayout.js";
 import { createAnnouncer } from "./announcer.js";
 
 /**
  * @param {HTMLElement} root conteneur de l'application
+ * @param {{rollSource: () => Promise<unknown>}} options source des lancers de
+ *   dé (démonstration aujourd'hui, appel au serveur demain), choisie par main.js
  * @returns {() => void} démontage de l'écran
  */
-export function mountBoardScreen(root) {
+export function mountBoardScreen(root, { rollSource }) {
   const model = buildBoardModel(buildBoardGeometry());
   const board = boardStructure(model, { id: IDS.board, describedBy: IDS.boardHelp });
-  const app = generateStructure(appStructure(board));
+  const dicePanel = dicePanelStructure({ id: IDS.dicePanel, titleId: IDS.diceTitle });
+  const app = generateStructure(appStructure(board, dicePanel));
   mountIcons(app);
   root.replaceChildren(app);
 
@@ -40,6 +45,10 @@ export function mountBoardScreen(root) {
   const cleanups = [
     setupBoardNavigation(boardElement, { onActivate: showStop }),
     setupTooltipDismissal(boardElement),
+    setupDicePanel(app.querySelector(`#${IDS.dicePanel}`), {
+      rollSource,
+      announce: announcer.announce,
+    }),
     announcer.dispose,
   ];
 

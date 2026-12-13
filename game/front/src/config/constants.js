@@ -65,7 +65,32 @@ export const BASE_SLOTS = Object.freeze([
   Object.freeze({ row: 3, col: 3 }),
 ]);
 
+// --- Dé (contrat docs/api.md, action « lancer le dé ») ---
+
+// Nombre de faces du dé : une face vaut de 1 à DICE_FACES.
+export const DICE_FACES = 6;
+
+// Nombre maximal de 6 consécutifs dans un tour (le 3e annule le tour).
+export const MAX_SIXES_IN_A_ROW = 3;
+
+// Étapes d'un tour : liste fermée des valeurs de `step` dans les réponses.
+export const TURN_STEPS = Object.freeze(["draw", "action", "roll", "move", "resolve"]);
+
+// Démonstration seulement : attente réseau simulée avant la réponse, et
+// identifiant de joueur renvoyé comme `activePlayerId`.
+export const DICE_DEMO_DELAY_MS = 300;
+export const DICE_DEMO_PLAYER_ID = 1;
+
+// Animation du lancer : durée totale (au plus 600 ms) et intervalle entre
+// deux changements de face affichés. Supprimée si l'utilisateur a demandé de
+// réduire les animations.
+export const DICE_ROLL_ANIMATION_MS = 500;
+export const DICE_ROLL_FRAME_MS = 100;
+
 // --- Interface ---
+
+// Requête média « réduire les animations » de l'appareil.
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 // Délai entre l'effacement et l'écriture d'une annonce ARIA : sans lui, un
 // lecteur d'écran ne relit pas deux fois de suite le même message.

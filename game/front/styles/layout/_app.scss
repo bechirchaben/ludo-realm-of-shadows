@@ -1,6 +1,7 @@
 @use "../abstracts" as *;
 
-// Mise en page de l'écran : en-tête en haut, plateau centré dessous.
+// Mise en page de l'écran : en-tête en haut ; dessous, le plateau et le panneau
+// du dé, côte à côte sur grand écran, l'un sous l'autre sur mobile.
 .app {
   display: flex;
   flex-direction: column;
@@ -30,8 +31,37 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
     padding: 1rem;
+
+    @media (min-width: $layout-wide-min) {
+      flex-direction: row;
+      justify-content: center;
+      align-items: flex-start;
+    }
+  }
+
+  // Plateau, case sélectionnée et aide.
+  &__board-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(100%, #{$board-max-size});
+
+    @media (min-width: $layout-wide-min) {
+      flex: 0 1 $board-max-size;
+      min-width: 0;
+    }
+  }
+
+  // Colonne du panneau du dé.
+  &__side {
+    width: min(100%, #{$board-max-size});
+
+    @media (min-width: $layout-wide-min) {
+      flex: 0 0 $side-panel-width;
+    }
   }
 
   // Case sélectionnée (dernière case activée) ; hauteur réservée pour deux
