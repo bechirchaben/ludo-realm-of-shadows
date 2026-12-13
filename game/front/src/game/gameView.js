@@ -13,12 +13,14 @@ import { progressSteps } from "../board/pawnPath.js";
 import { setPageTitle } from "../ui/appHeader.js";
 import { wait } from "../utils/wait.js";
 import { describeEvent, isHighlight, turnAnnouncement, turnTitle } from "./gameMessages.js";
-import { findPlayer } from "./gameState.js";
+import { activePlayer, findPlayer, isMyTurn, me } from "./gameState.js";
 
 /**
  * @param {{
  *   pawnLayer: object, dicePanel: object, turnPanel: object, playersPanel: object,
  *   journal: object, waitingPanel: object, resultBanner: object, controls: object,
+ *   activeCamp: object,
+ *   showMyCamp: (campId: string) => void,
  *   elements: {turn: HTMLElement, dice: HTMLElement, waiting: HTMLElement},
  *   takesFocus: boolean,
  *   onSettled: () => void,
@@ -54,6 +56,8 @@ export function createGameView(parts) {
     const focusInWaiting = elements.waiting.contains(document.activeElement);
     const focusInDice = elements.dice.contains(document.activeElement);
 
+    parts.showMyCamp(me(game).camp);
+    parts.activeCamp.show(activePlayer(game)?.camp ?? null, isMyTurn(game));
     parts.waitingPanel.show(game);
     elements.turn.hidden = isWaiting;
     elements.dice.hidden = isWaiting;

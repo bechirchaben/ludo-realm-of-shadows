@@ -2,8 +2,9 @@
 
 // Contour de focus de la charte : couleur --focus, séparé de l'élément par un
 // liseré de la couleur du fond de page. Le contour est donc toujours posé
-// sur --background (5,3:1 en jour, 11:1 en nuit), quelle que soit la couleur
-// de l'élément ou de ses voisins.
+// sur --background, quelle que soit la couleur de l'élément ou de ses voisins :
+// 5,3:1 en jour et 11:1 en nuit sur le fond neutre ; au moins 4,4:1 et 7,3:1 sur
+// le fond aux couleurs du joueur.
 @mixin focus-ring {
   outline: $focus-width solid var(--focus);
   outline-offset: $focus-offset;
@@ -30,6 +31,31 @@
   background-color: var(--surface);
   color: var(--text);
   font-size: 1rem;
+}
+
+// Échantillon d'un camp : même disque et même anneau à motif que ses pions.
+// Posé sur une surface, dans un élément marqué data-camp.
+@mixin camp-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.375rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  outline: 4px var(--camp-ring) var(--camp);
+  outline-offset: 1px;
+  background-color: var(--camp);
+}
+
+// Flèche « c'est son tour », pointée vers le texte qui suit.
+@mixin turn-arrow {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.625rem;
+  background-color: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 // Place un élément dans la grille de son parent avec les variables --row,

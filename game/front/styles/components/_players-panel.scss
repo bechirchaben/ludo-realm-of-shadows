@@ -38,18 +38,8 @@
     color: var(--text-secondary);
   }
 
-  // Même disque et même anneau que les pions du camp.
   &__camp-mark {
-    flex: none;
-    box-sizing: border-box;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0.375rem;
-    border: 2px solid var(--text);
-    border-radius: 50%;
-    outline: 4px var(--camp-ring) var(--camp);
-    outline-offset: 1px;
-    background-color: var(--camp);
+    @include camp-mark;
   }
 
   &__text {
@@ -97,11 +87,7 @@
       color: var(--on-primary);
 
       &::before {
-        content: "";
-        width: 0.5rem;
-        height: 0.625rem;
-        background-color: currentColor;
-        clip-path: polygon(0 0, 100% 50%, 0 100%);
+        @include turn-arrow;
       }
     }
   }

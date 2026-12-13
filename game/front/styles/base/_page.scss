@@ -7,6 +7,15 @@ body {
   background-color: var(--background);
 }
 
+// Pendant une partie, la page prend la couleur du joueur (src/ui/appHeader.js).
+// --background change pour toute la page : le liseré du focus suit donc le fond.
+// À l'accueil, .app n'a pas de data-camp : le fond reste neutre.
+@each $camp, $ring in $camp-rings {
+  :root:has(.app[data-camp="#{$camp}"]) {
+    --background: var(--background-#{$camp});
+  }
+}
+
 // Passage jour / nuit en douceur (coupé par le framework si l'utilisateur a
 // demandé de réduire les animations).
 body {

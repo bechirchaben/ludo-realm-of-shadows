@@ -31,6 +31,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Couleur du joueur et camp qui joue** (13/12/2026, demande de Florian après son test) : l'écran de chaque joueur
+  prend la couleur de son camp, et l'écurie du camp qui joue s'illumine sur le plateau. Vérifié dans Edge : vraie partie
+  à 4 fenêtres, 16 changements de tour, thèmes clair et sombre, 360 px. Pas vérifié : Firefox, Safari, lecteur d'écran.
 - **Framework SASS, version d'origine** (11/12/2026, demande de Florian) : copie du framework du cours dans
   `framework-sass/` (commit `d068bf7`, branche `feat/framework-sass-base`, pas encore fusionnée dans `main`).
 - **Framework SASS configurable** (11/12/2026, demande de Florian) : couleurs et polices réglables depuis le jeu,
@@ -99,6 +102,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
+- Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
+  5 secondes (WCAG 2.2.2). Coupé si l'utilisateur a demandé de réduire les animations.
 - 13/12/2026 — Un joueur qui ferme son onglet perd sa place : ses tours attendent 60 s à chaque fois.
 - 13/12/2026 — Les parties abandonnées restent en base ; rien ne limite le nombre de parties créées.
 - 13/12/2026 — À 360 px de large, 3 personnages ou plus sur une case sont difficiles à distinguer (les boutons du

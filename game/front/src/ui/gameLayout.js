@@ -1,7 +1,7 @@
 // Structure de l'écran de partie pour le moteur generateStructure du framework
 // JS : bandeaux, plateau, panneaux du tour et du dé, joueurs, journal, aide.
 
-import { headerStructure } from "./appHeader.js";
+import { headerStructure, identityStructure } from "./appHeader.js";
 
 // Identifiants des éléments que les modules retrouvent après le rendu.
 export const IDS = Object.freeze({
@@ -41,7 +41,7 @@ export function gameStructure({ board, waiting, result, turn, dice, players, jou
     tag: "div",
     props: { class: "app" },
     children: [
-      headerStructure(),
+      headerStructure([identityStructure()]),
       {
         tag: "main",
         props: { class: "app__main" },

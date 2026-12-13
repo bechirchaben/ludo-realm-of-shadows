@@ -6,7 +6,13 @@
 .turn-panel {
   @include panel;
 
-  border-inline-start: 0.5rem var(--camp-ring, solid) var(--camp, var(--border));
+  border-inline-start: 0.5rem solid var(--border);
+
+  // Sans tour en cours, le panneau n'a pas de camp : il garde la bande neutre
+  // au lieu de prendre la couleur du joueur, donnée par .app à toute la page.
+  &[data-camp] {
+    border-inline-start: 0.5rem var(--camp-ring) var(--camp);
+  }
 
   &__title {
     margin-block: 0;

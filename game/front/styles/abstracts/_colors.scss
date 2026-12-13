@@ -7,6 +7,12 @@
 $colors: (
   // Interface (charte 3.1).
   "background": (light: #e9e7f5, dark: #0e0c1f),
+  // Fond de page aux couleurs du joueur, pendant une partie : clair le jour,
+  // profond la nuit. Texte secondaire : au moins 4,8:1 ; focus : 4,4:1.
+  "background-red": (light: #fccabf, dark: #4d1210),
+  "background-blue": (light: #bfdafc, dark: #0a2c5e),
+  "background-green": (light: #bfe8c9, dark: #083a22),
+  "background-pink": (light: #fac8ec, dark: #4d1448),
   "surface": (light: #ffffff, dark: #1b1838),
   "text": (light: #1a1733, dark: #eceafb),
   "text-secondary": (light: #59547a, dark: #a9a3d1),

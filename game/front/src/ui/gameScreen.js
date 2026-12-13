@@ -5,6 +5,7 @@
 
 import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
 import { fetchState, sendAction } from "../api/apiClient.js";
+import { createActiveCamp } from "../board/activeCamp.js";
 import { buildBoardGeometry } from "../board/boardGeometry.js";
 import { buildBoardModel } from "../board/boardModel.js";
 import { setupBoardPlay } from "../board/boardPlay.js";
@@ -23,7 +24,7 @@ import { playersPanelStructure, setupPlayersPanel } from "../players/playersPane
 import { resultBannerStructure, setupResultBanner } from "../players/resultBanner.js";
 import { setupTurnPanel, turnPanelStructure } from "../turn/turnPanel.js";
 import { createAnnouncer } from "./announcer.js";
-import { setPageTitle } from "./appHeader.js";
+import { setPageTitle, showIdentity } from "./appHeader.js";
 import { gameStructure, IDS, selectionText } from "./gameLayout.js";
 
 const LOST_CONNECTION = "Connexion perdue. Nouvelle tentative en cours…";
@@ -86,6 +87,8 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
     pawnLayer, dicePanel, turnPanel, waitingPanel, resultBanner, controls, announce,
     playersPanel: setupPlayersPanel(element(IDS.players)),
     journal: setupJournalPanel(element(IDS.journal)),
+    activeCamp: createActiveCamp(board),
+    showMyCamp: (campId) => showIdentity(app, campId),
     elements: { turn: element(IDS.turn), dice: element(IDS.dice), waiting: element(IDS.waiting) },
     takesFocus: first !== null,
     onSettled: showSelection,

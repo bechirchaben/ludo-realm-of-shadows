@@ -1,0 +1,117 @@
+@use "../abstracts" as *;
+
+// Camp qui joue (classes posées par src/board/activeCamp.js) : son écurie
+// s'illumine, son nom devient « ▶ Rouge joue » et son chemin de finition
+// s'allume. Au début du tour, l'éclat bat doucement, puis il reste fixe.
+//
+// Tout est fait avec des ombres, sans position ni z-index : l'écurie reste sous
+// les cases, l'éclat ne peut donc couvrir ni un pion voisin, ni un contour de
+// focus, ni une infobulle, et il ne reçoit aucun clic.
+
+// Pulsation : 0,3 s d'allumage + 3 battements de 1,5 s = 4,8 s. Moins de 5 s,
+// comme le demande WCAG 2.2.2.
+$pulse-duration: 1.5s;
+$pulse-count: 3;
+
+// Cadre de l'écurie, du bord vers l'intérieur : bande du camp, trait blanc,
+// trait --on-camp (blanc le jour, foncé la nuit, où le blanc seul se verrait
+// mal sur les couleurs claires). Puis la lueur du camp autour du plateau.
+@function base-light($glow) {
+  $edge: "max(2px, calc(var(--cell) * 0.08))";
+  @return inset 0 0 0 #{$edge} var(--camp),
+    inset 0 0 0 calc(2 * #{$edge}) var(--white),
+    inset 0 0 0 calc(3 * #{$edge}) var(--on-camp),
+    0 0 calc(var(--cell) * #{$glow}) calc(var(--cell) * #{$glow * 0.3}) var(--camp);
+}
+
+// Lueur blanche autour de la cour.
+@function yard-light($glow) {
+  @return 0 0 calc(var(--cell) * #{$glow}) calc(var(--cell) * #{$glow * 0.4}) var(--white);
+}
+
+.camp-base {
+  &,
+  &__yard {
+    transition: box-shadow var(--duration-fast);
+  }
+
+  &--active {
+    box-shadow: base-light(0.6);
+  }
+
+  &--active &__yard {
+    box-shadow: yard-light(0.5);
+  }
+
+  // Nom en couleurs inversées, avec une flèche.
+  &--active &__name {
+    display: flex;
+    align-items: center;
+    gap: 0.375em;
+    padding-block: 0.1em;
+    background-color: var(--text);
+    color: var(--surface);
+    font-size: clamp(0.875rem, calc(var(--cell) * 0.45), 1.25rem);
+    white-space: nowrap;
+
+    &::before {
+      @include turn-arrow;
+    }
+  }
+}
+
+// Chemin de finition : une lumière au centre de chaque case, sous les pions.
+// Le motif du camp, au bord de la case, reste visible.
+.board__cell--home {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle closest-side, var(--white), transparent);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+    pointer-events: none;
+  }
+
+  &.board__cell--active::before {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camp-base--active,
+  .camp-base--active .camp-base__yard,
+  .board__cell--active::before {
+    animation: $pulse-duration ease-in-out var(--duration-fast) $pulse-count;
+  }
+
+  .camp-base--active {
+    animation-name: base-pulse;
+  }
+
+  .camp-base--active .camp-base__yard {
+    animation-name: yard-pulse;
+  }
+
+  .board__cell--active::before {
+    animation-name: home-pulse;
+  }
+}
+
+@keyframes base-pulse {
+  50% {
+    box-shadow: base-light(0.85);
+  }
+}
+
+@keyframes yard-pulse {
+  50% {
+    box-shadow: yard-light(1);
+  }
+}
+
+@keyframes home-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}

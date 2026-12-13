@@ -8,6 +8,8 @@
   min-height: 100dvh;
 
   &__header {
+    // Au-dessus de l'éclat du camp qui joue, qui déborde autour du plateau.
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -16,6 +18,13 @@
     padding: 0.75rem 1rem;
     border-block-end: 1px solid var(--border);
     background-color: var(--surface);
+  }
+
+  // Pendant une partie, l'en-tête porte la couleur du joueur. En clair, elle est
+  // un peu foncée : le titre blanc y garde au moins 4,5:1, même sur le rose.
+  &[data-camp] &__header {
+    background-color: light-dark(color-mix(in srgb, var(--camp) 85%, black), var(--camp));
+    color: var(--on-camp);
   }
 
   // Titre de la charte : Cormorant Garamond, jamais sous 1,5 rem (24 px).
@@ -57,6 +66,8 @@
   // Salle d'attente, résultat, état de la connexion. Sans bandeau, la zone ne
   // laisse pas d'espace vide.
   &__top {
+    // Au-dessus de l'éclat du camp qui joue, comme l'en-tête.
+    position: relative;
     display: grid;
     gap: 1rem;
     justify-self: center;
@@ -112,6 +123,10 @@
   &__selection {
     max-width: $board-max-size;
     margin-block: 0;
+    padding-inline: 0.5rem;
+    border-radius: $radius;
+    // Le texte reste lisible même quand l'écurie du dessus est allumée.
+    background-color: var(--background);
     font-size: 0.875rem;
     font-weight: 700;
     text-align: center;
@@ -121,6 +136,8 @@
     justify-self: center;
     max-width: $board-max-size;
     margin-block: 0;
+    // Hors de portée de l'éclat des écuries du bas.
+    padding-block-start: 1.25rem;
     color: var(--text-secondary);
     font-size: 0.875rem;
     text-align: center;

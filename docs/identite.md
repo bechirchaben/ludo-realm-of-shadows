@@ -43,6 +43,20 @@ Les rapports de contraste sont calculés selon WCAG 2.1. Minimum visé : **4,5:1
 | Bouton principal (texte) | `#FFFFFF` | `#0E0C1F` | 6,5 / 11,0 |
 | Contour de focus | `#5B4BC4` | `#C9BBFF` | 5,3 / 11,0 sur le fond |
 
+**Pendant une partie, l'écran prend la couleur du joueur** (demande de Florian, 13/12/2026) : le fond de page est
+teinté et l'en-tête porte la couleur du camp, avec « Vous êtes Rouge » et l'anneau à motif. L'accueil reste neutre.
+En thème clair, la couleur de l'en-tête est foncée de 15 % : le titre blanc y tient 5,0:1 au moins (3,8:1 sur le rose pur).
+
+| Fond de page du joueur | Jour | Nuit | Texte secondaire (jour / nuit) |
+|---|---|---|---|
+| Rouge | `#FCCABF` | `#4D1210` | 4,8 / 6,3 |
+| Bleu | `#BFDAFC` | `#0A2C5E` | 4,9 / 5,8 |
+| Vert | `#BFE8C9` | `#083A22` | 5,3 / 5,4 |
+| Rose | `#FAC8EC` | `#4D1448` | 4,9 / 5,9 |
+
+**Le camp qui joue brille sur le plateau** : cadre clair et halo autour de son écurie, chemin de finition allumé, et son
+nom devient « ▶ Rouge joue » (ou « ▶ À vous ! »). L'éclat bat moins de 5 secondes, puis reste fixe.
+
 ### 3.2 Joueurs
 
 Quatre camps : **rouge, bleu, vert, rose** (choix de l'équipe). Le rouge est foncé et le rose
