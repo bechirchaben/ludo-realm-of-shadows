@@ -53,6 +53,14 @@ function contentsStructure() {
   ];
 }
 
+/**
+ * Numéro d'une case du couloir : de 2 à 6, le dé qui y mène. Décoratif pour les lecteurs d'écran : le
+ * nom de la case le dit déjà.
+ */
+function numberStructure(number) {
+  return { tag: "span", props: { class: "board__number", "aria-hidden": "true" }, children: [String(number)] };
+}
+
 /** Case du circuit ou d'un chemin de finition. */
 function cellStructure(cell, boardSize) {
   const classes = ["board__cell", `board__cell--${cell.kind}`];
@@ -68,10 +76,10 @@ function cellStructure(cell, boardSize) {
   if (cell.campId) {
     props.dataCamp = cell.campId;
   }
-  const children = cell.isSafe
-    ? [{ tag: "span", props: { class: "board__star", dataIcon: "star" } }]
-    : [];
-  return { tag: "button", props, children: [...children, ...contentsStructure()] };
+  const children = contentsStructure();
+  if (cell.isSafe) children.unshift({ tag: "span", props: { class: "board__star", dataIcon: "star" } });
+  if (cell.kind === "home") children.unshift(numberStructure(cell.number));
+  return { tag: "button", props, children };
 }
 
 /** Base (écurie) d'un camp : un groupe nommé, un emplacement par personnage. */
@@ -128,6 +136,7 @@ function centerStructure(center) {
           dataCamp: triangle.campId,
           "aria-hidden": "true",
         },
+        children: [numberStructure(triangle.number)],
       })),
       ...center.triangles.map((triangle) => ({
         tag: "span",

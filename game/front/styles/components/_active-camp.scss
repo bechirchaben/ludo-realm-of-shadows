@@ -61,13 +61,15 @@ $pulse-count: 3;
 }
 
 // Chemin de finition : une lumière au centre de chaque case, sous les pions.
-// Le motif du camp, au bord de la case, reste visible.
+// Le motif du camp, au bord de la case, reste visible. Le numéro passe en
+// couleurs inversées, comme le nom du camp : sur un petit écran, son rond cache
+// presque toute la lumière.
 .board__cell--home {
   &::before {
     content: "";
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(circle closest-side, var(--white), transparent);
+    background-image: radial-gradient(circle closest-side, var(--white) 70%, transparent 115%);
     opacity: 0;
     transition: opacity var(--duration-fast);
     pointer-events: none;
@@ -75,6 +77,11 @@ $pulse-count: 3;
 
   &.board__cell--active::before {
     opacity: 0.8;
+  }
+
+  &.board__cell--active .board__number {
+    background-color: var(--text);
+    color: var(--surface);
   }
 }
 

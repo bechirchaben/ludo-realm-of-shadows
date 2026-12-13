@@ -64,7 +64,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $seats,
         $playerCount,
     ): void {
-        $totals = ['moved' => 0, 'captured' => 0, 'timedOut' => 0, 'turnCancelled' => 0];
+        $totals = ['moved' => 0, 'bounced' => 0, 'captured' => 0, 'timedOut' => 0, 'turnCancelled' => 0];
         $winners = [];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -86,6 +86,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $movable = $table->state->movablePawns();
                     $table->move($movable[$random->getInt(0, count($movable) - 1)]);
                     $totals['moved']++;
+                    $totals['bounced'] += (int) $table->events[0]->data['bounced'];
                     $totals['captured'] += count($table->events[0]->data['captured']);
                 }
 

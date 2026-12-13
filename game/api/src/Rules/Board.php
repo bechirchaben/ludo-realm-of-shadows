@@ -7,7 +7,8 @@ namespace Ludo\Rules;
 /**
  * Géométrie du parcours : où va un personnage, et sur quelle case du circuit.
  *
- * progress : null = écurie · 0 à 50 = circuit · 51 à 55 = couloir · 56 = arrivé.
+ * progress : null = écurie · 0 à 50 = circuit · 51 à 55 = couloir (cases 1 à 5) ·
+ * 56 = arrivé (case 6). La case 50 est celle « devant le couloir ».
  */
 final class Board
 {
@@ -20,11 +21,45 @@ final class Board
             return $face === GameRules::EXIT_FACE ? GameRules::START : null;
         }
 
-        // Circuit, couloir et arrivée se suivent : une simple addition suffit.
-        // Un personnage déjà arrivé (56) dépasse forcément : il ne bouge plus.
-        $target = $progress + $face;
+        // Dans le couloir : une seule case à la fois, avec la bonne face.
+        if ($progress >= GameRules::FIRST_LANE) {
+            return $face === self::faceToAdvance($progress) ? $progress + 1 : null;
+        }
 
-        return $target <= GameRules::HOME ? $target : null;
+        // Trop loin : il va jusque devant le couloir, puis recule du reste.
+        if (self::bounces($progress, $face)) {
+            $tooMany = $progress + $face - GameRules::LAST_CIRCUIT;
+
+            return GameRules::LAST_CIRCUIT - $tooMany;
+        }
+
+        return $progress + $face;
+    }
+
+    /**
+     * Ce déplacement se termine-t-il par un recul ? Oui si la face mène plus loin
+     * que la case 1 du couloir, pour un personnage qui est encore sur le circuit.
+     * Juste devant le couloir (50), seul un 1 fait entrer : sinon il recule de
+     * toute la face.
+     */
+    public static function bounces(?int $progress, int $face): bool
+    {
+        return $progress !== null
+            && $progress < GameRules::FIRST_LANE
+            && $progress + $face > GameRules::FIRST_LANE;
+    }
+
+    /**
+     * Seule face qui fait bouger un personnage du couloir : le numéro de la case
+     * suivante (2 à 5, puis 6 pour arriver). Null s'il n'est pas dans le couloir.
+     */
+    public static function faceToAdvance(?int $progress): ?int
+    {
+        if ($progress === null || $progress < GameRules::FIRST_LANE || $progress === GameRules::HOME) {
+            return null;
+        }
+
+        return $progress + 1 - GameRules::LAST_CIRCUIT;
     }
 
     /**

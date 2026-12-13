@@ -146,6 +146,12 @@ final class HttpWorld
         }
     }
 
+    /** Comme si le joueur actif venait de lancer cette face : il doit choisir un personnage. */
+    public function setFaceToPlay(int $gameId, int $face): void
+    {
+        $this->db->run("UPDATE games SET turn_step = 'move', turn_face = ? WHERE id = ?", [$face, $gameId]);
+    }
+
     /** Change la fin du tour en cours : dans $delayMs millisecondes (négatif = déjà passée). */
     public function setDeadline(int $gameId, int $delayMs): void
     {

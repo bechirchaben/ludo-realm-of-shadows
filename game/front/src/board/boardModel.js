@@ -5,8 +5,8 @@
 // Le plateau lui-même ne change pas pendant une partie : seul le contenu de
 // chaque arrêt (les personnages présents) change, et son nom avec (stopLabel).
 
-import { CAMPS, CHARACTERS, HOME_PATH_LENGTH } from "../config/constants.js";
-import { basePlace, circuitPlace, homePlace, FINISH_PLACE } from "./pawnPath.js";
+import { CAMPS, CHARACTERS, FINISH_PROGRESS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
+import { basePlace, circuitPlace, homeNumber, homePlace, FINISH_PLACE } from "./pawnPath.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 const charactersById = new Map(CHARACTERS.map((character) => [character.id, character]));
@@ -75,11 +75,25 @@ function circuitCells(geometry) {
   });
 }
 
-/** Cases des chemins de finition. */
+// Numéro écrit au centre, à la suite des cases du couloir : le dé pour arriver.
+const FINISH_NUMBER = homeNumber(FINISH_PROGRESS);
+
+/**
+ * Nom d'une case du couloir, avec le dé qu'il faut pour y aller. Pour la case 1,
+ * la face dépend de la distance : il faut tomber juste.
+ */
+function homeCellName(campId, number) {
+  const need = number === 1 ? "le nombre exact" : `un ${number}`;
+  return `Couloir du camp ${campsById.get(campId).name}, case ${number} sur ${HOME_PATH_LENGTH}, `
+    + `à atteindre avec ${need}`;
+}
+
+/** Cases des chemins de finition (les couloirs), numérotées de 1 à 5. */
 function homeCells(geometry) {
   return geometry.camps.flatMap((camp) =>
     camp.homePath.map((cell, step) => ({
       kind: "home",
+      number: homeNumber(HOME_PATH_START + step),
       place: homePlace(camp.id, step),
       row: cell.row,
       col: cell.col,
@@ -87,8 +101,7 @@ function homeCells(geometry) {
       campId: camp.id,
       isSafe: false,
       isStart: false,
-      name: `Chemin de finition du camp ${campsById.get(camp.id).name}, `
-        + `case ${step + 1} sur ${HOME_PATH_LENGTH}`,
+      name: homeCellName(camp.id, homeNumber(HOME_PATH_START + step)),
     }))
   );
 }
@@ -134,9 +147,10 @@ export function buildBoardModel(geometry) {
   const center = {
     ...geometry.center,
     place: FINISH_PLACE,
-    name: "Zone de Victoire",
+    name: `Zone de Victoire, à atteindre avec un ${FINISH_NUMBER}`,
     triangles: geometry.camps.map((camp) => ({
       campId: camp.id,
+      number: FINISH_NUMBER,
       side: sideOfCenter(camp.homePath[camp.homePath.length - 1], geometry.center),
     })),
   };

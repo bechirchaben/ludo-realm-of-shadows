@@ -4,7 +4,7 @@
 // cette action de ce joueur.
 
 import { actionErrorMessage, NetworkError } from "../api/apiErrors.js";
-import { placeOf, previewProgress } from "../board/pawnPath.js";
+import { placeOf, previewMove } from "../board/pawnPath.js";
 import { canRoll, me, pawnOf, playablePawns } from "./gameState.js";
 import { choiceText } from "./gameMessages.js";
 
@@ -86,8 +86,8 @@ export function createTurnControls({ send, dicePanel, pawnLayer, announce }) {
       return;
     }
     const player = me(game);
-    const target = previewProgress(pawnOf(player, pawn).progress, game.turn.face);
-    pawnLayer.showTarget(placeOf(player.camp, pawn, target));
+    const move = previewMove(pawnOf(player, pawn).progress, game.turn.face);
+    pawnLayer.showTarget(move && placeOf(player.camp, pawn, move.to));
   }
 
   return {

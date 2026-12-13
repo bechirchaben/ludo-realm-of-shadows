@@ -17,7 +17,8 @@ export function animationDuration(events) {
     if (event.type === "rolled") return total + DICE_ROLL_ANIMATION_MS;
     if (event.type !== "moved") return total;
     const captureTime = event.captured.length > 0 ? PAWN_CAPTURE_MS : 0;
-    return total + progressSteps(event.from, event.to).length * PAWN_STEP_MS + captureTime;
+    return total + progressSteps(event.from, event.to, event.bounced).length * PAWN_STEP_MS
+      + captureTime;
   }, 0);
 }
 

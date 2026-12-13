@@ -3,7 +3,8 @@
 // Vérifie l'API de bout en bout, avec la vraie base et le vrai dé.
 // La stack Docker doit être lancée ; depuis la racine du projet :
 //   docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php
-// Les parties d'essai sont supprimées à la fin.
+// Les parties d'essai sont supprimées à la fin. Durée : plusieurs minutes, car trois
+// parties complètes sont jouées, une demande après l'autre.
 
 declare(strict_types=1);
 
@@ -23,7 +24,7 @@ $world = new HttpWorld(
 );
 
 try {
-    $groups = ['lobby', 'start', 'state', 'actions', 'concurrency', 'start-concurrency', 'full-game'];
+    $groups = ['lobby', 'start', 'state', 'actions', 'arrival', 'concurrency', 'start-concurrency', 'full-game'];
 
     foreach ($groups as $group) {
         echo PHP_EOL, $group, PHP_EOL;

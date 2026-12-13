@@ -84,7 +84,7 @@ check("un état hors contrat est refusé", () => {
   broken.forEach((value, index) => assert.throws(() => readGame(value), `cas ${index}`));
 });
 
-const moved = { type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, captured: [{ playerId: 4, pawn: 2 }], arrived: false };
+const moved = { type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, captured: [{ playerId: 4, pawn: 2 }], arrived: false };
 
 check("événements : les 7 types du contrat sont lus", () => {
   const events = [
@@ -92,6 +92,7 @@ check("événements : les 7 types du contrat sont lus", () => {
     { type: "started", version: 4, playerId: 3 },
     { type: "rolled", version: 39, playerId: 3, face: 6, extraRoll: true, sixesInARow: 1, turnCancelled: false, noMovePossible: false },
     moved,
+    { ...moved, from: 47, to: 47, bounced: true },
     { type: "timedOut", version: 41, playerId: 3 },
     { type: "finished", version: 42, playerId: 3, rank: 1 },
     { type: "gameOver", version: 43, playerId: 3 },
@@ -105,6 +106,8 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
     { type: "toString", version: 5, playerId: 3 },
     { ...moved, captured: null },
     { ...moved, to: null },
+    { ...moved, bounced: undefined },
+    { ...moved, bounced: 1 },
     { type: "finished", version: 5, playerId: 3, rank: 9 },
     null,
     { ...moved, magic: true },

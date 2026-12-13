@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { buildBoardGeometry } from "./boardGeometry.js";
 import { buildBoardModel } from "./boardModel.js";
-import { FINISH_PLACE, placeOf, previewProgress, progressSteps, zoneOf } from "./pawnPath.js";
-import { CAMPS, CIRCUIT_LENGTH, FINISH_PROGRESS, HOME_PATH_START } from "../config/constants.js";
+import { FINISH_PLACE, homeNumber, placeOf, previewMove, progressSteps, zoneOf } from "./pawnPath.js";
+import { CAMPS, CIRCUIT_LENGTH, DICE_FACES, FINISH_PROGRESS, HOME_FRONT, HOME_PATH_START } from "../config/constants.js";
 
 const geometry = buildBoardGeometry();
 const stops = new Map(buildBoardModel(geometry).stops.map((stop) => [stop.place, stop]));
@@ -23,6 +23,7 @@ const journey = (campId) =>
   Array.from({ length: FINISH_PROGRESS + 1 }, (_, progress) => placeOf(campId, 0, progress));
 
 check("bornes du contrat : couloir à partir de 51, arrivée à 56", () => {
+  assert.equal(HOME_FRONT, 50);
   assert.equal(HOME_PATH_START, 51);
   assert.equal(FINISH_PROGRESS, 56);
 });
@@ -81,6 +82,17 @@ check("couloir du bon camp (51 à 55), puis centre (56)", () => {
   });
 });
 
+check("numéros du couloir : 1 à 5, puis 6 au centre, et le dé nécessaire dans le nom", () => {
+  assert.deepEqual([51, 53, 55, 56].map(homeNumber), [1, 3, 5, 6]);
+  geometry.camps.forEach((camp) => {
+    const cells = camp.homePath.map((_, step) => stops.get(placeOf(camp.id, 0, HOME_PATH_START + step)));
+    assert.deepEqual(cells.map((cell) => cell.number), [1, 2, 3, 4, 5]);
+  });
+  assert.equal(stops.get("home-red-0").name, "Couloir du camp rouge, case 1 sur 5, à atteindre avec le nombre exact");
+  assert.equal(stops.get("home-blue-2").name, "Couloir du camp bleu, case 3 sur 5, à atteindre avec un 3");
+  assert.equal(stops.get(FINISH_PLACE).name, "Zone de Victoire, à atteindre avec un 6");
+});
+
 check("à l'écurie, chaque personnage a son propre emplacement", () => {
   const places = CAMPS.flatMap((camp) => [0, 1, 2, 3].map((pawn) => placeOf(camp.id, pawn, null)));
   assert.equal(new Set(places).size, 16);
@@ -88,17 +100,57 @@ check("à l'écurie, chaque personnage a son propre emplacement", () => {
 });
 
 check("chemin d'animation, case par case", () => {
-  assert.deepEqual(progressSteps(null, 0), [0]);
-  assert.deepEqual(progressSteps(12, 16), [13, 14, 15, 16]);
-  assert.deepEqual(progressSteps(49, 53), [50, 51, 52, 53]);
-  assert.deepEqual(progressSteps(55, 56), [56]);
-  assert.deepEqual(progressSteps(20, 4), [4], "déplacement inattendu : une seule étape");
+  assert.deepEqual(progressSteps(null, 0, false), [0]);
+  assert.deepEqual(progressSteps(12, 16, false), [13, 14, 15, 16]);
+  assert.deepEqual(progressSteps(47, 51, false), [48, 49, 50, 51]);
+  assert.deepEqual(progressSteps(55, 56, false), [56]);
+  assert.deepEqual(progressSteps(20, 4, false), [4], "déplacement inattendu : une seule étape");
 });
 
-check("aperçu de l'arrivée et zones", () => {
-  assert.equal(previewProgress(null, 6), 0);
-  assert.equal(previewProgress(12, 4), 16);
-  assert.equal(previewProgress(54, 2), 56);
+check("recul : jusqu'à 50, puis en arrière jusqu'à la case finale", () => {
+  assert.deepEqual(progressSteps(47, 48, true), [48, 49, 50, 49, 48]);
+  assert.deepEqual(progressSteps(47, 47, true), [48, 49, 50, 49, 48, 47], "revient d'où il vient");
+  assert.deepEqual(progressSteps(46, 48, true), [47, 48, 49, 50, 49, 48], "finit plus loin qu'au départ");
+  assert.deepEqual(progressSteps(49, 45, true), [50, 49, 48, 47, 46, 45], "finit avant son départ");
+  assert.deepEqual(progressSteps(50, 45, true), [49, 48, 47, 46, 45], "déjà devant : aucun pas en avant");
+});
+
+check("aperçu : sortie, puis chaque ligne du tableau du contrat (règle 3)", () => {
+  const go = (to) => ({ to, bounced: false });
+  const back = (to) => ({ to, bounced: true });
+  const cases = [
+    [null, 6, go(0)], [null, 5, null], [12, 4, go(16)],
+    [47, 3, go(50)], [47, 4, go(51)], [47, 5, back(48)], [47, 6, back(47)],
+    [46, 6, back(48)], [49, 6, back(45)], [49, 2, go(51)], [45, 6, go(51)],
+    [50, 1, go(51)], [50, 2, back(48)], [50, 3, back(47)], [50, 4, back(46)], [50, 5, back(45)], [50, 6, back(44)],
+  ];
+  for (const [progress, face, expected] of cases) {
+    assert.deepEqual(previewMove(progress, face), expected, `${progress} avec ${face}`);
+  }
+});
+
+check("aperçu dans le couloir et au centre : une case à la fois, seulement avec le bon numéro", () => {
+  for (let progress = HOME_PATH_START; progress <= FINISH_PROGRESS; progress++) {
+    for (let face = 1; face <= DICE_FACES; face++) {
+      const canMove = progress + 1 === HOME_FRONT + face;
+      assert.deepEqual(previewMove(progress, face), canMove ? { to: progress + 1, bounced: false } : null,
+        `${progress} avec ${face}`);
+    }
+  }
+});
+
+check("un déplacement compte autant de pas que le dé, recul compris", () => {
+  for (let progress = 0; progress <= HOME_FRONT; progress++) {
+    for (let face = 1; face <= DICE_FACES; face++) {
+      const { to, bounced } = previewMove(progress, face);
+      const steps = progressSteps(progress, to, bounced);
+      assert.equal(steps.length, face);
+      assert.equal(steps.at(-1), to);
+    }
+  }
+});
+
+check("zones", () => {
   assert.deepEqual([null, 0, 50, 51, 55, 56].map(zoneOf),
     ["stable", "path", "path", "path", "path", "finished"]);
 });

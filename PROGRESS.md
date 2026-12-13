@@ -31,6 +31,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Arrivée comme aux petits chevaux** (13/12/2026, demande de Florian après son test) : nombre exact pour entrer dans le
+  couloir, recul si on va trop loin, puis case par case avec un 2, 3, 4, 5 et enfin 6. Cases numérotées sur le plateau,
+  recul animé et annoncé sur le bouton. Vérifié : règles (60 contrôles, dont toutes les positions avec toutes les faces),
+  API (41 contrôles), écran (87 contrôles) et partie complète à 2 dans Edge. Pas vérifié : Firefox, Safari, lecteur
+  d'écran.
 - **Parties de 2 à 4 joueurs, lancées par l'hôte** (13/12/2026, demande de Florian après son test) : celui qui a créé la
   partie a un bouton « Lancer la partie » dès qu'ils sont 2 ; plus aucun démarrage automatique. À deux, rouge contre vert,
   face à face. Vérifié : règles (50 contrôles, 600 parties simulées à 2, 3 et 4), API (39 contrôles, lancements et
@@ -107,6 +112,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
+- 13/12/2026 — Durée des parties : la nouvelle arrivée les allonge d'environ 60 % (simulation à 5 s par tour : 17 min à 2
+  joueurs, 42 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
   5 secondes (WCAG 2.2.2). Coupé si l'utilisateur a demandé de réduire les animations.
 - 13/12/2026 — Si l'hôte ferme son onglet dans la salle d'attente, personne d'autre ne peut lancer la partie : il faut en

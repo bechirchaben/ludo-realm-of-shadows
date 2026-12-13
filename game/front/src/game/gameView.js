@@ -35,7 +35,7 @@ export function createGameView(parts) {
 
   async function animateMove(event, game, signal) {
     const { camp } = findPlayer(game, event.playerId);
-    for (const progress of progressSteps(event.from, event.to)) {
+    for (const progress of progressSteps(event.from, event.to, event.bounced)) {
       if (signal.aborted) return;
       pawnLayer.slide(camp, event.pawn, progress, PAWN_STEP_MS);
       await wait(PAWN_STEP_MS, signal);

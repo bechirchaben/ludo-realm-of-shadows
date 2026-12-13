@@ -93,7 +93,7 @@ final class GameEngine
         $to = Board::destination($from, $turn->face);
 
         if (!array_key_exists($pawn, $player->pawns) || $to === null) {
-            throw new RuleException(RuleException::ILLEGAL_MOVE, $this->explainIllegalMove($from, $turn->face));
+            throw new RuleException(RuleException::ILLEGAL_MOVE, $this->explainIllegalMove($from));
         }
 
         $player->pawns[$pawn] = $to;
@@ -101,6 +101,7 @@ final class GameEngine
             'pawn' => $pawn,
             'from' => $from,
             'to' => $to,
+            'bounced' => Board::bounces($from, $turn->face),
             'captured' => $this->capture($next, $player->seat, $to),
             'arrived' => $to === GameRules::HOME,
         ])];
@@ -247,12 +248,17 @@ final class GameEngine
         return new GameEvent(EventType::GameOver, $winnerId);
     }
 
-    private function explainIllegalMove(?int $from, int $face): string
+    private function explainIllegalMove(?int $from): string
     {
-        return match (true) {
-            $from === null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
-            $from === GameRules::HOME => 'Ce personnage est déjà arrivé.',
-            default => "Ce personnage dépasserait l'arrivée avec un $face.",
+        // Sur le circuit, toutes les faces sont permises : il ne reste que
+        // l'écurie, le couloir et l'arrivée.
+        $neededFace = Board::faceToAdvance($from);
+
+        return match ($from) {
+            null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
+            GameRules::HOME => 'Ce personnage est déjà arrivé.',
+            GameRules::HOME - 1 => "Il faut un $neededFace pour arriver au centre.",
+            default => "Il faut un $neededFace pour avancer à la case $neededFace.",
         };
     }
 }

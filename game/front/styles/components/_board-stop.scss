@@ -25,6 +25,11 @@
     margin: var(--ring-width);
   }
 
+  // Couloir partagé : le numéro se verrait en morceaux entre les personnages.
+  &__cell#{&}__stop--shared &__number {
+    visibility: hidden;
+  }
+
   // Personnages arrivés : près du bord de leur triangle, trois puis un.
   &__finish {
     inset: calc(var(--cell) * 0.06);
@@ -120,6 +125,13 @@
     outline: max(1.5px, calc(var(--cell) * 0.04)) solid var(--surface);
     border-radius: 25%;
     pointer-events: none;
+  }
+
+  // Arrivée sur une case occupée par un personnage jouable, par exemple celui qui
+  // recule jusqu'à sa place : cadre plus grand, sinon caché par son contour.
+  &__stop--target#{&}__stop--playable::after {
+    inset: -14%;
+    z-index: 4;
   }
 }
 

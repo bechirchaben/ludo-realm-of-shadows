@@ -15,7 +15,7 @@ export const ARM_WIDTH = 3;
 // Nombre de cases du circuit principal.
 export const CIRCUIT_LENGTH = 52;
 
-// Nombre de cases dans un chemin de finition.
+// Nombre de cases dans un chemin de finition (« couloir » dans les textes affichés).
 export const HOME_PATH_LENGTH = 5;
 
 // Écart entre la case de départ d'un camp et la dernière case du circuit qu'il
@@ -26,6 +26,8 @@ export const HOME_ENTRY_OFFSET = CIRCUIT_LENGTH - 2;
 // circuit, compté depuis la case de départ de son camp, 51 à 55 = chemin de
 // finition, 56 = arrivé au centre.
 export const HOME_PATH_START = HOME_ENTRY_OFFSET + 1;
+// Case du circuit juste devant le couloir : on s'y arrête avant de reculer.
+export const HOME_FRONT = HOME_PATH_START - 1;
 export const FINISH_PROGRESS = HOME_PATH_START + HOME_PATH_LENGTH;
 
 // --- Camps ---

@@ -76,7 +76,7 @@ return [
         // L'ordre des champs n'a pas de sens en JSON : on les trie pour comparer.
         ksort($event);
         $check->same([
-            'arrived' => false, 'captured' => [], 'from' => 10, 'pawn' => 0,
+            'arrived' => false, 'bounced' => false, 'captured' => [], 'from' => 10, 'pawn' => 0,
             'playerId' => $game['players'][0], 'to' => 10 + $face, 'type' => 'moved', 'version' => 7,
         ], $event, 'événement');
     },

@@ -34,7 +34,10 @@ final class GameRules
 
     // Parcours d'un personnage, en cases depuis SA case de départ (« progress »)
     public const int START = 0;
+    /** Dernière case du circuit : « devant le couloir ». */
     public const int LAST_CIRCUIT = 50;
+    /** Case 1 du couloir, la seule par laquelle on entre. */
+    public const int FIRST_LANE = 51;
     public const int HOME = 56;
 
     // Circuit commun

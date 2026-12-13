@@ -57,9 +57,10 @@ return [
         $check->same([], $table->events[0]->data['captured'], 'captures à la sortie');
     },
     'Pas de capture dans un couloir ni à la même distance ailleurs' => function (Checker $check): void {
-        foreach ([[51, 53], [50, 52], [10, 12]] as [$from, $opponent]) {
+        foreach ([[51, 2, 52], [50, 1, 51], [49, 2, 51], [10, 2, 12]] as [$from, $face, $opponent]) {
             $table = (new Table([1 => [$from, null, null, null], 2 => [$opponent, null, null, null]]));
-            $table->roll(2)->move(0);
+            $table->roll($face)->move(0);
+            $check->same($opponent, $table->pawns(1)[0], 'même distance');
             $check->same([], $table->events[0]->data['captured'], 'captures');
             $check->same($opponent, $table->pawns(2)[0], 'adversaire');
         }

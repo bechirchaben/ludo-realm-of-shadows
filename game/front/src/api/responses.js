@@ -86,11 +86,12 @@ const EVENT_READERS = Object.freeze({
   gameOver: () => ({}),
   rolled: readRoll,
   finished: ({ rank }) => (isRank(rank) ? { rank } : null),
-  moved: ({ pawn, from, to, captured, arrived }) => {
+  moved: ({ pawn, from, to, bounced, captured, arrived }) => {
     const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
-      && Array.isArray(captured) && captured.every(isCapture) && isBoolean(arrived);
+      && isBoolean(bounced) && isBoolean(arrived)
+      && Array.isArray(captured) && captured.every(isCapture);
     if (!valid) return null;
-    return { pawn, from, to, arrived, captured: captured.map((item) => ({ playerId: item.playerId, pawn: item.pawn })) };
+    return { pawn, from, to, bounced, arrived, captured: captured.map((item) => ({ playerId: item.playerId, pawn: item.pawn })) };
   },
 });
 

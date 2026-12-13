@@ -204,12 +204,16 @@ await check("délais de reprise : 1 s, 2 s, 4 s, puis plafond", () => {
   assert.deepEqual([0, 1, 2, 3, 10].map(nextDelay), [1000, 2000, 4000, RETRY_MAX_INTERVAL_MS, RETRY_MAX_INTERVAL_MS]);
 });
 
-const move = (from, to, captured = []) => ({ type: "moved", from, to, captured });
+const move = (from, to, captured = [], bounced = false) => ({ type: "moved", from, to, bounced, captured });
 
 await check("durée d'animation : dé, une durée par case, retour d'un capturé", () => {
   assert.equal(animationDuration([{ type: "rolled" }]), DICE_ROLL_ANIMATION_MS);
   assert.equal(animationDuration([move(3, 7)]), 4 * PAWN_STEP_MS);
   assert.equal(animationDuration([move(null, 0), move(3, 5, [{}])]), 3 * PAWN_STEP_MS + PAWN_CAPTURE_MS);
+  // Recul : toutes les cases comptent, même s'il revient d'où il vient.
+  assert.equal(animationDuration([move(47, 47, [], true)]), 6 * PAWN_STEP_MS);
+  assert.equal(animationDuration([move(47, 48, [], true)]), 5 * PAWN_STEP_MS);
+  assert.equal(animationDuration([move(50, 45, [], true)]), 5 * PAWN_STEP_MS);
   assert.equal(animationDuration([{ type: "joined" }]), 0);
 });
 

@@ -147,7 +147,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `hostId` | Identifiant de l'hôte, seul à pouvoir lancer la partie |
 | `players` | Dans l'ordre des places ; 1 à 4 éléments pendant `waiting`, 2 à 4 ensuite. Des places peuvent manquer (1 et 3 à deux joueurs) |
 | `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a pas fini |
-| `progress` | `null` : à l'écurie · 0 à 50 : sur le circuit, en cases depuis **sa** case de départ · 51 à 55 : couloir · 56 : arrivé |
+| `progress` | `null` : à l'écurie · 0 à 50 : sur le circuit, en cases depuis **sa** case de départ · 51 à 55 : couloir, cases 1 à 5 · 56 : arrivé (case 6, au centre) |
 | `turn` | `null` si la partie n'est pas en cours |
 | `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
 | `turn.face` | Face à jouer pendant `move`, `null` pendant `roll` |
@@ -164,12 +164,13 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
 | `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible` | Un lancer |
-| `moved` | `pawn`, `from`, `to`, `captured: [{ "playerId", "pawn" }]`, `arrived` | Un déplacement (`from: null` : sortie de l'écurie ; `arrived` : atteint 56) |
+| `moved` | `pawn`, `from`, `to`, `bounced`, `captured: [{ "playerId", "pawn" }]`, `arrived` | Un déplacement (`from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 50 puis a reculé jusqu'à `to` ; `arrived` : atteint 56) |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
 | `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
 | `gameOver` | — | Classement complet (`playerId` : vainqueur) |
 
-Un navigateur ignore les champs et les types qu'il ne connaît pas.
+Un navigateur ignore les champs et les types qu'il ne connaît pas. Les `moved` enregistrés avant le 13/12/2026 au soir
+n'ont pas `bounced` : absent veut dire faux.
 
 ### Jouer : `POST /api/games/{id}/actions`
 
@@ -185,14 +186,36 @@ Un navigateur ignore les champs et les types qu'il ne connaît pas.
 
 1. **Ordre** : places 1 → 2 → 3 → 4 → 1 ; une place vide ou un joueur classé est sauté.
 2. **Sortie** : seulement avec un 6, vers sa case de départ (`progress` 0). **Déplacement** : exactement la face.
-3. **Arrivée exacte** : un personnage qui dépasserait 56 ne peut pas jouer ; arrivé, il ne bouge plus.
+3. **Arrivée, comme aux petits chevaux** (`progress` 50 est la case « devant le couloir ») :
+   - **devant ou avant** : le personnage avance sans dépasser 50 ;
+   - **entrée** : il entre toujours sur la case 1 (51), avec exactement un point de plus qu'il n'en faut pour arriver
+     devant. Déjà devant, il lui faut donc un 1 ;
+   - **trop loin** : s'il reste deux points ou plus, il va jusqu'à 50 puis **recule** du reste (`bounced`). Déjà devant, il
+     recule donc de toute la face (2 à 6). Comme tout déplacement, il n'est obligatoire que si aucun autre n'est possible ;
+   - **dans le couloir** : case par case, avec le numéro de la case suivante : 2 pour aller de la case 1 à la case 2, 3
+     pour la case 3… et 6 pour passer de la case 5 à l'arrivée (56). Toute autre face : il ne peut pas bouger ;
+   - arrivé, il ne bouge plus.
+
+   | Position | Face | Résultat |
+   |---|---|---|
+   | 47 (à 3 cases) | 3 | 50, juste devant |
+   | 47 | 4 | 51, case 1 du couloir |
+   | 47 | 5 | 50 puis recule de 2 : 48 |
+   | 47 | 6 | 50 puis recule de 3 : 47, la case d'où il vient (déplacement permis) |
+   | 46 | 6 | 50 puis recule de 2 : 48 (plus loin qu'au départ, mais `bounced`) |
+   | 50 (devant) | 1 | 51, case 1 du couloir |
+   | 50 (devant) | 5 | recule de 5 : 45 |
+   | 52 (case 2) | 3 / autre | 53 / ne peut pas bouger |
+   | 55 (case 5) | 6 / autre | 56, arrivé / ne peut pas bouger |
+
 4. **6** : le joueur relance après son déplacement, ou tout de suite si aucun personnage ne peut bouger (sauf s'il
    vient de rentrer son dernier personnage : son tour s'arrête). **Troisième 6 de suite** : le tour s'arrête sans
    déplacement ; les déplacements déjà faits sont gardés.
 5. **Aucun déplacement possible sans 6** : la main passe tout de suite au joueur suivant (`noMovePossible`).
 6. **Capture** : finir sur une case du circuit renvoie à l'écurie **tous** les personnages adverses qui s'y trouvent.
    Pas de capture sur les cases protégées (départs et étoiles : `progress` 0, 8, 13, 21, 26, 34, 39, 47) ni dans un
-   couloir. Deux personnages d'un même camp peuvent partager une case ; il n'y a pas de blocage. Pas de bonus.
+   couloir. Après un recul, seule la case finale compte. Deux personnages d'un même camp peuvent partager une case ; il
+   n'y a pas de blocage. Pas de bonus.
 7. **Minuteur** : 60 s pour **tout le tour**, relances comprises. À la fin, la main passe au suivant, sans coup
    automatique. Le serveur contrôle l'échéance à chaque requête sur la partie (état ou action), avant de la traiter ;
    le nouveau tour démarre alors avec 60 s. Une action arrivée trop tard reçoit donc 403 `NOT_YOUR_TURN`.

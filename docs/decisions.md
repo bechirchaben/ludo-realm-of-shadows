@@ -144,6 +144,17 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
   (prévu par l'équipe, pas utile pour l'instant).
 - **À valider en équipe** : le minimum de 2 joueurs (l'équipe avait prévu 3 à 4).
 
+## 2026-12-13 — Arrivée comme aux petits chevaux
+
+- **Besoin** : Florian a testé le jeu ; on entrait dans le couloir d'arrivée et on y avançait avec n'importe quelle face.
+- **Décision** (Florian) : il faut le nombre exact pour entrer, sur la case 1 ; avec trop de points, le personnage va
+  jusque devant l'entrée puis recule du reste. Dans le couloir, il avance d'une case à la fois avec le numéro de la case
+  suivante (2, 3, 4, 5), puis 6 pour être arrivé. S'il ne peut pas bouger, le joueur joue un autre personnage ou passe.
+- **Juste devant l'entrée** (précisé par Florian) : un 1 fait entrer ; toute autre face fait reculer d'autant, par exemple
+  de 5 cases avec un 5. Le joueur peut jouer un autre personnage s'il en a un ; sinon il est obligé de reculer.
+- **Pourquoi** : c'est la règle connue en France ; la fin de partie est plus tendue.
+- **Conséquence** : les parties sont plus longues (la durée cible est de 20 à 30 minutes, voir `docs/identite.md`).
+
 ## 2026-12-13 — Trois ajouts au framework PHP
 
 - **Besoin** : l'API du jeu demande des adresses avec paramètres, une base de données et des erreurs en JSON.

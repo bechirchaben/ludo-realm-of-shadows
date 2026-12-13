@@ -11,7 +11,7 @@ use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
 use Ludo\Rules\PlayerState;
 
-// Un joueur qui gagne avec un 1.
+// Un joueur qui gagne avec un 6.
 $almost = [55, 56, 56, 56];
 
 /** Partie en attente, avec un joueur à chacune de ces places. */
@@ -100,7 +100,7 @@ return [
         $check->same(0, $table->pawns(3)[0], 'place 3');
     },
     'À 2 : le premier arrivé termine la partie, le dernier est 2e' => function (Checker $check) use ($almost): void {
-        $table = (new Table([1 => $almost], [1, 3]))->roll(1)->move(0);
+        $table = (new Table([1 => $almost], [1, 3]))->roll(6)->move(0);
         $check->same(['moved', 'finished', 'gameOver'], $table->eventTypes(), 'événements');
         $check->same([10, 10], [$table->events[1]->playerId, $table->events[2]->playerId], 'vainqueur');
         $check->same([1 => 1, 3 => 2], $table->ranks(), 'classement');
@@ -108,14 +108,14 @@ return [
         $check->same(null, $table->state->turn, 'tour');
         $check->refused('GAME_NOT_PLAYING', fn () => $table->roll(1, 3));
     },
-    "À 2 : l'invité peut gagner aussi, même avec un 6" => function (Checker $check): void {
-        $table = (new Table([3 => [50, 56, 56, 56]], [1, 3]))->roll(1)->roll(6)->move(0);
+    "À 2 : l'invité peut gagner aussi" => function (Checker $check): void {
+        $table = (new Table([3 => [55, 56, 56, 56]], [1, 3]))->roll(1)->roll(6)->move(0);
         $check->same(30, $table->events[2]->playerId, 'vainqueur');
         $check->same([1 => 2, 3 => 1], $table->ranks(), 'classement');
     },
     'À 3 : fin au deuxième classé, le dernier est 3e' => function (Checker $check) use ($almost): void {
         $table = new Table([1 => [5, null, null, null], 2 => $almost, 3 => $almost], [1, 2, 3]);
-        $table->roll(1)->move(0)->roll(1)->move(0);
+        $table->roll(1)->move(0)->roll(6)->move(0);
         $check->same(['moved', 'finished'], $table->eventTypes(), 'premier classé : la partie continue');
         // La place 2 (classée) et la place 4 (vide) sont sautées.
         foreach ([3, 1] as $seat) {
@@ -124,7 +124,7 @@ return [
             $table->expire();
         }
         $check->same(3, $table->activeSeat(), 'place active');
-        $table->roll(1)->move(0);
+        $table->roll(6)->move(0);
         $check->same(['moved', 'finished', 'gameOver'], $table->eventTypes(), 'événements de fin');
         $check->same(20, $table->events[2]->playerId, 'vainqueur');
         $check->same([1 => 3, 2 => 1, 3 => 2], $table->ranks(), 'classement');

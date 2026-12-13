@@ -3,6 +3,10 @@
 // Lueur des chemins pendant le Tour Nocturne (voir .board--night).
 $neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
 
+// Diamètre du numéro d'une case du couloir, en part de la case : plus petit
+// qu'un personnage, qui le couvre.
+$number-size: 0.52;
+
 // Plateau : grille carrée de --grid-size × --grid-size cases (valeur donnée
 // par le JS, depuis src/config/constants.js). Chaque élément est placé par
 // --row, --col et --span. Les traits entre les cases sont le fond du plateau,
@@ -113,29 +117,56 @@ $neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
     color: var(--safe-star);
   }
 
+  // Numéro du couloir (1 à 5, puis 6 au centre) : de 2 à 6, le dé qu'il faut
+  // pour y aller ; la case 1 demande le nombre exact. Le rond de la couleur des surfaces garde le chiffre lisible, que le
+  // couloir soit éteint ou allumé. Un personnage posé sur la case le couvre.
+  &__number {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: max(0.8rem, calc(var(--cell) * #{$number-size}));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: max(0.75rem, calc(var(--cell) * #{$number-size * 0.7}));
+    font-weight: 700;
+    line-height: 1;
+  }
+
   // Zone de Victoire : un triangle par camp, tourné vers son chemin de finition.
   &__center {
     background-color: var(--surface);
   }
 
+  // La marge intérieure place le 6 vers la pointe, entre les personnages arrivés
+  // (au bord) et le milieu ; le quatrième arrivé le couvre.
   &__triangle {
+    --number-shift: calc(var(--cell) * 1.2);
+
     position: absolute;
     inset: 0;
+    display: grid;
+    place-items: center;
     background-color: var(--camp);
 
     &--top {
+      padding-bottom: var(--number-shift);
       clip-path: polygon(0 0, 100% 0, 50% 50%);
     }
 
     &--right {
+      padding-left: var(--number-shift);
       clip-path: polygon(100% 0, 100% 100%, 50% 50%);
     }
 
     &--bottom {
+      padding-top: var(--number-shift);
       clip-path: polygon(0 100%, 100% 100%, 50% 50%);
     }
 
     &--left {
+      padding-right: var(--number-shift);
       clip-path: polygon(0 0, 0 100%, 50% 50%);
     }
   }

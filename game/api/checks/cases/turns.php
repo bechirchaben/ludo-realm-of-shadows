@@ -38,7 +38,7 @@ return [
         $check->same(1, $table->state->turn->sixesInARow, 'nombre de 6');
     },
     'Un 6 sans déplacement possible : relance immédiate' => function (Checker $check): void {
-        $table = (new Table([1 => [55, 54, 53, 56]]))->roll(6);
+        $table = (new Table([1 => [51, 54, 53, 56]]))->roll(6);
         $check->same(1, $table->activeSeat(), 'même joueur');
         $check->same('roll', $table->step(), 'étape');
         $check->true($table->events[0]->data['noMovePossible'], 'aucun déplacement');
@@ -64,7 +64,7 @@ return [
         ], $table->events[0]->data, 'événement');
     },
     'Les 6 sans déplacement comptent aussi dans les trois 6' => function (Checker $check): void {
-        $table = (new Table([1 => [55, 54, 53, 56]]))->roll(6)->roll(6)->roll(6);
+        $table = (new Table([1 => [51, 54, 53, 56]]))->roll(6)->roll(6)->roll(6);
         $check->same(2, $table->activeSeat(), 'place active');
     },
     'Minuteur : 60 s, puis la main passe sans coup automatique' => function (Checker $check): void {
@@ -91,7 +91,7 @@ return [
         $table->roll(2)->move(0);
         $check->same($table->nowMs + 60_000, $table->state->turn->deadlineMs, 'échéance du joueur suivant');
 
-        $blocked = new Table([1 => [55, 54, 53, 56]]);
+        $blocked = new Table([1 => [51, 54, 53, 56]]);
         $blocked->nowMs += 20_000;
         $blocked->roll(6);
         $check->same($deadline, $blocked->state->turn->deadlineMs, 'échéance après un 6 sans déplacement');
