@@ -1,96 +1,76 @@
-// Affichage d'une partie : anime chaque événement, le raconte (journal et
-// annonces), puis met tous les panneaux d'accord avec l'état du serveur.
-// C'est la « vue » de la file d'événements (game/eventPlayer.js).
+// Déroulé d'une partie à l'écran : anime chaque événement, le raconte (journal et
+// annonces), puis écrit l'état du serveur dans le store (game/gameStore.js). Les
+// composants font le reste. C'est la « vue » de la file d'événements
+// (game/eventPlayer.js). Aucun accès à la page : vérifié par gameView.check.js.
 
 import {
   ANNOUNCED_EVENTS_MAX,
+  DICE_ROLL_ANIMATION_MS,
+  JOURNAL_LENGTH,
   MAX_PLAYERS,
+  NO_FACE,
   PAWN_CAPTURE_MS,
   PAWN_STEP_MS,
-  REDUCED_MOTION_QUERY,
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
-import { setPageTitle } from "../ui/appHeader.js";
 import { wait } from "../utils/wait.js";
-import { isWithdrawn } from "./departure.js";
 import {
   describeEvent, isHighlight, newHostMessage, turnAnnouncement, turnTitle, waitingAnnouncement,
 } from "./gameMessages.js";
-import { activePlayer, findPlayer, isMyTurn, me } from "./gameState.js";
+import { findPlayer } from "./gameState.js";
 
 /**
  * @param {{
- *   pawnLayer: object, dicePanel: object, turnPanel: object, playersPanel: object,
- *   journal: object, waitingPanel: object, resultBanner: object, controls: object,
- *   activeCamp: object,
- *   showMyCamp: (campId: string) => void,
- *   elements: {turn: HTMLElement, dice: HTMLElement, waiting: HTMLElement},
- *   takesFocus: boolean,
- *   onSettled: () => void,
- *   announce: (message: string) => void
- * }} parts
+ *   store: object,
+ *   controls: {pause: () => void, resume: (game: object) => void},
+ *   announce: (message: string) => void,
+ *   setTitle: (title: string) => void,
+ *   canAnimate: () => boolean,
+ *   takesFocus: boolean
+ * }} options controls : game/turnControls.js ; setTitle : titre de l'onglet ;
+ *   takesFocus : on vient de l'accueil, le focus est à replacer. Après un
+ *   rechargement, on ne le déplace pas.
  */
-export function createGameView(parts) {
-  const { pawnLayer, dicePanel, controls, elements, announce } = parts;
-  const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+export function createGameView({ store, controls, announce, setTitle, canAnimate, takesFocus }) {
   let shownGame = null;
   let messages = [];
+  let lineCount = 0;
+
+  function addToJournal(text) {
+    lineCount += 1;
+    const line = { id: lineCount, text };
+    store.setState(({ journal }) => ({ journal: [line, ...journal].slice(0, JOURNAL_LENGTH) }));
+  }
+
+  /** Le dé roule, puis montre la face donnée par le serveur. */
+  async function animateRoll(face, signal) {
+    store.setState(({ dice }) => ({ dice: { ...dice, isRolling: true } }));
+    await wait(DICE_ROLL_ANIMATION_MS, signal);
+    store.setState({ dice: { face, isRolling: false } });
+  }
 
   async function animateMove(event, game, signal) {
     const { camp } = findPlayer(game, event.playerId);
     for (const progress of progressSteps(event.from, event.to, event.bounced)) {
       if (signal.aborted) return;
-      pawnLayer.slide(camp, event.pawn, progress, PAWN_STEP_MS);
+      store.setState({ slides: [{ campId: camp, pawn: event.pawn, progress, ms: PAWN_STEP_MS }] });
       await wait(PAWN_STEP_MS, signal);
     }
     if (event.captured.length === 0 || signal.aborted) return;
-    for (const { playerId, pawn } of event.captured) {
-      const owner = findPlayer(game, playerId);
-      if (owner) pawnLayer.slide(owner.camp, pawn, null, PAWN_CAPTURE_MS);
-    }
+    const slides = event.captured
+      .map(({ playerId, pawn }) => ({ owner: findPlayer(game, playerId), pawn }))
+      .filter(({ owner }) => owner)
+      .map(({ owner, pawn }) => ({ campId: owner.camp, pawn, progress: null, ms: PAWN_CAPTURE_MS }));
+    store.setState({ slides });
     await wait(PAWN_CAPTURE_MS, signal);
   }
 
-  /** Les panneaux selon l'étape : salle d'attente, partie, fin. */
-  function showPanels(update) {
-    const { game } = update;
-    const isWaiting = game.status === "waiting";
-    const isOver = game.status === "finished";
-    const focusInWaiting = elements.waiting.contains(document.activeElement);
-    const focusInDice = elements.dice.contains(document.activeElement);
-
-    parts.showMyCamp(me(game).camp);
-    parts.activeCamp.show(activePlayer(game)?.camp ?? null, isMyTurn(game));
-    parts.waitingPanel.show(game);
-    elements.turn.hidden = isWaiting;
-    elements.dice.hidden = isWaiting;
-    parts.turnPanel.show(update);
-    parts.playersPanel.show(game);
-    parts.resultBanner.show(game);
-    dicePanel.showLastRoll(game.lastRoll, playerLabel(game, game.lastRoll?.playerId));
-    dicePanel.hideButton(isOver);
-    setPageTitle(isWaiting ? `Salle d'attente (${game.players.length}/${MAX_PLAYERS})` : turnTitle(game));
-
-    // Le panneau qui avait le focus disparaît : on le donne au suivant.
-    if (!isWaiting && focusInWaiting) dicePanel.focusButton();
-    if (isOver && focusInDice) parts.resultBanner.focus();
-
-    // Premier affichage en venant de l'accueil : le focus va au titre du
-    // panneau principal. Après un rechargement, on ne le déplace pas.
-    if (parts.takesFocus && !shownGame) (isWaiting ? parts.waitingPanel : parts.turnPanel).focus();
-  }
-
-  function playerLabel(game, playerId) {
-    const player = findPlayer(game, playerId);
-    return player && { name: player.name, isYou: player.id === game.you };
-  }
-
   return {
-    canAnimate: () => !document.hidden && !reducedMotion.matches,
+    canAnimate,
     begin: () => controls.pause(),
 
     async animate(event, { game }, signal) {
-      if (event.type === "rolled") await dicePanel.roll(event.face, signal);
+      if (event.type === "rolled") await animateRoll(event.face, signal);
       if (event.type === "moved" && findPlayer(game, event.playerId)) {
         await animateMove(event, game, signal);
       }
@@ -99,19 +79,22 @@ export function createGameView(parts) {
     report(event, { game }) {
       const message = describeEvent(event, game);
       if (!message) return;
-      parts.journal.add(message);
-      if (event.type === "rematch") parts.resultBanner.setRematchMessage(message);
-      if (isHighlight(event)) parts.turnPanel.showHighlight(message);
+      addToJournal(message);
+      if (event.type === "rematch") store.setState({ rematchNews: message });
+      if (isHighlight(event)) store.setState({ highlight: message });
       messages.push(message);
     },
 
-    settle(update, isLatest) {
-      const { game } = update;
-      pawnLayer.stopSliding();
-      pawnLayer.sync(game.players.filter((player) => !isWithdrawn(player)));
-      showPanels(update);
+    settle({ game, receivedAt }, isLatest) {
+      const isWaiting = game.status === "waiting";
+      const dice = { face: game.lastRoll?.face ?? NO_FACE, isRolling: false };
+      store.setState({ game, receivedAt, dice });
+      setTitle(isWaiting ? `Salle d'attente (${game.players.length}/${MAX_PLAYERS})` : turnTitle(game));
+      // Premier affichage : le focus va au titre du panneau principal.
+      if (takesFocus && !shownGame) store.setState({ focus: { on: isWaiting ? "waiting" : "turn" } });
+
       const newHost = newHostMessage(shownGame, game);
-      if (newHost) parts.journal.add(newHost);
+      if (newHost) addToJournal(newHost);
       const spoken = [
         ...messages.slice(-ANNOUNCED_EVENTS_MAX),
         waitingAnnouncement(shownGame, game),
@@ -122,7 +105,6 @@ export function createGameView(parts) {
       const text = spoken.filter(Boolean).join(" ");
       if (text) announce(text);
       if (isLatest) controls.resume(game);
-      parts.onSettled();
     },
   };
 }

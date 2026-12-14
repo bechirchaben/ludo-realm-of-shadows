@@ -2,137 +2,150 @@
 // jouer et le dernier lancer. Les commandes ne sont actives que si le serveur
 // les attend de ce joueur ; chaque clic demande, le serveur décide.
 
-import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
-import { mountIcons } from "../board/icons.js";
-import { diceStructure, rollTo, showFace, NO_FACE } from "./diceView.js";
+import { Component, followStore } from "../../../../framework-js/src/framework.js";
+import { Icon } from "../board/icons.js";
+import { findPlayer } from "../game/gameState.js";
+import { messageText } from "../ui/panelMessage.js";
+import { Dice } from "./diceView.js";
 import { lastRollText } from "./rollResponse.js";
 
-/** @param {{id: string, titleId: string}} options identifiants à relier */
-export function dicePanelStructure({ id, titleId }) {
-  return {
-    tag: "section",
-    props: { id, class: "dice-panel", "aria-labelledby": titleId, hidden: "" },
-    children: [
-      { tag: "h2", props: { id: titleId, class: "dice-panel__title" }, children: ["Dé"] },
-      diceStructure(),
-      {
-        tag: "button",
-        props: { type: "button", class: "button button--primary dice-panel__button", "aria-disabled": "true" },
-        children: ["Lancer le dé"],
-      },
-      // Dernier lancer, visible par tous. Pas de région aria-live : l'annonceur
-      // de l'écran lit déjà les lancers (pas de double lecture).
-      { tag: "p", props: { class: "dice-panel__result" }, children: [lastRollText(null, null)] },
-      {
-        tag: "div",
-        props: { class: "dice-panel__choices", role: "group", "aria-label": "Personnages à jouer" },
-      },
-      { tag: "p", props: { class: "dice-panel__message" } },
-    ],
-  };
+/** Phrase du dernier lancer d'une partie (null : pas encore reçue). */
+function lastRollOf(game) {
+  const player = game?.lastRoll && findPlayer(game, game.lastRoll.playerId);
+  return player
+    ? lastRollText(game.lastRoll, { name: player.name, isYou: player.id === game.you })
+    : lastRollText(null, null);
 }
 
-/** Bouton d'un personnage jouable. */
-function choiceStructure({ pawn, campId, characterId, text }) {
-  return {
-    tag: "button",
-    props: { type: "button", class: "choice", dataPawn: String(pawn), dataCamp: campId },
-    children: [
-      { tag: "span", props: { class: "choice__icon", dataIcon: characterId, "aria-hidden": "true" } },
-      { tag: "span", props: { class: "choice__text" }, children: [text] },
-    ],
-  };
-}
-
-/**
- * @param {HTMLElement} panel
- * @param {{
- *   onRoll: () => void,
- *   onPlay: (pawn: number) => void,
- *   onPreview: (pawn: number|null) => void
- * }} handlers onPreview : personnage survolé ou qui a le focus
- */
-export function setupDicePanel(panel, { onRoll, onPlay, onPreview }) {
-  const dice = panel.querySelector(".dice");
-  const button = panel.querySelector(".dice-panel__button");
-  const result = panel.querySelector(".dice-panel__result");
-  const choices = panel.querySelector(".dice-panel__choices");
-  const message = panel.querySelector(".dice-panel__message");
-  let rollable = false;
-
-  const pawnOfEvent = (event) => {
-    const choice = event.target.closest(".choice");
-    return choice ? Number(choice.dataset.pawn) : null;
+export class DicePanel extends Component {
+  static propTypes = {
+    store: "object", // game/gameStore.js : game, controls, focus et reconnections
+    onRoll: "function",
+    onPlay: "function", // (numéro du personnage)
+    onPreview: "function", // (personnage survolé ou qui a le focus, ou null)
+    onGameOver: "function", // la partie finit alors que le focus était ici
   };
 
-  function handleRoll() {
-    if (rollable) onRoll();
-  }
-  function handleChoice(event) {
-    const pawn = pawnOfEvent(event);
-    if (pawn !== null) onPlay(pawn);
-  }
-  const handlePreview = (event) => onPreview(pawnOfEvent(event));
-  const clearPreview = () => onPreview(null);
+  previewed = null; // dernier personnage donné à onPreview
 
-  const listeners = [
-    [button, "click", handleRoll],
-    [choices, "click", handleChoice],
-    [choices, "pointerover", handlePreview],
-    [choices, "focusin", handlePreview],
-    [choices, "pointerleave", clearPreview],
-    [choices, "focusout", clearPreview],
-  ];
-  listeners.forEach(([target, type, listener]) => target.addEventListener(type, listener));
+  constructor(props) {
+    super(props);
+    followStore(this, props.store, ({ game, controls, focus, reconnections }) =>
+      ({ game, controls, focus, reconnections }));
+  }
+
+  didUpdate(oldProps, oldState) {
+    const { game, controls, focus } = this.state;
+    if (game?.status === "finished") {
+      if (this.hadChoiceFocus || this.hadButtonFocus) this.props.onGameOver();
+    } else if (controls.choices !== oldState.controls.choices) {
+      this.moveFocus();
+    }
+    if (controls.choices !== oldState.controls.choices) this.refreshPreview();
+    if (focus === oldState.focus) return;
+    if (focus.on === "dice") this.button.focus();
+    if (focus.on === "choice") this.focusChoice(focus.pawn);
+  }
+
+  hasChoiceFocus = () => Boolean(this.choiceList?.contains(document.activeElement));
+
+  focusChoice(pawn) {
+    this.choiceList.querySelector(`[data-pawn="${pawn}"]`)?.focus();
+  }
+
+  /**
+   * Les choix ont changé. On ne déplace le focus que s'il était déjà dans ce
+   * panneau : du bouton du dé vers le premier choix, puis d'un choix disparu vers
+   * le bouton. Un choix toujours proposé garde le focus tout seul, grâce à sa key.
+   */
+  moveFocus() {
+    const [first] = this.state.controls.choices;
+    if (first && (this.hadButtonFocus || (this.hadChoiceFocus && !this.hasChoiceFocus()))) {
+      this.focusChoice(first.pawn);
+    } else if (!first && this.hadChoiceFocus) this.button.focus();
+  }
+
+  preview(pawn) {
+    this.previewed = pawn;
+    this.props.onPreview(pawn);
+  }
+
+  /** L'aperçu est effacé pendant un envoi : il revient si le choix est encore là. */
+  refreshPreview() {
+    const isOffered = this.state.controls.choices.some(({ pawn }) => pawn === this.previewed);
+    this.preview(isOffered ? this.previewed : null);
+  }
 
   /** aria-disabled plutôt que disabled : le bouton garde le focus clavier. */
-  function setRollable(value) {
-    rollable = value;
-    button.setAttribute("aria-disabled", String(!value));
-  }
+  renderChoice = ({ pawn, campId, characterId, text }) => ({
+    tag: "button",
+    key: pawn,
+    props: {
+      type: "button",
+      class: "choice",
+      dataPawn: String(pawn),
+      dataCamp: campId,
+      "aria-disabled": this.state.controls.isBusy ? "true" : null,
+      onClick: () => this.props.onPlay(pawn),
+      onPointerEnter: () => this.preview(pawn),
+      onPointerLeave: () => this.preview(null),
+      onFocus: () => this.preview(pawn),
+      onBlur: () => this.preview(null),
+    },
+    children: [
+      {
+        tag: "span",
+        props: { class: "choice__icon", dataIcon: characterId, "aria-hidden": "true" },
+        children: [{ tag: Icon, props: { name: characterId } }],
+      },
+      { tag: "span", props: { class: "choice__text" }, children: [text] },
+    ],
+  });
 
-  /** Affiche les personnages jouables ; le focus suit le déroulement du tour. */
-  function setChoices(items) {
-    const hadChoiceFocus = choices.contains(document.activeElement);
-    const focusedPawn = Number(document.activeElement?.dataset.pawn);
-    const hadButtonFocus = document.activeElement === button;
-    choices.replaceChildren(...items.map((item) => generateStructure(choiceStructure(item))));
-    mountIcons(choices);
-    // On ne déplace le focus que s'il était déjà dans ce panneau : du bouton
-    // du dé vers le premier choix, puis d'un choix disparu vers le bouton.
-    if (items.length > 0 && (hadButtonFocus || hadChoiceFocus)) {
-      focusChoice(items.some((item) => item.pawn === focusedPawn) ? focusedPawn : items[0].pawn);
-    } else if (hadChoiceFocus) button.focus();
+  render() {
+    const { game, controls, reconnections } = this.state;
+    const { canRoll, choices, message, version } = controls;
+    // Dernier moment pour le savoir : un élément retiré ou caché perd le focus.
+    this.hadChoiceFocus = this.hasChoiceFocus();
+    this.hadButtonFocus = document.activeElement === this.button;
+    return {
+      tag: "section",
+      props: {
+        id: "dice-panel", class: "dice-panel", "aria-labelledby": "dice-title",
+        hidden: !game || game.status === "waiting",
+      },
+      children: [
+        { tag: "h2", props: { id: "dice-title", class: "dice-panel__title" }, children: ["Dé"] },
+        { tag: Dice, props: { store: this.props.store } },
+        {
+          tag: "button",
+          props: {
+            type: "button",
+            class: "button button--primary dice-panel__button",
+            "aria-disabled": !canRoll,
+            hidden: game?.status === "finished",
+            onClick: () => canRoll && this.props.onRoll(),
+            ref: (element) => { this.button = element; },
+          },
+          children: ["Lancer le dé"],
+        },
+        // Dernier lancer, visible par tous. Pas de région aria-live : l'annonceur
+        // de l'écran lit déjà les lancers (pas de double lecture).
+        { tag: "p", props: { class: "dice-panel__result" }, children: [lastRollOf(game)] },
+        {
+          tag: "div",
+          props: {
+            class: "dice-panel__choices", role: "group", "aria-label": "Personnages à jouer",
+            ref: (element) => { this.choiceList = element; },
+          },
+          children: choices.map(this.renderChoice),
+        },
+        {
+          tag: "p",
+          props: { class: "dice-panel__message" },
+          children: [messageText(message, version, reconnections)],
+        },
+      ],
+    };
   }
-
-  function focusChoice(pawn) {
-    choices.querySelector(`[data-pawn="${pawn}"]`)?.focus();
-  }
-
-  return {
-    setRollable,
-    setChoices,
-    focusChoice,
-    focusButton: () => button.focus(),
-    /** Choix visibles mais sans effet pendant l'envoi. */
-    setBusy(busy) {
-      choices.querySelectorAll(".choice").forEach((choice) =>
-        choice.setAttribute("aria-disabled", String(busy)));
-      if (busy) setRollable(false);
-    },
-    showLastRoll(lastRoll, player) {
-      showFace(dice, lastRoll?.face ?? NO_FACE);
-      result.textContent = lastRollText(lastRoll, player);
-    },
-    roll: (face, signal) => rollTo(dice, face, signal),
-    showMessage(text) {
-      message.textContent = text ?? "";
-    },
-    hideButton(hidden) {
-      button.hidden = hidden;
-    },
-    dispose() {
-      listeners.forEach(([target, type, listener]) => target.removeEventListener(type, listener));
-    },
-  };
 }

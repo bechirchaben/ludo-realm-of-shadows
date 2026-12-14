@@ -1,28 +1,16 @@
 // Panneau des joueurs : nom, camp (couleur, motif et nom), personnages par
-// zone, rang, et joueur dont c'est le tour. Reconstruit à chaque nouvel état.
+// zone, rang, et joueur dont c'est le tour.
 
-import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
+import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { CAMPS, MAX_PLAYERS } from "../config/constants.js";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 
-/** @param {{id: string, titleId: string}} options */
-export function playersPanelStructure({ id, titleId }) {
-  return {
-    tag: "section",
-    props: { id, class: "players-panel", "aria-labelledby": titleId },
-    children: [
-      { tag: "h2", props: { id: titleId, class: "players-panel__title" }, children: ["Joueurs"] },
-      { tag: "ul", props: { class: "players-panel__list" } },
-    ],
-  };
-}
-
 const text = (tag, className, content) => ({ tag, props: { class: className }, children: [content] });
 
-/** Ligne d'un joueur. */
-function playerStructure(player, { isYou, isActive }) {
+/** Composant : ligne d'un joueur. */
+function PlayerLine({ player, isYou, isActive }) {
   const name = isYou ? `${player.name} (vous)` : player.name;
   const camp = `Camp ${campsById.get(player.camp).name}`;
   const details = player.left
@@ -38,7 +26,7 @@ function playerStructure(player, { isYou, isActive }) {
     props: {
       class: `player${isActive ? " player--active" : ""}${player.left ? " player--left" : ""}`,
       dataCamp: player.camp,
-      ...(isActive ? { "aria-current": "true" } : {}),
+      "aria-current": isActive ? "true" : null,
     },
     children: [
       // Échantillon du camp : même disque et même motif d'anneau que ses pions.
@@ -59,20 +47,35 @@ const FREE_SEAT = {
   children: ["Place libre"],
 };
 
-/** @param {HTMLElement} panel */
-export function setupPlayersPanel(panel) {
-  const list = panel.querySelector(".players-panel__list");
-  return {
-    show(game) {
-      const rows = game.players.map((player) =>
-        playerStructure(player, {
-          isYou: player.id === game.you,
-          isActive: game.turn?.playerId === player.id,
-        })
-      );
-      // Une fois la partie lancée, plus personne ne peut prendre une place.
-      while (game.status === "waiting" && rows.length < MAX_PLAYERS) rows.push(FREE_SEAT);
-      list.replaceChildren(...rows.map(generateStructure));
-    },
-  };
+export class PlayersPanel extends Component {
+  static propTypes = { store: "object" }; // game/gameStore.js : game
+
+  constructor(props) {
+    super(props);
+    followStore(this, props.store, ({ game }) => ({ game }));
+  }
+
+  renderList() {
+    const { game } = this.state;
+    if (!game) return [];
+    const lines = game.players.map((player) => ({
+      tag: PlayerLine,
+      key: player.id,
+      props: { player, isYou: player.id === game.you, isActive: game.turn?.playerId === player.id },
+    }));
+    // Une fois la partie lancée, plus personne ne peut prendre une place.
+    const freeSeats = game.status === "waiting" ? MAX_PLAYERS - lines.length : 0;
+    return [lines, Array(freeSeats).fill(FREE_SEAT)];
+  }
+
+  render() {
+    return {
+      tag: "section",
+      props: { id: "players", class: "players-panel", "aria-labelledby": "players-title" },
+      children: [
+        { tag: "h2", props: { id: "players-title", class: "players-panel__title" }, children: ["Joueurs"] },
+        { tag: "ul", props: { class: "players-panel__list" }, children: this.renderList() },
+      ],
+    };
+  }
 }

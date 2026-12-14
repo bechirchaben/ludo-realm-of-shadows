@@ -1,9 +1,9 @@
 @use "../abstracts" as *;
 
 // Contenu des arrêts du plateau : personnages présents, infobulle, aperçu de la
-// case d'arrivée. Le JS (src/board/pawnLayer.js) donne --pawn-columns, le
-// nombre de personnages par rangée quand une case en contient plusieurs, et
-// --pawn-lines, le nombre de rangées.
+// case d'arrivée. Quand une case contient plusieurs personnages, le JS
+// (src/board/boardView.js) lui donne --pawn-columns, le nombre de personnages par
+// rangée, et --pawn-lines, le nombre de rangées.
 .board {
   &__pawns {
     position: absolute;
@@ -150,7 +150,7 @@
 }
 
 // Affichage au survol ou au focus de la case, sauf après Échap (classe posée
-// sur le plateau par src/board/tooltips.js).
+// sur le plateau par src/board/board.js).
 .board:not(.board--tooltips-dismissed) .board__stop:is(:hover, :focus-visible) > .board__tooltip {
   visibility: visible;
   opacity: 1;

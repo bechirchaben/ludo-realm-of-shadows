@@ -1,8 +1,9 @@
-// Point d'entrée de l'interface du jeu : démarre l'application dans la page.
+// Point d'entrée de l'interface du jeu : affiche l'application dans la page.
 // Aucune logique ici : tout est dans les modules importés.
 //
-// L'application est chargée par un import dynamique : si un module manque ou ne
-// se charge pas (erreur réseau), on affiche un message au lieu d'un écran vide.
+// Le framework et l'application sont chargés par un import dynamique : si un
+// module manque ou ne se charge pas (erreur réseau), on affiche un message au
+// lieu d'un écran vide.
 
 const root = document.getElementById("root");
 
@@ -13,6 +14,13 @@ function showLoadError(error) {
   console.error(error);
 }
 
-import("./ui/app.js")
-  .then(({ startApp }) => startApp(root, { onFatalError: showLoadError }))
+Promise.all([import("../../../framework-js/src/framework.js"), import("./ui/app.js")])
+  .then(([{ render, unmount }, { App }]) => {
+    /** Un écran ne peut pas s'afficher : l'application est arrêtée avant le message. */
+    function onFatalError(error) {
+      unmount(root);
+      showLoadError(error);
+    }
+    render(root, { tag: App, props: { onFatalError } });
+  })
   .catch(showLoadError);

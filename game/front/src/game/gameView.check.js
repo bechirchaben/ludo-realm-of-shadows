@@ -1,0 +1,133 @@
+// Contrôle du déroulé d'une partie, sans navigateur : on regarde ce que la vue
+// écrit dans le store, ce qu'elle annonce, et dans quel ordre.
+//   node game/front/src/game/gameView.check.js
+
+import assert from "node:assert/strict";
+import { JOURNAL_LENGTH, PAWN_CAPTURE_MS, PAWN_STEP_MS } from "../config/constants.js";
+import { createGameStore } from "./gameStore.js";
+import { createGameView } from "./gameView.js";
+
+let passed = 0;
+async function check(description, test) {
+  await test();
+  passed += 1;
+  console.log(`OK  ${description}`);
+}
+
+const player = (id, seat, camp, name) => ({
+  id, seat, camp, name, rank: null, left: false,
+  pawns: ["horse", "knight", "mage", "thief"].map((character, pawn) => ({ pawn, character, progress: null })),
+});
+const alice = player(1, 1, "red", "Alice");
+const bob = player(2, 3, "green", "Bob");
+const waiting = (version, ...players) => ({
+  version, status: "waiting", you: 1, hostId: 1, rematch: false, players, turn: null, lastRoll: null,
+});
+const playing = (version, lastRoll = null) => ({
+  ...waiting(version, alice, bob), status: "playing", lastRoll,
+  turn: { playerId: 2, step: "roll", face: null, movablePawns: [], remainingMs: 60000, durationMs: 60000 },
+});
+const update = (game, ...events) => ({ game, events, receivedAt: 120 });
+
+/** Signal déjà coupé : les attentes passent tout de suite. */
+const skipped = AbortSignal.abort();
+
+function harness({ takesFocus = false } = {}) {
+  const store = createGameStore();
+  const log = [];
+  const view = createGameView({
+    store,
+    controls: { pause: () => log.push("pause"), resume: ({ version }) => log.push(`reprise ${version}`) },
+    announce: (text) => log.push(text),
+    setTitle: (title) => log.push(`titre ${title}`),
+    canAnimate: () => true,
+    takesFocus,
+  });
+  return { view, store, log, state: () => store.getState() };
+}
+
+await check("état affiché : partie, moment, dé, titre, annonce, puis commandes", () => {
+  const { view, log, state } = harness();
+  const game = playing(3, { playerId: 1, face: 5 });
+  view.begin();
+  view.settle(update(game), true);
+  assert.equal(state().game, game);
+  assert.equal(state().receivedAt, 120);
+  assert.deepEqual(state().dice, { face: 5, isRolling: false });
+  assert.deepEqual(log, ["pause", "titre Au tour de Bob", "Au tour de Bob.", "reprise 3"]);
+});
+
+await check("d'autres états attendent : les commandes ne reprennent pas", () => {
+  const { view, log } = harness();
+  view.settle(update(playing(3)), false);
+  assert.ok(!log.includes("reprise 3"));
+});
+
+await check("focus demandé une seule fois, en venant de l'accueil seulement", () => {
+  const entering = harness({ takesFocus: true });
+  entering.view.settle(update(waiting(1, alice)), true);
+  const request = entering.state().focus;
+  assert.equal(request.on, "waiting");
+  entering.view.settle(update(waiting(2, alice, bob)), true);
+  assert.equal(entering.state().focus, request);
+  const reloaded = harness();
+  reloaded.view.settle(update(playing(3)), true);
+  assert.equal(reloaded.state().focus, null);
+});
+
+await check("journal : le plus récent d'abord, longueur limitée, une key par ligne", () => {
+  const { view, state } = harness();
+  const roll = { type: "rolled", playerId: 1, extraRoll: false, turnCancelled: false, noMovePossible: false };
+  for (let face = 1; face <= 6; face++) view.report({ ...roll, face }, update(playing(3)));
+  view.report({ type: "timedOut", playerId: 2 }, update(playing(4)));
+  const { journal, highlight } = state();
+  assert.equal(journal.length, JOURNAL_LENGTH);
+  assert.deepEqual(journal.slice(0, 2).map(({ text }) => text), ["Temps écoulé pour Bob.", "Vous avez fait 6."]);
+  assert.equal(new Set(journal.map(({ id }) => id)).size, JOURNAL_LENGTH);
+  assert.equal(highlight, "Temps écoulé pour Bob.");
+});
+
+await check("événements racontés puis annoncés en une fois, avec le tour", () => {
+  const { view, log, state } = harness();
+  const game = playing(3);
+  view.report({ type: "started", playerId: 1 }, update(game));
+  view.report({ type: "rematch", playerId: 2 }, update(game));
+  assert.equal(state().rematchNews, "Bob relance une partie.");
+  view.settle(update(game), true);
+  assert.equal(log[1], "La partie commence à 2 joueurs. Bob relance une partie. Au tour de Bob.");
+});
+
+await check("lancer : le dé roule, puis montre la face du serveur", async () => {
+  const { view, store, state } = harness();
+  const seen = [];
+  store.subscribe(({ dice }) => seen.push(dice));
+  await view.animate({ type: "rolled", face: 4, playerId: 1 }, update(playing(3)), skipped);
+  assert.deepEqual(seen, [{ face: 0, isRolling: true }, { face: 4, isRolling: false }]);
+  assert.equal(state().game, null, "l'état vient seulement à la fin");
+});
+
+await check("déplacement : un glissement par case, puis le retour du capturé", async () => {
+  const { view, store } = harness();
+  const seen = [];
+  store.subscribe(({ slides }) => seen.push(slides));
+  const event = {
+    type: "moved", playerId: 1, pawn: 2, from: 3, to: 5, bounced: false, captured: [{ playerId: 2, pawn: 0 }],
+  };
+  await view.animate(event, update(playing(3)), new AbortController().signal);
+  const step = { campId: "red", pawn: 2, ms: PAWN_STEP_MS };
+  assert.deepEqual(seen, [
+    [{ ...step, progress: 4 }],
+    [{ ...step, progress: 5 }],
+    [{ campId: "green", pawn: 0, progress: null, ms: PAWN_CAPTURE_MS }],
+  ]);
+});
+
+await check("déplacement interrompu, ou joueur inconnu : rien ne glisse", async () => {
+  const { view, state } = harness();
+  const event = { type: "moved", playerId: 1, pawn: 2, from: 3, to: 5, bounced: false, captured: [] };
+  await view.animate(event, update(playing(3)), skipped);
+  await view.animate({ ...event, playerId: 9 }, update(playing(3)), new AbortController().signal);
+  assert.deepEqual(state().slides, []);
+});
+
+console.log(`\n${passed} vérifications réussies.`);

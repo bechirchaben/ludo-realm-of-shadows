@@ -1,21 +1,29 @@
-// Structure d'un personnage pour le moteur generateStructure du framework JS.
+// Composant : un personnage sur le plateau.
 //
-// Le personnage est décoratif pour les lecteurs d'écran : son nom est porté
-// par l'arrêt du plateau qui le contient, seul élément atteignable au clavier.
-// À l'écran, trois indices le distinguent sans la couleur : le motif de son
-// anneau (camp), son pictogramme (personnage) et l'infobulle de la case.
+// Il est décoratif pour les lecteurs d'écran : son nom est porté par la case qui
+// le contient, seul élément atteignable au clavier. À l'écran, trois indices le
+// distinguent sans la couleur : le motif de son anneau (camp), son pictogramme
+// (personnage) et l'infobulle de la case.
+
+import { Icon } from "./icons.js";
 
 /**
- * @param {{characterId: string, campId: string}} pawn
- * @returns {object} structure {tag, props, children}
+ * @param {{pawn: object, elementRef: (element: Element|null) => void}} props
+ *   pawn : voir boardState.js, avec `movable`
  */
-export function pawnStructure({ characterId, campId }) {
+export function Pawn({ pawn, elementRef }) {
+  const classes = ["pawn"];
+  if (pawn.movable) classes.push("pawn--movable");
+  if (pawn.isMoving) classes.push("pawn--moving");
   return {
     tag: "span",
-    props: { class: "pawn", dataCamp: campId, "aria-hidden": "true" },
+    props: { class: classes.join(" "), dataCamp: pawn.campId, "aria-hidden": "true", ref: elementRef },
     children: [
-      // Le pictogramme SVG est posé ensuite par mountIcons (board/icons.js).
-      { tag: "span", props: { class: "pawn__icon", dataIcon: characterId } },
+      {
+        tag: "span",
+        props: { class: "pawn__icon", dataIcon: pawn.characterId },
+        children: [{ tag: Icon, props: { name: pawn.characterId } }],
+      },
     ],
   };
 }

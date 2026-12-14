@@ -1,40 +1,34 @@
-// Petit client HTTP de l'API du jeu (docs/api.md) : envoie du JSON, joint le
-// jeton, limite l'attente et transforme tout échec en ApiError ou NetworkError.
-// Les réponses sont vérifiées avant d'être rendues (api/responses.js).
+// Demandes à l'API du jeu (docs/api.md), envoyées par le client HTTP du framework.
+// Tout échec devient une ApiError (refus du serveur) ou une NetworkError (aucune
+// réponse exploitable). Les réponses sont vérifiées avant d'être rendues
+// (api/responses.js). Vérifié par apiClient.check.js.
 
+import { HttpClient, ResponseError } from "../../../../framework-js/src/framework.js";
 import { API_ROOT, REQUEST_TIMEOUT_MS } from "../config/constants.js";
 import { NetworkError, toApiError } from "./apiErrors.js";
 import { readEntry, readState } from "./responses.js";
 
+const http = new HttpClient({
+  baseUrl: API_ROOT,
+  timeout: REQUEST_TIMEOUT_MS,
+  retries: 0, // game/gameSync.js redemande déjà l'état, à son rythme
+  fetchOptions: { cache: "no-store" },
+});
+
+const isSuccess = (status) => status >= 200 && status < 300;
+
+/** @returns {Promise<unknown>} contenu de la réponse, ou null si elle est vide (204) */
 async function request(method, path, { token, body, signal } = {}) {
-  const headers = { Accept: "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (body) headers["Content-Type"] = "application/json";
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-
-  let response;
-  let text;
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
   try {
-    response = await fetch(`${API_ROOT}${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-      cache: "no-store",
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
-    text = await response.text();
+    return await http.request(method, path, { headers, body, signal });
   } catch (error) {
-    throw new NetworkError("Le serveur n'a pas répondu.", error);
+    // Réseau coupé, délai dépassé ou demande annulée.
+    if (!(error instanceof ResponseError)) throw new NetworkError("Le serveur n'a pas répondu.", error);
+    // Le framework signale ainsi un JSON illisible, même si le serveur a dit oui.
+    if (isSuccess(error.status)) throw new NetworkError("Réponse du serveur hors contrat.", error);
+    throw toApiError(error.status, error.body);
   }
-
-  let content = null;
-  try {
-    content = JSON.parse(text);
-  } catch {
-    // Pas du JSON (page d'erreur du serveur web, par exemple) : traité dessous.
-  }
-  if (!response.ok) throw toApiError(response.status, content);
-  return content;
 }
 
 /** Vérifie la forme d'une réponse ; hors contrat, c'est une réponse illisible. */

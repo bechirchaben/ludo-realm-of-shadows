@@ -171,6 +171,20 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-14 — Réécrire l'écran du jeu avec le framework JS
+
+- **Besoin** (Florian, sujet) : le jeu doit vraiment fonctionner avec le framework JS. Il n'en utilisait qu'une fonction,
+  `generateStructure`.
+- **Décision** : chaque écran et chaque panneau devient un composant. Pendant une partie, un seul état partagé (store) dit ce
+  qu'il faut afficher : la synchronisation et la file d'événements le remplissent, les composants le lisent. Personne d'autre ne
+  modifie la page.
+- **Ce qui ne change pas** : l'écran, les textes, les classes CSS, les adresses de l'API et les modules de calcul
+  (synchronisation, trajets des pions, messages), qui ne connaissent pas la page.
+- **En trois lots**, le jeu restant jouable après chacun : l'accueil et l'appel au serveur ; l'écran de partie et ses
+  panneaux ; le plateau, le plus délicat à cause des animations.
+- **Écarté** : tout réécrire d'un coup (erreurs difficiles à retrouver) ; un routeur (deux écrans choisis par la session, pas par
+  l'adresse).
+
 ## 2026-12-14 — Compléter le framework JS, puis l'utiliser dans le jeu
 
 - **Besoin** (Florian) : le jeu doit fonctionner **avec** les frameworks du projet. Or il n'utilisait du framework JS que

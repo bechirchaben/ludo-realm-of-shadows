@@ -31,10 +31,15 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Écran du jeu écrit avec le framework JS** (14/12/2026, demande de Florian, à relire par @OTCHO00) : accueil, salle
+  d'attente, panneaux, fenêtre « Quitter », plateau et pions sont des composants ; un état partagé par partie (schéma dans
+  `docs/architecture.md`). Rien ne change à l'écran, sauf un petit saut en moins quand 2 pions sont capturés ensemble. Vérifié :
+  152 contrôles du jeu (`npm test`), 416 comparaisons avec l'ancienne version dans Edge, vraie partie complète à 2 (273
+  lancers) avec relance. Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
 - **Framework JS complet** (14/12/2026, demande de Florian, à relire par @OTCHO00) : composants avec état et cycle de vie,
   DOM virtuel avec comparaison, état partagé, routeurs avec paramètres et accès réservés, client HTTP, vérification des
-  propriétés. Répond à la note du prof et à la partie B3 du sujet, sauf la mini-application (`demo-app/`), à faire. Vérifié : 68 contrôles avec Node, 78 dans Edge, et le jeu
-  inchangé. Le jeu ne l'utilise pas encore entièrement (étape suivante). Pas vérifié : Firefox, Safari, lecteur d'écran.
+  propriétés. Répond à la note du prof et à la partie B3 du sujet, sauf la mini-application (`demo-app/`), à faire.
+  Vérifié : 68 contrôles avec Node, 78 dans Edge. Pas vérifié : Firefox, Safari, lecteur d'écran.
 - **Quitter et relancer une partie** (14/12/2026, demande de Florian) : bouton « Quitter la partie » en bas à droite, avec
   une fenêtre de confirmation Oui / Non ; à deux, l'autre gagne, à trois ou quatre la partie continue. À la fin, « Relancer
   la partie » ouvre une nouvelle salle d'attente où les autres peuvent entrer. Vérifié : règles (82 contrôles, dont 900
@@ -115,8 +120,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 - Framework PHP : ajouter les classes de données génériques (entités, repositories), le constructeur de requêtes et la
   CLI demandés par le sujet ; déplacer les exemples (contacts, utilisateurs) vers `demo-app/` (agent backend, avec accord).
-- Framework JS : réécrire les écrans du jeu avec lui, sans rien changer à l'écran (étape 2, demande de Florian) ;
-  déplacer les vues d'exemple vers `demo-app/` (agent frontend, avec accord).
+- Framework JS : mini-application `demo-app/` de moins de 300 lignes, demandée par le sujet, avec les vues d'exemple
+  (agent frontend, avec accord).
 - Framework SASS : grille, mixins (responsive, focus visible), composants génériques (champ, conteneur, modale,
   notification, badge, avatar, onglets), tailles de bouton, `prefers-reduced-motion`.
 - Trancher en équipe les décisions sur les règles du jeu (document en ligne « Règles du jeu : décisions à trancher »,

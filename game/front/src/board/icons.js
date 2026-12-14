@@ -1,14 +1,6 @@
-// Pictogrammes du plateau, dessinés en SVG simple (aucun fichier externe,
-// aucune bibliothèque d'icônes). Chaque forme est remplie avec la couleur du
-// texte de son parent (currentColor) : elle suit donc le thème.
-//
-// Pourquoi pas generateStructure ? Le moteur du framework JS crée les
-// éléments avec document.createElement, qui ne produit que du HTML : un <svg>
-// créé ainsi ne s'affiche pas. On construit donc les pictogrammes ici avec
-// document.createElementNS, puis on les pose dans les emplacements marqués
-// data-icon de la structure (voir mountIcons).
-
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+// Pictogrammes du jeu, dessinés en SVG simple (aucun fichier externe, aucune
+// bibliothèque d'icônes). Chaque forme est remplie avec la couleur du texte de
+// son parent (currentColor) : elle suit donc le thème.
 
 // Repère de dessin : un carré de 24 × 24 unités, dont on connaît le centre
 // (pour les rotations).
@@ -53,44 +45,25 @@ const ICONS = Object.freeze({
 });
 
 /**
- * Crée le SVG d'un pictogramme. Il est décoratif (aria-hidden) : le nom
- * accessible est porté par l'élément interactif qui le contient.
- * @param {string} name clé de ICONS
- * @returns {SVGSVGElement}
+ * Composant : { tag: Icon, props: { name: "horse" } }. Le pictogramme est
+ * décoratif (aria-hidden) : le nom accessible est porté par l'élément interactif
+ * qui le contient.
+ * @param {{name: string}} props clé de ICONS
  */
-export function createIcon(name) {
+export function Icon({ name }) {
   const icon = ICONS[name];
-  if (!icon) {
-    throw new Error(`Pictogramme inconnu : ${name}`);
-  }
-  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-  svg.setAttribute("viewBox", VIEW_BOX);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.setAttribute("class", "icon");
-
-  const path = document.createElementNS(SVG_NAMESPACE, "path");
-  path.setAttribute("d", icon.d);
-  path.setAttribute("fill", "currentColor");
-  if (icon.evenodd) {
-    path.setAttribute("fill-rule", "evenodd");
-  }
-  if (icon.rotate) {
-    path.setAttribute(
-      "transform",
-      `rotate(${icon.rotate} ${VIEW_BOX_CENTER} ${VIEW_BOX_CENTER})`
-    );
-  }
-  svg.appendChild(path);
-  return svg;
-}
-
-/**
- * Pose le pictogramme demandé dans chaque élément marqué data-icon="nom".
- * @param {Element} root
- */
-export function mountIcons(root) {
-  for (const holder of root.querySelectorAll("[data-icon]")) {
-    holder.appendChild(createIcon(holder.dataset.icon));
-  }
+  if (!icon) throw new Error(`Pictogramme inconnu : ${name}`);
+  return {
+    tag: "svg",
+    props: { viewBox: VIEW_BOX, "aria-hidden": "true", focusable: "false", class: "icon" },
+    children: [{
+      tag: "path",
+      props: {
+        d: icon.d,
+        fill: "currentColor",
+        "fill-rule": icon.evenodd ? "evenodd" : null,
+        transform: icon.rotate ? `rotate(${icon.rotate} ${VIEW_BOX_CENTER} ${VIEW_BOX_CENTER})` : null,
+      },
+    }],
+  };
 }

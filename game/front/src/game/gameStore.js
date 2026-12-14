@@ -1,0 +1,42 @@
+// État partagé d'une partie (« store ») : tout ce que l'écran doit montrer. Il y
+// en a un par partie, créé par ui/gameScreen.js. La synchronisation, la file
+// d'événements et les commandes le remplissent ; les composants le lisent.
+
+import { createStore } from "../../../../framework-js/src/framework.js";
+import { NO_FACE } from "../config/constants.js";
+import { leaveConsequence } from "./departure.js";
+
+const LOADING_TEXT = "Chargement de la partie…";
+
+/**
+ * Deux sortes de champs. Un ÉTAT dit ce qui est affiché. Une DEMANDE est faite
+ * une fois : c'est un nouvel objet à chaque fois, même si son contenu est le
+ * même, et celui à qui elle s'adresse la reconnaît à cela.
+ */
+export const createGameStore = () => createStore({
+  // --- États ---
+  game: null, // partie affichée (docs/api.md) ; null : pas encore reçue
+  receivedAt: 0, // moment de sa réception (performance.now()), pour le minuteur
+  dice: { face: NO_FACE, isRolling: false }, // face : la dernière connue
+  controls: { // commandes du joueur, écrites par game/turnControls.js
+    canRoll: false,
+    isBusy: false, // envoi ou animation en cours : les choix ne répondent plus
+    choices: [], // personnages à jouer : [{ pawn, campId, characterId, text }]
+    message: null, // refus ou panne (ui/panelMessage.js)
+    version: null, // version de la partie à laquelle correspondent ces commandes
+  },
+  target: null, // case d'arrivée montrée en aperçu, ex. "circuit-12"
+  selection: null, // phrase « Case sélectionnée », sous le plateau
+  journal: [], // [{ id, text }], la ligne la plus récente d'abord
+  highlight: null, // dernier fait marquant, répété près du tour
+  rematchNews: null, // qui a relancé une partie ; null : inconnu
+  status: LOADING_TEXT, // bandeau du haut : chargement ou connexion perdue
+  reconnections: 0, // nombre de fois où la connexion est revenue
+  leaveText: leaveConsequence(null), // ce que l'on perd en quittant
+
+  // --- Demandes ---
+  focus: null, // { on: "waiting" | "turn" | "dice" | "choice" | "result" | "leave", pawn? }
+  leaveRequest: null, // {} : ouvrir la fenêtre « Quitter »
+  announcement: null, // { text } à lire par les lecteurs d'écran
+  slides: [], // personnages à faire glisser : [{ campId, pawn, progress, ms }]
+});

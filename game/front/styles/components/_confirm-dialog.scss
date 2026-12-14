@@ -1,6 +1,6 @@
 @use "../abstracts" as *;
 
-// Fenêtre de confirmation au milieu de l'écran (src/ui/confirmDialog.js).
+// Fenêtre de confirmation au milieu de l'écran (src/game/leaveControl.js).
 .confirm-dialog {
   @include panel;
 

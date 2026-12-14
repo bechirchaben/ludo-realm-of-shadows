@@ -1,8 +1,8 @@
 @use "../abstracts" as *;
 
-// Camp qui joue (classes posées par src/board/activeCamp.js) : son écurie
-// s'illumine, son nom devient « ▶ Rouge joue » et son chemin de finition
-// s'allume. Au début du tour, l'éclat bat doucement, puis il reste fixe.
+// Camp qui joue (classes posées par src/board/boardView.js) : son écurie
+// s'illumine, son nom devient « ▶ Rouge joue » (ou « ▶ À vous ! ») et son chemin
+// de finition s'allume. Au début du tour, l'éclat bat doucement, puis il reste fixe.
 //
 // Tout est fait avec des ombres, sans position ni z-index : l'écurie reste sous
 // les cases, l'éclat ne peut donc couvrir ni un pion voisin, ni un contour de

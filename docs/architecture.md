@@ -30,6 +30,38 @@ est dans `docs/api.md`.
 | `no-code/` | Exports des scénarios n8n |
 | `docs/` | Dossier, ADR, contrat d'API, OpenAPI, charte, journaux |
 
+## Comment l'écran du jeu fonctionne (`game/front/src/`)
+
+Tout l'écran est fait de composants du framework JS. Un composant dit ce qui doit être affiché pour des données ; le framework
+modifie dans la page seulement ce qui a changé. Les informations circulent dans un seul sens :
+
+```
+ serveur ─► gameSync ─► eventPlayer ─► gameView ─┐
+            (demande     (joue les      (déroulé) ├─► STORE ─► composants ─► page
+             l'état)      événements)             │  (état partagé,    │
+ clic du joueur ─► actions ─► turnControls ───────┘   un par partie)   │
+       ▲                                                               │
+       └───────────────────────────────────────────────────────────────┘
+```
+
+- Un panneau ne modifie jamais un autre panneau : il appelle une action, l'action écrit dans le store (`game/gameStore.js`), et
+  chaque composant concerné se redessine.
+- Le store contient des **états** (la partie, le dé, le journal) et des **demandes** faites une seule fois (place le focus ici, fais
+  glisser ce personnage, annonce cette phrase).
+- **Glissement d'un personnage** : on note où il est à l'écran, on change sa case, puis on l'anime depuis l'ancienne position.
+
+| Dossier | Contenu |
+|---|---|
+| `ui/` | `app.js` choisit l'écran (accueil ou partie), `gameScreen.js` relie tout ce qui fait une partie, annonces, messages |
+| `api/` | Demandes au serveur avec le client HTTP du framework, contrôle des réponses, erreurs, session de l'onglet |
+| `game/` | Synchronisation, file d'événements, store, commandes du joueur, phrases, quitter |
+| `board/` | Plateau : calcul des cases et des trajets, places des personnages, clavier, glissements |
+| `dice/`, `turn/`, `players/`, `journal/` | Un panneau chacun |
+| `lobby/` | Accueil, formulaires, salle d'attente |
+| `config/`, `utils/` | Réglages, petits outils |
+
+Les modules de calcul ne connaissent pas la page : ils sont vérifiés par les fichiers `*.check.js` (`npm test`).
+
 ## Plan par étapes
 
 Chaque étape se termine par : vérifications passées, relecture du vérificateur, essai par l'utilisateur, commit.

@@ -1,113 +1,96 @@
-// Structure de l'écran de partie pour le moteur generateStructure du framework
-// JS : bandeaux, plateau, aide, panneaux du tour et du dé, joueurs, journal, puis
-// le bouton pour quitter et sa fenêtre.
+// Disposition de l'écran de partie : bandeaux, plateau, aide, panneaux du tour et
+// du dé, joueurs, journal, puis le bouton pour quitter et sa fenêtre.
 
-import { headerStructure, identityStructure } from "./appHeader.js";
+import { Board } from "../board/board.js";
+import { DicePanel } from "../dice/dicePanel.js";
+import { LeaveButton, LeaveDialog } from "../game/leaveControl.js";
+import { JournalPanel } from "../journal/journalPanel.js";
+import { WaitingPanel } from "../lobby/waitingPanel.js";
+import { PlayersPanel } from "../players/playersPanel.js";
+import { ResultBanner } from "../players/resultBanner.js";
+import { TurnPanel } from "../turn/turnPanel.js";
+import { Announcer } from "./announcer.js";
+import { AppHeader, Identity } from "./appHeader.js";
+import { NoticeLine } from "./noticeLine.js";
 
-// Identifiants des éléments que les modules retrouvent après le rendu.
-export const IDS = Object.freeze({
-  board: "board",
-  boardHelp: "board-help",
-  boardSelection: "board-selection",
-  status: "connection-status",
-  waiting: "waiting-room",
-  waitingTitle: "waiting-title",
-  result: "result",
-  resultTitle: "result-title",
-  turn: "turn",
-  turnTitle: "turn-title",
-  dice: "dice-panel",
-  diceTitle: "dice-title",
-  players: "players",
-  playersTitle: "players-title",
-  journal: "journal",
-  journalTitle: "journal-title",
-  leave: "leave-game",
-  leaveDialog: "leave-dialog",
-  announcer: "announcer",
-});
+const BOARD_HELP = "Au clavier : Tab pour entrer dans le plateau, flèches pour passer d'une case à "
+  + "l'autre, Entrée ou Espace (ou un clic) pour jouer le personnage de la case s'il est "
+  + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle.";
 
-/** Texte de la zone « Case sélectionnée » (label : nom de l'arrêt activé). */
-export function selectionText(label) {
-  return `Case sélectionnée : ${label}`;
-}
+const box = (className, children) => ({ tag: "div", props: { class: className }, children });
 
 /**
- * L'ordre de lecture et de tabulation : bandeaux, plateau et son aide, tour et dé,
- * joueurs et journal, quitter. Sur mobile, c'est aussi l'ordre à l'écran, sauf l'aide,
- * affichée après les panneaux.
- * @param {{board: object, waiting: object, result: object, turn: object, dice: object,
- *   players: object, journal: object, leave: object, leaveDialog: object}} parts
- *   structures des panneaux
- * @returns {object} structure {tag, props, children}
+ * Composant. L'ordre de lecture et de tabulation est celui du code. Sur mobile,
+ * c'est aussi l'ordre à l'écran, sauf l'aide, affichée après les panneaux.
+ * @param {{
+ *   store: object,
+ *   campId: string|null,
+ *   actions: object
+ * }} props campId : camp du joueur ; data-camp colore l'en-tête (layout/_app.scss)
+ *   et le fond de la page (base/_page.scss) ; actions : voir gameScreen.js
  */
-export function gameStructure({
-  board, waiting, result, turn, dice, players, journal, leave, leaveDialog,
-}) {
+export function GameLayout({ store, campId, actions }) {
+  const { announce, requestFocus } = actions;
+  const status = { store, field: "status", id: "connection-status", class: "status" };
+  const selection = { store, field: "selection", id: "board-selection", class: "app__selection" };
+  const waiting = {
+    store, announce, onStart: actions.start, onGameStarted: () => requestFocus("dice"),
+  };
+  const result = {
+    store, announce, askRematch: actions.askRematch, onRematch: actions.onRematch,
+  };
+  const board = {
+    store,
+    onPlay: actions.play,
+    onPreview: actions.preview,
+    onInspect: actions.inspect,
+    onSelectionChange: actions.select,
+    onAmbiguous: actions.chooseInPanel,
+    onShown: actions.boardShown,
+  };
+  const dice = {
+    store,
+    onRoll: actions.roll,
+    onPlay: actions.play,
+    onPreview: actions.preview,
+    onGameOver: () => requestFocus("result"),
+  };
   return {
     tag: "div",
-    props: { class: "app app--game" },
+    props: { class: "app app--game", dataCamp: campId },
     children: [
-      headerStructure([identityStructure()]),
+      { tag: AppHeader, children: [{ tag: Identity, props: { campId } }] },
       {
         tag: "main",
         props: { class: "app__main" },
         children: [
-          {
-            tag: "div",
-            props: { class: "app__top" },
-            children: [
-              // Chargement ou connexion perdue. Pas de région aria-live :
-              // l'annonceur lit déjà ces messages.
-              { tag: "p", props: { id: IDS.status, class: "status" }, children: ["Chargement de la partie…"] },
-              waiting,
-              result,
-            ],
-          },
-          {
-            tag: "div",
-            props: { class: "app__center" },
-            children: [
-              {
-                tag: "div",
-                props: { class: "app__board-area" },
-                children: [
-                  board,
-                  {
-                    tag: "p",
-                    props: { id: IDS.boardSelection, class: "app__selection", hidden: "" },
-                  },
-                ],
-              },
-              {
-                tag: "p",
-                props: { id: IDS.boardHelp, class: "app__help" },
-                children: [
-                  "Au clavier : Tab pour entrer dans le plateau, flèches pour passer d'une case à "
-                    + "l'autre, Entrée ou Espace (ou un clic) pour jouer le personnage de la case s'il est "
-                    + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle.",
-                ],
-              },
-            ],
-          },
-          {
-            tag: "div",
-            props: { class: "app__panels" },
-            children: [
-              { tag: "div", props: { class: "app__side app__side--turn" }, children: [turn, dice] },
-              { tag: "div", props: { class: "app__side app__side--players" }, children: [players, journal] },
-            ],
-          },
-          leave,
+          box("app__top", [
+            { tag: NoticeLine, props: status },
+            { tag: WaitingPanel, props: waiting },
+            { tag: ResultBanner, props: result },
+          ]),
+          box("app__center", [
+            box("app__board-area", [{ tag: Board, props: board }, { tag: NoticeLine, props: selection }]),
+            { tag: "p", props: { id: "board-help", class: "app__help" }, children: [BOARD_HELP] },
+          ]),
+          box("app__panels", [
+            box("app__side app__side--turn", [
+              { tag: TurnPanel, props: { store, onLow: actions.warnLowTime } },
+              { tag: DicePanel, props: dice },
+            ]),
+            box("app__side app__side--players", [
+              { tag: PlayersPanel, props: { store } },
+              { tag: JournalPanel, props: { store } },
+            ]),
+          ]),
+          { tag: LeaveButton, props: { store, onOpen: actions.openLeave } },
         ],
       },
-      leaveDialog,
-      // Région d'annonces : présente dès le départ (une région ajoutée en même
-      // temps que son message n'est pas toujours lue).
       {
-        tag: "p",
-        props: { id: IDS.announcer, class: "visually-hidden", "aria-live": "polite", "aria-atomic": "true" },
+        tag: LeaveDialog,
+        props: { store, onLeave: actions.leave, onClosed: () => requestFocus("leave") },
       },
+      { tag: Announcer, props: { store } },
     ],
   };
 }

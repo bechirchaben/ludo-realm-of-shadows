@@ -1,14 +1,21 @@
-// Vue du plateau : transforme le modèle (boardModel.js) en structure pour le
-// moteur generateStructure du framework JS. Aucune règle du jeu ici.
+// Cases et écuries du plateau : composants fonctions. Ils calculent tout ce qui se
+// voit (nom, infobulle, classes, place des personnages) à partir du modèle
+// (boardModel.js) et de `view`, préparé par board/board.js :
+//   pawns                    personnages affichés (boardState.js), avec `movable`
+//   current                  case atteinte avec la touche Tab
+//   target                   case d'arrivée montrée en aperçu, ou null
+//   activeCampId, isMyTurn   camp qui joue (null : aucun), et si c'est le mien
+//   keepElement              retient un élément de la page sous un nom
+// Aucune règle du jeu ici.
 //
-// Le plateau est une grille CSS : chaque élément reçoit sa place par les
-// variables --row, --col et --span (lues par components/_board.scss).
-// Chaque case et chaque emplacement de base est un « arrêt » de la navigation
-// au clavier : un bouton avec un nom accessible et sa position sur la grille
-// (data-row, data-col, data-span). Les personnages sont posés ensuite dans leur
-// emplacement (data-place) par board/pawnLayer.js.
+// Le plateau est une grille CSS : chaque élément reçoit sa place par les variables
+// --row, --col et --span (lues par components/_board.scss).
 
-import { stopLabel } from "./boardModel.js";
+import { GRID_SIZE } from "../config/constants.js";
+import { pawnName, stopLabel } from "./boardModel.js";
+import { byArrival, pawnsAt } from "./boardState.js";
+import { Icon } from "./icons.js";
+import { Pawn } from "./pawnView.js";
 
 // Les lignes d'une grille CSS sont numérotées à partir de 1, les cases du
 // modèle à partir de 0.
@@ -18,80 +25,109 @@ const FIRST_GRID_LINE = 1;
 // plateau, elle s'aligne sur la case pour ne pas sortir de l'écran.
 const EDGE_COLUMNS = 3;
 
+const MY_TURN_TEXT = "À vous !";
+
 /** Place un élément dans la grille de son parent. */
 function placement(row, col, span) {
   return `--row: ${row + FIRST_GRID_LINE}; --col: ${col + FIRST_GRID_LINE}; --span: ${span}`;
 }
 
-/**
- * Propriétés communes à tous les arrêts du clavier. Ils sont tous hors de
- * l'ordre de tabulation (tabindex -1) : la navigation au clavier en remet un
- * seul à 0 (« roving tabindex »).
- */
-function stopProps(stop, className) {
-  const { row, col, size, place } = stop;
-  return {
-    type: "button",
-    class: `board__stop ${className}`,
-    "aria-label": stopLabel(stop, []),
-    dataPlace: place,
-    tabindex: "-1",
-    dataRow: String(row),
-    dataCol: String(col),
-    dataSpan: String(size),
-  };
+/** Case partagée : les personnages sont rangés en carré (2 × 2, 3 × 3…). */
+function pawnGrid(count) {
+  const columns = Math.ceil(Math.sqrt(count));
+  return `--pawn-columns: ${columns}; --pawn-lines: ${Math.ceil(count / columns)}`;
 }
 
+/** Élément masqué aux lecteurs d'écran : le nom de la case dit déjà tout. */
+const decoration = (className, children = []) =>
+  ({ tag: "span", props: { class: className, "aria-hidden": "true" }, children });
+
 /**
- * Contenu commun d'un arrêt : la place des personnages et une infobulle avec
- * leurs noms. Décoratif : le nom accessible est celui du bouton.
+ * Arrêt du clavier : case ou emplacement d'écurie. C'est un bouton, avec un nom
+ * accessible, ses personnages et une infobulle avec leurs noms. Un seul arrêt est
+ * dans l'ordre de tabulation, les flèches mènent aux autres (« roving tabindex »).
+ * `children` : ce qui est dessiné sous les personnages.
  */
-function contentsStructure() {
-  return [
-    { tag: "span", props: { class: "board__pawns", "aria-hidden": "true" } },
-    { tag: "span", props: { class: "board__tooltip", "aria-hidden": "true" } },
+function Stop({ stop, classes, position, campId, view, children }) {
+  const pawns = pawnsAt(view.pawns, stop.place);
+  const isShared = pawns.length > 1;
+  const names = pawns.map((pawn) => pawnName(pawn.characterId, pawn.campId));
+  const allClasses = [
+    "board__stop",
+    ...classes,
+    isShared && "board__stop--shared",
+    pawns.some((pawn) => pawn.movable) && "board__stop--playable",
+    stop.place === view.target && "board__stop--target",
   ];
+  return {
+    tag: "button",
+    props: {
+      type: "button",
+      class: allClasses.filter(Boolean).join(" "),
+      "aria-label": stopLabel(stop, pawns),
+      dataPlace: stop.place,
+      dataCamp: campId,
+      tabindex: stop.place === view.current ? "0" : "-1",
+      style: isShared ? `${position}; ${pawnGrid(pawns.length)}` : position,
+      ref: view.keepElement(stop.place),
+    },
+    children: [
+      ...children,
+      decoration("board__pawns", byArrival(pawns).map((pawn) => ({
+        tag: Pawn, key: pawn.key, props: { pawn, elementRef: view.keepElement(pawn.key) },
+      }))),
+      decoration("board__tooltip", [names.join("\n") || null]),
+    ],
+  };
+}
+
+const STAR = {
+  tag: "span",
+  props: { class: "board__star", dataIcon: "star" },
+  children: [{ tag: Icon, props: { name: "star" } }],
+};
+
+/** Case du circuit ou d'un chemin de finition (« couloir »). */
+export function Cell({ cell, view }) {
+  const isHome = cell.kind === "home";
+  const classes = [
+    "board__cell",
+    `board__cell--${cell.kind}`,
+    cell.col < EDGE_COLUMNS && "board__stop--left-edge",
+    cell.col >= GRID_SIZE - EDGE_COLUMNS && "board__stop--right-edge",
+    cell.isSafe && "board__cell--safe",
+    cell.isStart && "board__cell--start",
+    cell.side && `board__cell--from-${cell.side}`,
+    cell.isFinish && "board__cell--finish",
+    isHome && cell.campId === view.activeCampId && "board__cell--active",
+  ];
+  const position = placement(cell.row, cell.col, cell.size);
+  return {
+    tag: Stop,
+    props: { stop: cell, classes, position, campId: cell.campId, view },
+    children: [
+      // Arrivée : sa forme, case et pointe vers le centre, est dessinée en dessous.
+      cell.isFinish && decoration("board__goal"),
+      // Couloir : de 2 à 6, le dé qui mène à la case.
+      isHome && decoration("board__number", [String(cell.number)]),
+      cell.isSafe && STAR,
+    ],
+  };
 }
 
 /**
- * Numéro d'une case du couloir : de 2 à 6, le dé qui y mène. Décoratif pour les lecteurs d'écran : le
- * nom de la case le dit déjà.
+ * Écurie d'un camp : un groupe nommé, un emplacement par personnage. Quand c'est à
+ * ce camp de jouer, elle s'allume et son nom change : un indice de plus que la
+ * couleur. Les lecteurs d'écran ont déjà le nom du groupe et l'annonce du tour.
  */
-function numberStructure(number) {
-  return { tag: "span", props: { class: "board__number", "aria-hidden": "true" }, children: [String(number)] };
-}
-
-/** Case du circuit ou d'un chemin de finition. */
-function cellStructure(cell, boardSize) {
-  const classes = ["board__cell", `board__cell--${cell.kind}`];
-  if (cell.col < EDGE_COLUMNS) classes.push("board__stop--left-edge");
-  if (cell.col >= boardSize - EDGE_COLUMNS) classes.push("board__stop--right-edge");
-  if (cell.isSafe) classes.push("board__cell--safe");
-  if (cell.isStart) classes.push("board__cell--start");
-  if (cell.side) classes.push(`board__cell--from-${cell.side}`);
-  if (cell.isFinish) classes.push("board__cell--finish");
-
-  const props = {
-    ...stopProps(cell, classes.join(" ")),
-    style: placement(cell.row, cell.col, cell.size),
-  };
-  if (cell.campId) {
-    props.dataCamp = cell.campId;
-  }
-  const children = contentsStructure();
-  if (cell.isSafe) children.unshift({ tag: "span", props: { class: "board__star", dataIcon: "star" } });
-  if (cell.kind === "home") children.unshift(numberStructure(cell.number));
-  // Arrivée : sa forme, case et pointe vers le centre, est dessinée en dessous.
-  if (cell.isFinish) children.unshift({ tag: "span", props: { class: "board__goal", "aria-hidden": "true" } });
-  return { tag: "button", props, children };
-}
-
-/** Base (écurie) d'un camp : un groupe nommé, un emplacement par personnage. */
-function baseStructure(base) {
+export function Base({ base, view }) {
+  const { yard } = base;
+  const isActive = base.campId === view.activeCampId;
+  const activeName = view.isMyTurn ? MY_TURN_TEXT : `${base.campLabel} joue`;
   return {
     tag: "div",
     props: {
-      class: "camp-base",
+      class: isActive ? "camp-base camp-base--active" : "camp-base",
       role: "group",
       "aria-label": base.label,
       dataCamp: base.campId,
@@ -103,44 +139,19 @@ function baseStructure(base) {
         props: {
           class: "camp-base__yard",
           "aria-hidden": "true",
-          style: placement(base.yard.row, base.yard.col, base.yard.size),
+          style: placement(yard.row, yard.col, yard.size),
         },
       },
-      // Nom visible du camp : un indice de plus que la couleur. Masqué aux
-      // lecteurs d'écran, qui ont déjà le nom du groupe.
-      { tag: "span", props: { class: "camp-base__name", "aria-hidden": "true" }, children: [base.campLabel] },
+      decoration("camp-base__name", [isActive ? activeName : base.campLabel]),
       ...base.slots.map((slot) => ({
-        tag: "button",
+        tag: Stop,
         props: {
-          ...stopProps(slot, "camp-base__slot"),
-          style: placement(slot.localRow, slot.localCol, slot.size),
+          stop: slot,
+          classes: ["camp-base__slot"],
+          position: placement(slot.localRow, slot.localCol, slot.size),
+          view,
         },
-        children: contentsStructure(),
       })),
-    ],
-  };
-}
-
-/**
- * Structure complète du plateau.
- * @param {ReturnType<import("./boardModel.js").buildBoardModel>} model
- * @param {{id: string, describedBy: string}} options identifiants à relier
- */
-export function boardStructure(model, { id, describedBy }) {
-  return {
-    tag: "div",
-    props: {
-      id,
-      class: "board",
-      role: "group",
-      "aria-label": "Plateau de jeu",
-      "aria-describedby": describedBy,
-      // Cases de chaque côté de la ligne du milieu, plus large.
-      style: `--side-cells: ${Math.floor(model.size / 2)}`,
-    },
-    children: [
-      ...model.cells.map((cell) => cellStructure(cell, model.size)),
-      ...model.bases.map(baseStructure),
     ],
   };
 }

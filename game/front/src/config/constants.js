@@ -78,6 +78,8 @@ export const BASE_SLOTS = Object.freeze([
 
 // Nombre de faces du dé : une face vaut de 1 à DICE_FACES.
 export const DICE_FACES = 6;
+// Face du dé avant le premier lancer : aucun point.
+export const NO_FACE = 0;
 
 // Nombre maximal de 6 consécutifs dans un tour (le 3e arrête le tour).
 export const MAX_SIXES_IN_A_ROW = 3;

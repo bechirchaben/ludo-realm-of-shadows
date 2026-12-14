@@ -2,146 +2,158 @@
 // d'invitation à copier et, pour l'hôte, le bouton « Lancer la partie ». La
 // partie ne commence jamais seule : le serveur attend la demande de l'hôte.
 
-import { actionErrorMessage, NetworkError } from "../api/apiErrors.js";
+import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { playerCount, waitingAdvice } from "../game/gameMessages.js";
 import { canStart, isHost } from "../game/gameState.js";
+import { errorMessage, messageText, panelMessage } from "../ui/panelMessage.js";
 import { inviteLink } from "./entryRules.js";
 
-const PRIMARY_CLASS = "button--primary";
-const START_TEXT = "Lancer la partie";
-const STARTING_TEXT = "Lancement…";
+const COPIED = "Lien copié : envoyez-le à vos amis.";
+const COPY_REFUSED = "Copie automatique impossible : le lien est sélectionné, copiez-le avec Ctrl + C.";
 
-/** @param {{id: string, titleId: string}} options */
-export function waitingPanelStructure({ id, titleId }) {
-  const linkId = `${id}-link`;
-  const adviceId = `${id}-advice`;
-  return {
-    tag: "section",
-    props: { id, class: "waiting", "aria-labelledby": titleId, hidden: "" },
-    children: [
-      { tag: "h2", props: { id: titleId, class: "waiting__title", tabindex: "-1" }, children: ["Salle d'attente"] },
-      { tag: "p", props: { class: "waiting__count" } },
-      {
-        tag: "p",
-        props: { class: "waiting__code-line" },
-        children: ["Code de la partie : ", { tag: "strong", props: { class: "waiting__code" } }],
-      },
-      {
-        tag: "div",
-        props: { class: "waiting__invite" },
-        children: [
-          { tag: "label", props: { for: linkId, class: "waiting__label" }, children: ["Lien d'invitation"] },
-          { tag: "input", props: { id: linkId, type: "text", readonly: "", class: "waiting__link" } },
-          { tag: "button", props: { type: "button", class: "button waiting__button waiting__copy" }, children: ["Copier le lien"] },
-        ],
-      },
-      { tag: "p", props: { id: adviceId, class: "waiting__advice" } },
-      // Relié au conseil juste au-dessus : il dit pourquoi le bouton est inactif.
-      {
-        tag: "button",
-        props: {
-          type: "button", class: "button button--lg waiting__button waiting__start",
-          "aria-describedby": adviceId, "aria-disabled": "true", hidden: "",
-        },
-        children: [START_TEXT],
-      },
-      { tag: "p", props: { class: "waiting__message" } },
-    ],
-  };
+/** Ce que le panneau suit. Une fois la partie lancée, il garde (caché) son dernier état. */
+function selectWaiting({ game, focus, reconnections }) {
+  const isWaiting = game?.status === "waiting";
+  return { isWaiting, focus, reconnections, ...(isWaiting && { game }) };
 }
 
-/**
- * @param {HTMLElement} panel
- * @param {{
- *   onStart: () => Promise<boolean>,
- *   announce: (message: string) => void
- * }} options onStart : demande au serveur de lancer la partie ; lève une erreur
- *   en cas de refus ou d'échec
- */
-export function setupWaitingPanel(panel, { onStart, announce }) {
-  const link = panel.querySelector(".waiting__link");
-  const copyButton = panel.querySelector(".waiting__copy");
-  const startButton = panel.querySelector(".waiting__start");
-  const message = panel.querySelector(".waiting__message");
-  let startable = false;
-  let starting = false;
-  let shownVersion = null;
-  // Vrai si le message affiché parle d'un serveur qui ne répond pas.
-  let showsNetworkError = false;
+export class WaitingPanel extends Component {
+  static propTypes = {
+    store: "object", // game/gameStore.js : game, focus et reconnections
+    onStart: "function", // demande au serveur de lancer la partie ; lève une erreur en cas d'échec
+    onGameStarted: "function", // la partie commence alors que le focus était ici
+    announce: "function",
+  };
 
-  function showMessage(text, isNetworkError = false) {
-    showsNetworkError = isNetworkError;
-    message.textContent = text ?? "";
-    if (text) announce(text);
+  constructor(props) {
+    super(props);
+    this.state = { game: null, isStarting: false, message: null };
+    followStore(this, props.store, selectWaiting);
   }
 
-  async function copy() {
+  didUpdate(oldProps, oldState) {
+    const { isWaiting, focus } = this.state;
+    if (focus !== oldState.focus && focus.on === "waiting") this.title.focus();
+    if (oldState.isWaiting && !isWaiting && this.hadFocus) this.props.onGameStarted();
+  }
+
+  /** @param {object|null} message voir ui/panelMessage.js */
+  showMessage(message) {
+    this.setState({ message });
+    if (message) this.props.announce(message.text);
+  }
+
+  copy = async () => {
+    const say = (text) => this.showMessage(panelMessage(text, this.state.game.version));
     try {
-      await navigator.clipboard.writeText(link.value);
-      showMessage("Lien copié : envoyez-le à vos amis.");
+      await navigator.clipboard.writeText(this.link.value);
+      say(COPIED);
     } catch {
       // Presse-papiers absent (adresse sans https) ou refusé : on sélectionne
       // le lien pour que la personne le copie elle-même.
-      link.focus();
-      link.select();
-      showMessage("Copie automatique impossible : le lien est sélectionné, copiez-le avec Ctrl + C.");
+      if (this.signal.aborted) return;
+      this.link.focus();
+      this.link.select();
+      say(COPY_REFUSED);
     }
-  }
+  };
 
-  /**
-   * Une seule action principale à la fois : copier le lien, puis lancer la
-   * partie dès que c'est possible. aria-disabled plutôt que disabled : le bouton
-   * garde le focus clavier.
-   */
-  function refreshButtons() {
-    startButton.setAttribute("aria-disabled", String(!startable || starting));
-    startButton.textContent = starting ? STARTING_TEXT : START_TEXT;
-    startButton.classList.toggle(PRIMARY_CLASS, startable);
-    copyButton.classList.toggle(PRIMARY_CLASS, !startable);
-  }
-
-  async function start() {
-    if (!startable || starting) return;
-    starting = true;
-    showMessage(null);
-    refreshButtons();
+  start = async () => {
+    if (!canStart(this.state.game) || this.state.isStarting) return;
+    this.setState({ isStarting: true, message: null });
     try {
       // Accepté : le bouton reste occupé jusqu'à ce que l'écran de jeu arrive.
-      await onStart();
+      await this.props.onStart();
     } catch (error) {
-      starting = false;
-      refreshButtons();
-      showMessage(actionErrorMessage(error), error instanceof NetworkError);
+      const { game, reconnections } = this.state;
+      this.setState({ isStarting: false });
+      this.showMessage(errorMessage(error, game.version, reconnections));
     }
+  };
+
+  renderInvite(canLaunch) {
+    const { game } = this.state;
+    return {
+      tag: "div",
+      props: { class: "waiting__invite" },
+      children: [
+        { tag: "label", props: { for: "waiting-room-link", class: "waiting__label" }, children: ["Lien d'invitation"] },
+        {
+          tag: "input",
+          props: {
+            id: "waiting-room-link", type: "text", readonly: true, class: "waiting__link",
+            value: inviteLink(window.location.href, game.code),
+            ref: (element) => { this.link = element; },
+          },
+        },
+        {
+          // Une seule action principale à la fois : copier le lien, puis lancer la
+          // partie dès que c'est possible.
+          tag: "button",
+          props: {
+            type: "button",
+            class: `button waiting__button waiting__copy${canLaunch ? "" : " button--primary"}`,
+            onClick: this.copy,
+          },
+          children: ["Copier le lien"],
+        },
+      ],
+    };
   }
 
-  copyButton.addEventListener("click", copy);
-  startButton.addEventListener("click", start);
+  renderContent() {
+    const { game, isStarting, message, reconnections } = this.state;
+    const canLaunch = canStart(game);
+    return [
+      {
+        tag: "h2",
+        props: {
+          id: "waiting-title", class: "waiting__title", tabindex: "-1",
+          ref: (element) => { this.title = element; },
+        },
+        children: ["Salle d'attente"],
+      },
+      { tag: "p", props: { class: "waiting__count" }, children: [`${playerCount(game)}.`] },
+      {
+        tag: "p",
+        props: { class: "waiting__code-line" },
+        children: ["Code de la partie : ", { tag: "strong", props: { class: "waiting__code" }, children: [game.code] }],
+      },
+      this.renderInvite(canLaunch),
+      { tag: "p", props: { id: "waiting-room-advice", class: "waiting__advice" }, children: [waitingAdvice(game)] },
+      {
+        // Relié au conseil juste au-dessus : il dit pourquoi le bouton est inactif.
+        // aria-disabled plutôt que disabled : le bouton garde le focus clavier.
+        tag: "button",
+        props: {
+          type: "button",
+          class: `button button--lg waiting__button waiting__start${canLaunch ? " button--primary" : ""}`,
+          "aria-describedby": "waiting-room-advice",
+          "aria-disabled": !canLaunch || isStarting,
+          hidden: !isHost(game),
+          onClick: this.start,
+        },
+        children: [isStarting ? "Lancement…" : "Lancer la partie"],
+      },
+      {
+        tag: "p",
+        props: { class: "waiting__message" },
+        children: [messageText(message, game.version, reconnections)],
+      },
+    ];
+  }
 
-  return {
-    show(game) {
-      const isWaiting = game.status === "waiting";
-      panel.hidden = !isWaiting;
-      if (!isWaiting) return;
-      // La partie a changé (un joueur est arrivé) : l'ancien message ne vaut plus.
-      if (shownVersion !== null && game.version !== shownVersion) showMessage(null);
-      shownVersion = game.version;
-      panel.querySelector(".waiting__count").textContent = `${playerCount(game)}.`;
-      panel.querySelector(".waiting__code").textContent = game.code;
-      panel.querySelector(".waiting__advice").textContent = waitingAdvice(game);
-      link.value = inviteLink(window.location.href, game.code);
-      startable = canStart(game);
-      startButton.hidden = !isHost(game);
-      refreshButtons();
-    },
-    focus: () => panel.querySelector(".waiting__title").focus(),
-    /** Le serveur répond de nouveau : le message de panne ne vaut plus. */
-    connectionRestored() {
-      if (showsNetworkError) showMessage(null);
-    },
-    dispose() {
-      copyButton.removeEventListener("click", copy);
-      startButton.removeEventListener("click", start);
-    },
-  };
+  render() {
+    const { game, isWaiting } = this.state;
+    // Dernier moment pour le savoir : un élément caché perd le focus.
+    this.hadFocus = Boolean(this.panel?.contains(document.activeElement));
+    return {
+      tag: "section",
+      props: {
+        id: "waiting-room", class: "waiting", "aria-labelledby": "waiting-title", hidden: !isWaiting,
+        ref: (element) => { this.panel = element; },
+      },
+      children: game ? this.renderContent() : [],
+    };
+  }
 }

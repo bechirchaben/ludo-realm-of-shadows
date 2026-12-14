@@ -1,50 +1,38 @@
-// En-tête commun à tous les écrans, et couleur du joueur pendant une partie.
+// En-tête commun à tous les écrans, et nom du camp du joueur pendant une partie.
 
 import { CAMPS } from "../config/constants.js";
 
 /**
- * Le nom du jeu est en anglais : lang="en" pour que les lecteurs d'écran le
- * prononcent correctement.
- * @param {object[]} extra structures ajoutées après le titre
+ * Composant. Le nom du jeu est en anglais : lang="en" pour que les lecteurs
+ * d'écran le prononcent correctement.
+ * @param {object[]} children structures ajoutées après le titre
  */
-export function headerStructure(extra = []) {
+export function AppHeader(props, children) {
   return {
     tag: "header",
     props: { class: "app__header" },
     children: [
       { tag: "h1", props: { class: "app__title", lang: "en" }, children: ["Ludo: Realm of Shadows"] },
-      ...extra,
+      ...children,
     ],
   };
 }
 
 /**
- * « Vous êtes Rouge », avec le même disque et le même anneau à motif que les
- * pions du camp. Caché tant que le camp n'est pas connu (chargement).
+ * Composant : « Vous êtes Rouge », avec le même disque et le même anneau à motif que
+ * les pions du camp. Caché tant que le camp n'est pas connu (chargement).
+ * @param {{campId: string|null}} props
  */
-export function identityStructure() {
+export function Identity({ campId }) {
+  const camp = CAMPS.find(({ id }) => id === campId);
   return {
     tag: "p",
-    props: { class: "identity", hidden: "" },
+    props: { class: "identity", hidden: !camp },
     children: [
       { tag: "span", props: { class: "identity__mark", "aria-hidden": "true" } },
-      { tag: "span", props: { class: "identity__text" } },
+      { tag: "span", props: { class: "identity__text" }, children: [camp && `Vous êtes ${camp.label}`] },
     ],
   };
-}
-
-/**
- * Donne à l'écran la couleur du camp du joueur : data-camp sur .app colore
- * l'en-tête (layout/_app.scss) et le fond de la page (base/_page.scss).
- * @param {HTMLElement} app élément .app de l'écran de partie
- * @param {string} campId
- */
-export function showIdentity(app, campId) {
-  const { label } = CAMPS.find((camp) => camp.id === campId);
-  const identity = app.querySelector(".identity");
-  app.dataset.camp = campId;
-  identity.querySelector(".identity__text").textContent = `Vous êtes ${label}`;
-  identity.hidden = false;
 }
 
 /** Titre de l'onglet du navigateur. */
