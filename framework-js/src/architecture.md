@@ -1,274 +1,397 @@
 # Architecture du mini-framework
 
-Un mini-framework front « à la React » écrit en JavaScript natif (modules ES, sans build, sans dépendance). Il repose sur deux idées :
+Un mini-framework front « à la React », en JavaScript natif : modules ES, sans compilation, sans dépendance. Trois idées :
 
-1. **Une vue est une fonction qui retourne une structure** (un objet JS décrivant le DOM), pas du DOM directement.
-2. **Un moteur (`generateStructure`) transforme cette structure en vrais éléments DOM**, et un **routeur** décide quelle vue afficher selon l'URL.
+1. **Une vue retourne une structure**, un objet qui décrit l'affichage voulu. Elle ne touche jamais au DOM.
+2. **Un moteur compare** la nouvelle structure avec la précédente et ne change dans la page que les différences.
+3. **L'état commande l'affichage** : on change l'état avec `setState`, la page suit.
+
+Tout s'importe d'un seul fichier :
+
+```js
+import { Component, render, createStore, HttpClient, BrowserRouter } from "./framework.js";
+```
+
+## Le cycle de rendu
+
+```
+ action (clic, saisie, réponse du serveur, minuterie)
+    │
+    ▼
+ this.setState({ … })          fusionne dans this.state             core/Component.js
+    │
+    ▼
+ file d'attente                plusieurs setState = un seul rendu   core/renderQueue.js
+    │  (microtâche : juste après le code en cours)
+    ▼
+ render()                      nouvelle structure
+    │
+    ▼
+ DOM virtuel                   structure → nœuds, rangés par clé    core/virtualNode.js
+    │
+    ▼
+ comparaison avec l'ancien     même type : on garde l'élément       core/engine.js
+    │                          autre type : on le remplace
+    ▼
+ mise à jour du DOM            seulement ce qui a changé            core/elementProps.js
+    │                                                               core/placeChildren.js
+    ▼
+ didUpdate()                   la page est à jour
+```
+
+Le premier affichage suit le même chemin, sans comparaison, et finit par `didMount`.
+
+## Le flux de données
+
+Les données descendent, les demandes remontent.
+
+| Donnée | Où elle vit | Comment la changer |
+|---|---|---|
+| **État local** : champ en cours de saisie, menu ouvert | `this.state` d'un composant | `this.setState` |
+| **Propriétés** : ce que le parent donne à l'enfant | `this.props`, jamais modifiées par l'enfant | l'enfant appelle une fonction reçue du parent |
+| **État global** : utilisateur connecté, réglages | un store (`createStore`) | `store.setState`, suivi avec `followStore` |
+| **Données du serveur** | `this.state`, ou un store si plusieurs composants s'en servent | `loadData`, qui ajoute chargement / réussite / échec |
 
 ## Arborescence
 
 ```
-web_api/
-├── index.html                  # Page unique, contient <div id="root"> et charge index.js
-├── index.js                    # Point d'entrée : monte le routeur dans #root
-├── routes.js                   # Table de routage : chemin -> fonction de vue
-├── core/
-│   └── generateStructure.js    # Moteur : structure (objet) -> élément DOM
-├── components/
-│   ├── BrowserRouter.js        # Routeur basé sur l'History API (+ composant BrowserLink)
-│   └── HashRouter.js           # Routeur basé sur le hash (#/chemin)
-└── views/
-    ├── Page1Struct.js          # Vue fonctionnelle : tableau 5x5 éditable (localStorage)
-    ├── Page404Struct.js        # Vue fonctionnelle : page 404 avec lien
-    └── Page1Class.js           # Brouillon : version « classe avec state » (non fonctionnelle)
-```
-
-## Flux d'exécution
-
-```
-index.html
-   └─ <script type="module" src="index.js">
-         └─ BrowserRouter(#root, routes)
-               ├─ lit window.location.pathname
-               ├─ routes[path] ?? routes["*"]   -> fonction de vue
-               ├─ vue()                          -> structure {tag, props, children}
-               ├─ generateStructure(structure)   -> élément DOM
-               └─ #root.appendChild(élément)
-
-Navigation (clic sur un BrowserLink, ou bouton précédent/suivant)
-   └─ événement "pushstate" / "popstate"
-         └─ même chaîne, mais on remplace l'ancien enfant de #root (replaceChild)
+framework-js/
+├── serve.js                    Petit serveur de développement (exemples et tests)
+├── src/
+│   ├── framework.js            Point d'entrée : exporte tout le framework
+│   ├── core/
+│   │   ├── render.js           Afficher une application dans un élément, la retirer
+│   │   ├── Component.js        Classe de base : état, minuteries, signal de démontage
+│   │   ├── renderQueue.js      Regroupe les rendus demandés par setState
+│   │   ├── virtualNode.js      Structure → nœud du DOM virtuel, identité des enfants
+│   │   ├── engine.js           Créer, comparer, retirer
+│   │   ├── lifecycle.js        Vie d'un composant : rendu, didMount, didUpdate, arrêt
+│   │   ├── placeChildren.js    Ranger les enfants dans l'ordre sans les recréer
+│   │   ├── elementProps.js     Attributs, événements, champs de formulaire
+│   │   ├── safety.js           Refus de ce qui deviendrait du code (XSS)
+│   │   └── generateStructure.js  Structure → élément, une seule fois
+│   ├── state/
+│   │   ├── createStore.js      État partagé
+│   │   └── followStore.js      Un composant suit une partie d'un store
+│   ├── http/
+│   │   ├── HttpClient.js       fetch avec délai, nouvelles tentatives, JSON
+│   │   ├── httpErrors.js       Les trois sortes d'échec
+│   │   └── loadData.js         Avancement d'une demande dans l'état d'un composant
+│   ├── components/
+│   │   ├── BrowserRouter.js    Routeur par l'API History, BrowserLink, navigate
+│   │   └── HashRouter.js       Routeur par #/chemin, HashLink, navigateHash
+│   ├── router/
+│   │   ├── startRouter.js      Partie commune : garde, titre, changement de page
+│   │   └── matchRoute.js       Adresse → route et paramètres
+│   ├── utils/
+│   │   ├── typeChecker.js      type_checker version 3
+│   │   └── runSafely.js        Une erreur n'empêche pas la suite
+│   └── index.html, index.js, routes.js, views/    Exemples
+└── tests/                      Voir « Lancer les exemples et les tests »
 ```
 
 ## Les briques
 
-### 1. La structure (le « format » du framework)
-
-Une structure est un objet simple :
-
-| Clé        | Type                         | Rôle                                         |
-|------------|------------------------------|----------------------------------------------|
-| `tag`      | `string`                     | Nom de la balise HTML (`"div"`, `"table"`…)  |
-| `props`    | `object` (optionnel)         | Attributs et gestionnaires d'événements      |
-| `children` | `array` (optionnel)          | Enfants : `string` (texte) ou autre structure |
+### 1. La structure
 
 ```js
 {
-  tag: "div",
-  props: { id: "foo" },
-  children: [
-    { tag: "p", children: [{ tag: "input", props: { type: "color" } }] },
-    "Coucou",
+  tag: "ul",                               // balise, fonction ou classe
+  key: "menu",                             // facultatif : identité parmi ses frères
+  props: { class: "menu", hidden: false }, // facultatif
+  children: [                              // facultatif
+    "un texte",
+    12,
+    isOpen && { tag: "li" },               // false, null et undefined n'affichent rien
+    items.map((item) => ({ tag: "li", key: item.id, children: [item.name] })),
   ],
 }
 ```
 
-### 2. `core/generateStructure.js` : le moteur de rendu
+Propriétés d'une balise :
 
-Fonction **récursive** qui construit le DOM :
+| Écriture | Effet |
+|---|---|
+| `onClick: fonction` | gestionnaire d'événement ; `null` ou `false` le retire |
+| `dataUserName: "x"` | attribut `data-user-name="x"` |
+| `title: "x"`, `class: "a b"` | attribut |
+| `disabled: true` | attribut vide (`disabled=""`) ; `false`, `null`, `undefined` : attribut retiré |
+| `"aria-hidden": true` | `aria-hidden="true"` (et `false` donne `"false"`) |
+| `value`, `checked`, `selected`, `indeterminate` | propriété du champ, donc ce qui est vraiment affiché |
+| `ref: (element) => …` | reçoit l'élément une fois dans la page, puis `null` à son retrait |
 
-1. `document.createElement(structure.tag)`
-2. Pour chaque entrée de `props`, selon le **nom** de la prop :
+`ref` n'est appelée qu'à l'arrivée et au retrait, ou quand on l'ajoute ou l'enlève d'un élément gardé. Donner une autre
+fonction ne la relance pas : une fonction fléchée est neuve à chaque rendu, et un `ref` qui donne le focus le reprendrait
+sans cesse. C'est la dernière fonction donnée qui reçoit `null`.
 
-   | Forme du nom        | Traitement                                                   | Exemple                                  |
-   |---------------------|--------------------------------------------------------------|------------------------------------------|
-   | `on` + Majuscule    | `addEventListener(nom sans "on", en minuscules, fonction)`   | `onClick` → événement `click`            |
-   | `data` + Majuscule  | `elem.dataset[nom sans "data", en minuscules] = valeur`      | `dataCoord` → `data-coord`               |
-   | autre               | `setAttribute(nom, valeur)`                                  | `id`, `type`, `href`, `value`…           |
+### 2. Les composants
 
-3. Pour chaque enfant : une `string` devient un nœud texte (`createTextNode`), un objet est rendu récursivement.
-4. Retourne l'élément (non encore inséré dans la page).
-
-### 3. Les vues
-
-Une vue est une **fonction sans argument qui retourne une structure**. Elle peut contenir sa propre logique (lecture du `localStorage`, gestionnaires d'événements en closure…).
-
-`views/Page404Struct.js` : la plus simple.
+**Une fonction** reçoit ses propriétés et ses enfants, et retourne une structure :
 
 ```js
-import { BrowserLink } from "../components/BrowserRouter.js";
+const Title = ({ level }, children) => ({ tag: `h${level}`, children });
 
-export default function Page404() {
-  return {
-    tag: "h1",
-    children: [
-      BrowserLink({ title: "Page 1", path: "/page1" }), // appel direct, retourne une structure <a>
-      { tag: "br" },
-      { tag: "i", children: ["Page 404"] },
-    ],
-  };
+{ tag: Title, props: { level: 2 }, children: ["Bonjour"] }
+```
+
+**Une classe** a en plus un état et un cycle de vie :
+
+```js
+class Counter extends Component {
+  static propTypes = { label: "string", step: { type: "number", optional: true } };
+
+  state = { count: 0 };
+
+  add = () => this.setState((state, props) => ({ count: state.count + (props.step ?? 1) }));
+
+  render() {
+    return {
+      tag: "button",
+      props: { type: "button", onClick: this.add },
+      children: [`${this.props.label} : ${this.state.count}`],
+    };
+  }
+}
+
+render(document.getElementById("root"), { tag: Counter, props: { label: "Total" } });
+```
+
+- `render(élément, structure)` affiche ; rappelé avec une autre structure, il ne change que les différences.
+  `unmount(élément)` retire tout.
+- Un composant affiche **une seule** structure, un texte, ou `null`. Ses enfants sont dans `this.props.children`.
+- `setState` fusionne à un niveau. Le nouvel état se lit tout de suite dans `this.state` ; l'affichage suit juste après, une
+  seule fois pour plusieurs appels. On ne modifie jamais un objet de l'état : on en donne un nouveau (`{ ...data, a: 1 }`),
+  sinon `didUpdate` ne peut plus voir ce qui a changé.
+- **`this` dans un gestionnaire** : `onClick: this.add` donne la fonction sans son objet. Une méthode ordinaire perdrait
+  donc son `this` ; une fonction fléchée déclarée dans la classe, comme `add` ci-dessus, le garde.
+
+### 3. Le cycle de vie
+
+| Moment | Méthode facultative | Ordre avec des enfants |
+|---|---|---|
+| L'élément est dans la page | `didMount()` | enfants d'abord, puis le parent |
+| L'affichage est à jour | `didUpdate(oldProps, oldState)` | enfants d'abord, puis le parent |
+| L'élément va disparaître | `willUnmount()` | parent d'abord, puis les enfants |
+
+Enfants d'abord au montage : un parent peut compter sur des enfants prêts. Parent d'abord au démontage : tout est encore en
+place quand il s'arrête. `willUnmount` répond toujours à un `didMount` : un composant créé pendant un rendu en échec, donc jamais
+affiché, est arrêté sans être appelé. Les `ref` suivent le même ordre, donc un élément est toujours connu dans `didMount`.
+
+Le nettoyage courant est automatique :
+
+```js
+didMount() {
+  window.addEventListener("online", this.refresh, { signal: this.signal }); // retiré au démontage
+  this.every(1000, this.refresh);                // setInterval, arrêté au démontage
+  const cancel = this.after(5000, this.hide);    // setTimeout, arrêté au démontage ou par cancel()
 }
 ```
 
-`views/Page1Struct.js` : un tableau 5×5 dont chaque cellule devient un `<input>` au clic, et sauvegarde sa valeur dans `localStorage` (clé `"karl"`) au `blur`. Les coordonnées passent par `dataCoord` → `td.dataset.coord`. Ici la mise à jour de l'UI après édition se fait **à la main** avec l'API DOM (le framework ne re-rend pas tout seul).
+`this.signal` est coupé juste après `willUnmount`. Ensuite, `setState` ne fait plus rien.
 
-### 4. `routes.js` : la table de routage
+### 4. La comparaison
 
-Simple objet `chemin -> vue`. La clé spéciale `"*"` est la route par défaut (404).
+Chaque enfant a une **identité** : sa `key`, ou à défaut sa position dans la liste. Même identité et même `tag` : l'élément
+est gardé et mis à jour. Sinon, l'ancien est démonté et un nouveau est créé.
 
-```js
-import Page1Struct from "./views/Page1Struct.js";
-import Page404 from "./views/Page404Struct.js";
+- **Liste dont l'ordre ou le contenu change : donnez une `key` unique** (l'identifiant de la donnée, pas son index). Sans
+  clé, retirer le premier élément décale l'état de tous les suivants. `1` et `"1"` sont la même clé.
+- Un enfant vide garde sa position : `message && { … }` ne dérange pas le champ qui suit.
+- Un tableau placé dans `children` a ses propres positions. Écrivez `[titre, lignes, pied]` plutôt que
+  `[titre, ...lignes, pied]` : le pied ne change pas d'identité quand une ligne s'ajoute.
+- Déplacer un élément lui ferait perdre le focus : `placeChildren` déplace les autres autour de lui.
 
-export default {
-  "/page1": Page1Struct,
-  "*": Page404,
-};
-```
+### 5. Les événements et les champs
 
-### 5. `components/BrowserRouter.js` : routeur History API
+Un seul écouteur est partagé par tous les éléments : il retrouve le gestionnaire actuel. Rien ne s'empile, même si chaque
+rendu donne une nouvelle fonction.
 
-```js
-BrowserRouter(rootElement, routes)
-```
-
-- `managePath()` : lit `window.location.pathname`, choisit la vue (`routes[path] ?? routes["*"]`) et l'exécute.
-- Rendu initial : `rootElement.appendChild(generateStructure(managePath()))`.
-- Écoute **`popstate`** (boutons précédent/suivant du navigateur) et **`pushstate`** (événement personnalisé, voir ci-dessous) pour remplacer le contenu : `rootElement.replaceChild(nouveau, rootElement.childNodes[0])`.
-
-**Pourquoi un événement `pushstate` personnalisé ?** `history.pushState()` ne déclenche aucun événement. `BrowserLink` appelle donc `pushState` puis `window.dispatchEvent(new Event("pushstate"))` pour que le routeur se mette à jour. (Le code commenté en haut du fichier montrait l'alternative : surcharger `history.pushState`.)
-
-**`BrowserLink(props)`** : un composant « lien interne » qui retourne une structure `<a>` :
+Un champ avec `value` suit l'état : il faut aussi `onInput`, sinon le rendu suivant remet l'ancienne valeur.
 
 ```js
-BrowserLink({ title: "Page 1", path: "/page1" })
-// => { tag: "a", props: { href: "/page1", onClick: ... }, children: ["Page 1"] }
+{ tag: "input", props: { value: this.state.name, onInput: (event) => this.setState({ name: event.target.value }) } }
 ```
 
-Au clic : `preventDefault()` (pas de rechargement), `pushState`, puis événement `pushstate`.
-
-### 6. `components/HashRouter.js` : routeur par hash
-
-Même principe, mais basé sur `window.location.hash` (`#/page1`) et l'événement `hashchange`. Avantage : fonctionne sans configuration serveur (pas de réécriture d'URL).
-
-**`HashLink(props)`** : l'équivalent de `BrowserLink` pour ce routeur. Il retourne une structure `<a href="#/chemin">`. Aucun `onClick` n'est nécessaire : le navigateur met à jour le hash tout seul et émet `hashchange`, que le routeur écoute.
+### 6. Les types (`type_checker`)
 
 ```js
-HashLink({ title: "Page 1", path: "/page1" })
-// => { tag: "a", props: { href: "#/page1" }, children: ["Page 1"] }
+typeCheck([true, false], { type: "array", properties: ["boolean"] });   // true
+assertType(user, { type: "object", properties: { id: "number", role: { enum: ["admin", "reader"] } } }, "user");
+// TypeError : user — role : valeur attendue parmi ["admin","reader"].
 ```
 
-> `BrowserLink` et `HashLink` ne sont pas interchangeables : chacun doit être utilisé avec son routeur (`BrowserLink` sous `HashRouter` ne déclenche aucune navigation).
+Une conf contient `type`, `value`, `enum`, `properties` (récursif), comme dans le cours. Deux ajouts : `optional: true`, et une
+liste de types (`["string", "null"]`). `NaN` est de type `"number"`, comme avec `typeof`. Le framework s'en sert pour :
 
-## Exemples d'utilisation
+- `propTypes`, d'une classe ou d'une fonction : vérifiées à la création et à chaque changement, avec le nom du composant et
+  le chemin (`Composant Article — tags[1] : type attendu string, reçu number.`) ;
+- les données en entrée des constructeurs : `Component`, `HttpClient` (qui refuse aussi un réglage inconnu ou un délai
+  impossible), `createStore`, et les routes ;
+- l'application peut vérifier ainsi une réponse du serveur avant de l'afficher (voir `views/ArticlePage.js`).
 
-### Démarrer l'application
+### 7. L'état partagé
 
-Le routeur utilise `pathname` : il faut un serveur qui renvoie `index.html` pour **toutes** les URL (sinon `/page1` donne une 404 serveur).
+```js
+const session = createStore({ user: null, theme: "light" });
+
+class Header extends Component {
+  constructor(props) {
+    super(props);
+    followStore(this, session, ({ user }) => ({ userName: user?.name ?? "Invité" }));
+  }
+  render() {
+    return { tag: "p", children: [this.state.userName] };
+  }
+}
+
+session.setState({ user: { name: "Ada" } }); // Header se redessine ; changer theme ne le toucherait pas
+```
+
+`followStore` recopie les valeurs choisies dans l'état du composant et se désabonne au démontage. En dehors d'un composant :
+`store.subscribe(fonction)` retourne la fonction de désabonnement.
+
+### 8. Le client HTTP et les états de chargement
+
+```js
+const http = new HttpClient({ baseUrl: "/api", timeout: 8000 });
+
+await http.get("/articles/12");                    // contenu JSON déjà lu
+await http.post("/articles", { title: "Bonjour" }); // envoyé en JSON
+```
+
+| Réglage | Par défaut | Rôle |
+|---|---|---|
+| `timeout` | 10 000 ms | attente maximale d'une tentative |
+| `retries` | 2 | nouvelles tentatives, **seulement pour GET et HEAD** |
+| `retryDelay` | 300 ms | pause avant la première, doublée ensuite |
+| `headers`, `fetchOptions` | vides | ajoutés à chaque demande |
+
+Une demande est répétée après une coupure, un délai dépassé, ou un statut 502, 503 ou 504. Un envoi (POST, PUT…) ne l'est
+jamais sans `{ retries: 1 }` explicite : le serveur a pu traiter le premier avant la coupure.
+
+Échecs, à distinguer avec `instanceof` : `NetworkError`, `TimeoutError`, `ResponseError` (avec `status` et `body`). Une
+annulation par `{ signal }` rejette avec une erreur nommée `AbortError`, comme `fetch`. Un corps impossible à écrire en JSON est
+une faute du programme : `TypeError`, sans rien envoyer.
+
+`loadData` expose l'avancement au composant. Donnez l'état de départ : le premier `render()` passe avant `didMount`, et lirait
+sinon `this.state.article.status` sur `undefined`.
+
+```js
+state = { article: { status: LOADING, data: null, error: null } };
+
+didMount() {
+  loadData(this, "article", (signal) => http.get("/articles/12", { signal }));
+}
+
+render() {
+  const { status, data } = this.state.article; // status : LOADING, SUCCESS ou FAILURE
+  if (status === LOADING) return { tag: "p", children: ["Chargement…"] };
+  if (status === FAILURE) return { tag: "p", props: { role: "alert" }, children: ["Article indisponible."] };
+  return { tag: "h1", children: [data.title] };
+}
+```
+
+Une seconde demande du même nom annule la première, et le démontage annule tout.
+
+### 9. Les routeurs
+
+```js
+const router = BrowserRouter(document.getElementById("root"), {
+  "/": HomePage,
+  "/articles/:id": { page: ArticlePage, title: "Article" },
+  "/admin": { page: AdminPage, guard: () => isLogged() || "/login" },
+  "*": Page404, // obligatoire
+});
+```
+
+- La page reçoit `{ path, params }` : `this.props.params.id` vaut `"12"` pour `/articles/12`, toujours en texte.
+- `guard` retourne `true`, ou l'adresse où renvoyer. Elle évite d'afficher une page pour rien ; **elle ne protège pas les
+  données** : c'est le serveur qui vérifie les droits.
+- Une autre adresse est une autre page : l'ancienne est démontée, `willUnmount` compris pour ses enfants.
+- Après un changement de page, le focus va au titre `h1`, sauf si la page l'a déjà placé ailleurs.
+- `navigate("/articles/12")` change de page depuis le code, même pendant l'affichage d'une page (dans `didMount` par
+  exemple) ; `router.stop()` retire les écouteurs et la page.
+- Liens : `{ tag: BrowserLink, props: { path: "/" }, children: ["Accueil"] }`, ou l'appel direct
+  `BrowserLink({ path: "/", title: "Accueil" })`. Les autres propriétés (`class`, `"aria-current"`…) vont sur la balise `<a>`.
+
+**`HashRouter`** s'utilise de la même façon, avec `HashLink` et `navigateHash`. Ses adresses (`#/articles/12`) ne demandent
+aucune configuration du serveur ; celles de `BrowserRouter` demandent qu'il donne la même page HTML partout.
+
+**Pourquoi un événement `pushstate` ?** `history.pushState()` ne prévient personne. `navigate` émet donc cet événement
+personnalisé, que le routeur écoute en plus de `popstate` (boutons Précédent et Suivant).
+
+### 10. La sécurité (XSS)
+
+- Un texte devient toujours un nœud texte, jamais du HTML.
+- Refusés, avec une erreur : `innerHTML`, `outerHTML`, `srcdoc`, un gestionnaire `on…` donné en texte, une adresse
+  `javascript:` (dans `href`, `src`, `action`, `formaction`, `data`, et les valeurs d'une animation SVG : `to`, `from`, `by`,
+  `values`), la balise `<script>` (aussi `x:script`, qui en est un dans un SVG).
+- Une donnée du serveur peut être un objet qui ressemble à une structure. Vérifiez qu'un texte est un texte (`propTypes` ou
+  `assertType`) avant de le mettre dans `children`.
+
+### 11. `generateStructure`
+
+Crée l'élément d'une structure, une seule fois, et laisse l'appelant l'insérer. Pratique pour un affichage qui ne change pas.
+Il ne sait pas quand l'élément entre dans la page ni quand il en sort : `ref`, `didMount` et `willUnmount` n'y sont donc jamais
+appelés. Pour des composants, utiliser `render`.
+
+## Lancer les exemples et les tests
 
 ```bash
-cd web_api
-npx serve -s .          # -s = mode SPA, fallback sur index.html
-# puis ouvrir http://localhost:3000/page1
+node framework-js/tests/runNode.js   # tests sans navigateur (faux DOM, vrai petit serveur HTTP)
+node framework-js/serve.js           # puis http://localhost:8140/ et /framework-js/tests/index.html
 ```
 
-### Créer une nouvelle vue
+| Dossier | Contenu |
+|---|---|
+| `tests/cases/` | communs à Node et au navigateur : types, structure, comparaison, composants, erreurs et reprise, store, liens, routes |
+| `tests/node/` | client HTTP |
+| `tests/browser/` | focus, curseur, défilement, SVG, `<dialog>`, événements, historique |
 
-```js
-// views/Hello.js
-export default function Hello() {
-  return {
-    tag: "div",
-    props: { id: "hello" },
-    children: [
-      { tag: "h1", children: ["Bonjour"] },
-      { tag: "p", children: ["Ceci est ma page."] },
-    ],
-  };
-}
-```
+Les tests « au hasard » comparent à chaque fois la page mise à jour avec un affichage neuf de la même structure, une fois sans
+panne et une fois après des rendus en échec.
 
-### L'enregistrer comme route
+## Limites
 
-```js
-// routes.js
-import Hello from "./views/Hello.js";
+- **Un composant affiche une seule structure** : pas de fragment, il faut une balise autour d'une liste.
+- **Pas de message de remplacement en cas d'erreur** : un composant dont le rendu échoue garde son ancien affichage (ou
+  n'apparaît pas, s'il est nouveau), ses voisins sont mis à jour, et un rendu correct répare tout. Après un `setState`,
+  l'erreur va dans la console ; `render(élément, …)` la lève, et l'application peut l'attraper pour afficher un message. S'il
+  y a plusieurs erreurs, seule la première est signalée. Une minuterie lancée par un constructeur qui échoue ensuite
+  lui-même n'est pas arrêtée : lancez-les dans `didMount`.
+- **Le DOM appartient au framework** : une classe ajoutée à la main est effacée quand la propriété `class` change ; un
+  enfant ajouté à la main dans une balise gérée passe à la fin. Les attributs jamais cités dans `props` ne sont pas touchés.
+- **Changer de parent recrée l'élément** : une `key` n'est comparée qu'entre frères.
+- **Pas d'accès direct à un composant enfant** : un parent lui parle par ses propriétés. `ref` ne donne que des éléments.
+- `class` et `for` s'écrivent comme en HTML (pas `className`), et `style` est un texte. `spellcheck`, `contenteditable` et
+  `draggable` veulent `"false"` en texte.
+- **Des pages qui se renvoient sans fin dès l'ouverture** : l'erreur est levée avant que `BrowserRouter` ou `HashRouter` ait
+  rendu le routeur, donc sans `router.stop()` possible ; appelez `unmount(élément)` dans le `catch` pour vider l'écran.
+- `setState` redessine même si la valeur n'a pas changé ; `followStore`, lui, compare avant.
+- `HttpClient` envoie du JSON, pas de fichiers. Les gardes ne peuvent pas attendre une réponse du serveur.
+- Une page commune (en-tête, menu) est recréée à chaque changement d'adresse, car chaque route affiche toute la page.
 
-export default {
-  "/page1": Page1Struct,
-  "/hello": Hello,
-  "*": Page404,
-};
-```
+## Les demandes et où elles sont faites
 
-### Gérer un événement
+| Demande | Où |
+|---|---|
+| `tag` peut être une fonction ou une classe | `core/engine.js`, `buildComponent` |
+| Classe `Component`, propriétés et état | `core/Component.js` |
+| L'instance reste en mémoire et sert au rendu suivant | `node.instance`, gardé par `updateNode` (`core/engine.js`) |
+| Des composants dans les routes et dans d'autres composants | `router/startRouter.js` ; rendu récursif du moteur |
+| `setState` fusionne puis redessine | `core/Component.js`, `core/renderQueue.js` |
+| Où retrouver le DOM du composant | `domOf` (`core/engine.js`) |
+| Version avancée : comparaison, focus et curseur gardés | `core/engine.js`, `core/placeChildren.js` |
+| `this` dans les gestionnaires | fonctions fléchées, voir « Les composants » et `views/Page1Class.js` |
+| Plusieurs `setState` d'affilée | un seul rendu : `core/renderQueue.js` |
+| `value`, `checked`… | `updateFieldProperties` (`core/elementProps.js`) |
+| `didMount`, `didUpdate`, `willUnmount`, facultatifs et ordonnés | `core/lifecycle.js` ; ordre vérifié dans `tests/cases/component.test.js` |
+| Boucle infinie dans `didUpdate` | arrêtée avec un message : `core/renderQueue.js` |
+| Nettoyage des écouteurs et des minuteries | `this.signal`, `after`, `every` (`core/Component.js`) |
+| Le routeur démonte la page quittée, enfants compris | `router/startRouter.js` |
+| `Page1Class` exécutable | `views/Page1Class.js`, à l'adresse `/page1-class` de l'exemple |
 
-Préfixe `on` + nom de l'événement avec une majuscule :
-
-```js
-{
-  tag: "button",
-  props: {
-    onClick: () => alert("Clic !"),
-    onMouseOver: () => console.log("survol"),
-  },
-  children: ["Cliquez-moi"],
-}
-```
-
-### Ajouter un lien de navigation
-
-```js
-import { BrowserLink } from "../components/BrowserRouter.js";
-
-children: [
-  BrowserLink({ title: "Aller à Hello", path: "/hello" }),
-]
-```
-
-### Boucler pour générer des enfants
-
-Comme une structure n'est qu'un objet, on utilise `Array.from` / `map` (cf. `Page1Struct`) :
-
-```js
-{
-  tag: "ul",
-  children: ["pomme", "poire", "kiwi"].map((fruit) => ({
-    tag: "li",
-    children: [fruit],
-  })),
-}
-```
-
-### Utiliser le HashRouter à la place
-
-```js
-// index.js
-import HashRouter from "./components/HashRouter.js";
-import routes from "./routes.js";
-
-HashRouter(document.getElementById("root"), routes);
-// URLs : index.html#/page1
-```
-
-Dans les vues, remplacer `BrowserLink` par `HashLink` :
-
-```js
-import { HashLink } from "../components/HashRouter.js";
-
-children: [
-  HashLink({ title: "Aller à Hello", path: "/hello" }),
-]
-```
-
-## Limites et points d'attention (état actuel)
-
-- **Pas de re-rendu automatique** : aucun `state`, pas de diff. Pour changer l'affichage, soit on manipule le DOM à la main (comme `Page1Struct`), soit on remplace toute la page via le routeur.
-- **`views/Page1Class.js` est un brouillon non exécutable** : il étend une classe `Component` inexistante, utilise `setState`, `storage`, `MAX_TR`/`MAX_TD`, `MiniReact` non définis, un import sans extension `.js`, et un `constructor` sans `super(props)`. Il illustre la direction envisagée (composants à état, cf. le commentaire `MiniReactDOM.render` dans `index.js`).
-- **`tag` ne peut pas être une fonction** : `Page1Class` utilise `tag: BrowserLink`, ce que `generateStructure` ne gère pas (il attend une chaîne). Aujourd'hui, un composant s'appelle directement : `BrowserLink({...})`.
-- **Props limitées** : tout ce qui n'est pas `on*`/`data*` passe par `setAttribute`. Donc `className` ne marche pas (utiliser `class`), `value` ne fixe que la valeur initiale, et une prop à `null`/`undefined` est écrite en texte (`"null"`) ; un `onClick: null` fera échouer `addEventListener` silencieusement côté navigateur (ignoré), mais reste à éviter.
-- **`dataset` en minuscules** : `dataUserId` produit `data-userid` (et non `data-user-id`).
-- **Un seul enfant remplaçable** : les routeurs font `replaceChild(..., rootElement.childNodes[0])`, ce qui suppose que `#root` ne contient qu'un seul nœud (pas d'espaces/commentaires ajoutés dedans).
-- **Pas de paramètres de route** : la correspondance est exacte (`"/user/42"` ne matche pas `"/user/:id"`).
-- **`Page404Struct.js` utilise `BrowserLink`** : avec `HashRouter`, son lien ne navigue pas. Il faut le remplacer par `HashLink` (ou choisir le lien selon le routeur).
-- **Ouverture directe du fichier (`file://`)** : `pathname` vaut alors le chemin du fichier → toujours la route `"*"`. Utiliser un serveur, ou le `HashRouter`.
-
-## Pistes d'évolution
-
-1. Accepter les fonctions comme `tag` dans `generateStructure` (`tag: BrowserLink` → `tag(props, children)`), pour de vrais composants.
-2. Ajouter une classe `Component` avec `state` / `setState` qui re-déclenche `render()` puis remplace le DOM.
-3. Introduire une fonction `render(rootElement, structure)` (le `MiniReactDOM.render` esquissé dans `index.js`).
-4. Paramètres de route (`/user/:id`) et nettoyage des écouteurs au changement de page.
+La note d'origine du professeur suit, sans changement.
 
 ---
 

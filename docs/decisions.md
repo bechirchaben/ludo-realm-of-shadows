@@ -171,6 +171,16 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-14 — Compléter le framework JS, puis l'utiliser dans le jeu
+
+- **Besoin** (Florian) : le jeu doit fonctionner **avec** les frameworks du projet. Or il n'utilisait du framework JS que
+  `generateStructure` : le reste de l'écran était mis à jour à la main.
+- **Décision** : construire ce que demandent la note du prof (`framework-js/src/architecture.md`) et la partie B3 du sujet :
+  composants, état local, DOM virtuel avec comparaison, cycle de vie, état partagé, routeur avec paramètres et accès
+  réservés, client HTTP, vérification des propriétés. Puis réécrire les écrans du jeu avec ces composants.
+- **En deux étapes**, chacune testée et validée : d'abord le framework seul, sans changer le jeu ; ensuite le jeu.
+- **À faire relire par @OTCHO00**, responsable du framework JS.
+
 ## 2026-12-14 — Quitter et relancer une partie
 
 - **Besoin** (Florian) : pouvoir partir en cours de partie sans bloquer les autres, et rejouer ensemble à la fin.

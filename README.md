@@ -41,7 +41,9 @@ Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml
 | Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
 | Règles du jeu (jeu lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php` |
 | API, parties complètes (jeu lancé, environ 3 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
-| Géométrie du plateau | `node game/front/src/board/boardGeometry.check.js` |
+| JavaScript : framework et modules du jeu | `npm test` |
+| Framework JS dans un vrai navigateur (jeu lancé) | http://localhost:8080/framework-js/tests/index.html |
+| Page d'exemple du framework JS | `node framework-js/serve.js`, puis http://localhost:8140 |
 
 La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.yml`).
 

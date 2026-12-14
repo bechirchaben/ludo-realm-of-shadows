@@ -31,6 +31,10 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Framework JS complet** (14/12/2026, demande de Florian, à relire par @OTCHO00) : composants avec état et cycle de vie,
+  DOM virtuel avec comparaison, état partagé, routeurs avec paramètres et accès réservés, client HTTP, vérification des
+  propriétés. Répond à la note du prof et à la partie B3 du sujet, sauf la mini-application (`demo-app/`), à faire. Vérifié : 68 contrôles avec Node, 78 dans Edge, et le jeu
+  inchangé. Le jeu ne l'utilise pas encore entièrement (étape suivante). Pas vérifié : Firefox, Safari, lecteur d'écran.
 - **Quitter et relancer une partie** (14/12/2026, demande de Florian) : bouton « Quitter la partie » en bas à droite, avec
   une fenêtre de confirmation Oui / Non ; à deux, l'autre gagne, à trois ou quatre la partie continue. À la fin, « Relancer
   la partie » ouvre une nouvelle salle d'attente où les autres peuvent entrer. Vérifié : règles (82 contrôles, dont 900
@@ -111,8 +115,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 - Framework PHP : ajouter les classes de données génériques (entités, repositories), le constructeur de requêtes et la
   CLI demandés par le sujet ; déplacer les exemples (contacts, utilisateurs) vers `demo-app/` (agent backend, avec accord).
-- Framework JS : corriger les défauts d'origine ; déplacer les vues d'exemple vers `demo-app/` (agent frontend,
-  avec accord).
+- Framework JS : réécrire les écrans du jeu avec lui, sans rien changer à l'écran (étape 2, demande de Florian) ;
+  déplacer les vues d'exemple vers `demo-app/` (agent frontend, avec accord).
 - Framework SASS : grille, mixins (responsive, focus visible), composants génériques (champ, conteneur, modale,
   notification, badge, avatar, onglets), tailles de bouton, `prefers-reduced-motion`.
 - Trancher en équipe les décisions sur les règles du jeu (document en ligne « Règles du jeu : décisions à trancher »,
@@ -139,8 +143,6 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   panneau « Dé » restent lisibles).
 - 13/12/2026 — Écran testé seulement dans Edge : reste à essayer Firefox, un vrai téléphone et un lecteur d'écran.
 - 11/12/2026 — Plateau : sur un écran de 360 px, une case mesure environ 22 px (WCAG 2.2 conseille 24 px).
-- 11/12/2026 — Framework JS : `generateStructure` ne sait pas créer de SVG (contourné dans le jeu par
-  `createElementNS`) et écrit une propriété `null` en texte "null". Correction à proposer à @OTCHO00 et à Florian.
 - 11/12/2026 — Polices TTF variables : environ 1,8 Mo à charger (pas d'outil autorisé pour les convertir en woff2).
 - 11/12/2026 — Contradiction entre le `CLAUDE.md` de l'équipe et le cahier des charges : Tour Nocturne état ou
   indicateur, noms des tables (`actions` / `coups`, `games.version` / `parties.version_etat`). À trancher en équipe.
@@ -156,6 +158,3 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `return` en double ; pas de `declare(strict_types=1)` ; `.htaccess` ne protège pas `config/` ;
   pas encore de conteneur ni de validation ; espace de noms `App\` qui mélange outils et
   exemples.
-- 11/12/2026 — Framework JS d'origine, à corriger à l'étape 4 : écouteurs sur `window` jamais retirés (routeurs),
-  `replaceChild` fragile, `Page1Class.js` ne s'exécute pas, `index.html` en `lang="en"` avec le titre
-  « Document », cellules cliquables seulement à la souris, `architecture.md` propose `npx serve` (outil externe).

@@ -1,51 +1,22 @@
-//const structure = {
-//  tag: "div",
-//  props: {
-//    id: "foo",
-//  },
-//  children: [
-//    {
-//      tag: "p",
-//      children: [
-//        {
-//          tag: "input",
-//          props: {
-//            type: "color",
-//          },
-//        },
-//      ],
-//    },
-//    "Coucou",
-//  ],
-//};
+// Structure → élément du DOM, une seule fois. Exemple de structure :
+//
+//   {
+//     tag: "div",
+//     props: { id: "foo", onClick: () => alert("Clic !") },
+//     children: [{ tag: "p", children: ["Bonjour"] }, "Coucou"],
+//   }
 
+import { mountNode } from "./engine.js";
+import { toNode } from "./virtualNode.js";
+
+/**
+ * Crée l'élément sans l'insérer : à l'appelant de le placer dans la page. Pour un
+ * affichage qui évolue, utilisez plutôt render() (core/render.js) : ici, on ne
+ * sait pas quand l'élément entre dans la page ni quand il en sort, donc ref,
+ * didMount et willUnmount ne sont jamais appelés.
+ * @param {object|string|number|null} structure
+ * @returns {Node}
+ */
 export default function generateStructure(structure) {
-  const elem = document.createElement(structure.tag);
-  if (structure.props) {
-    for (const propName in structure.props) {
-      if (/^on[A-Z]/.test(propName)) {
-        elem.addEventListener(
-          propName.slice(2).toLowerCase(),
-          structure.props[propName]
-        );
-      } else if (/^data[A-Z]/.test(propName)) {
-        elem.dataset[propName.slice(4).toLowerCase()] =
-          structure.props[propName];
-      } else {
-        elem.setAttribute(propName, structure.props[propName]);
-      }
-    }
-  }
-  if (structure.children) {
-    for (const child of structure.children) {
-      let subChild;
-      if (typeof child === "string") {
-        subChild = document.createTextNode(child);
-      } else {
-        subChild = generateStructure(child);
-      }
-      elem.appendChild(subChild);
-    }
-  }
-  return elem;
+  return mountNode(toNode(structure), null, []);
 }

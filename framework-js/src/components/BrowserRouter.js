@@ -1,43 +1,59 @@
-import generateStructure from "../core/generateStructure.js";
+// Routeur fondé sur l'API History : des adresses ordinaires (/articles/12). Le
+// serveur doit donner la même page HTML pour toutes ces adresses.
 
+import startRouter from "../router/startRouter.js";
+
+// pushState ne prévient personne : on émet donc notre propre événement.
+const PUSH_EVENT = "pushstate";
+
+/**
+ * @param {Element} rootElement
+ * @param {object} routes voir router/startRouter.js
+ * @returns {{stop: () => void}}
+ */
 export default function BrowserRouter(rootElement, routes) {
-  //const oldPushState = window.history.pushState;
-  //window.history.pushState = function (data, title, url) {
-  //  oldPushState.call(window.history, data, title, url);
-  //  window.dispatchEvent(new Event("popstate"));
-  //};
-  function managePath() {
-    const path = window.location.pathname;
-    const pageGenerator = routes[path] ?? routes["*"];
-    return pageGenerator();
-  }
-
-  window.addEventListener("popstate", function () {
-    rootElement.replaceChild(
-      generateStructure(managePath()),
-      rootElement.childNodes[0]
-    );
+  return startRouter(rootElement, routes, {
+    name: "BrowserRouter",
+    events: ["popstate", PUSH_EVENT],
+    readPath: () => window.location.pathname,
+    replacePath: (path) => window.history.replaceState({}, "", path),
   });
-  window.addEventListener("pushstate", function () {
-    rootElement.replaceChild(
-      generateStructure(managePath()),
-      rootElement.childNodes[0]
-    );
-  });
-  rootElement.appendChild(generateStructure(managePath()));
 }
 
-export function BrowserLink(props) {
+/** Change de page depuis le code, par exemple après un envoi réussi. */
+export function navigate(path) {
+  window.history.pushState({}, "", path);
+  window.dispatchEvent(new Event(PUSH_EVENT));
+}
+
+/** Ctrl + clic, clic du milieu… : le navigateur ouvre un nouvel onglet. */
+const opensElsewhere = (event) =>
+  event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+
+/**
+ * Lien interne. Contenu : ses enfants, ou le texte `title`. Les autres propriétés
+ * (class, aria-current…) vont sur la balise <a>.
+ * @param {{path: string, title?: string, onClick?: ((event: MouseEvent) => void)|false|null}} props
+ */
+export function BrowserLink({ path, title, onClick, children, ...others }, content = children ?? []) {
   return {
     tag: "a",
     props: {
-      href: props.path,
-      onClick: (e) => {
-        e.preventDefault();
-        window.history.pushState({}, null, props.path);
-        window.dispatchEvent(new Event("pushstate"));
+      ...others,
+      href: path,
+      onClick: (event) => {
+        if (onClick) onClick(event);
+        if (event.defaultPrevented || others.target || opensElsewhere(event)) return;
+        event.preventDefault();
+        navigate(path);
       },
     },
-    children: [props.title],
+    children: content.length > 0 ? content : [title],
   };
 }
+
+BrowserLink.propTypes = {
+  path: "string",
+  title: { type: "string", optional: true },
+  onClick: { type: ["function", "boolean", "null"], optional: true },
+};

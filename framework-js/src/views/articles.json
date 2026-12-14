@@ -1,0 +1,4 @@
+[
+  { "id": 1, "title": "Les structures", "text": "un objet décrit un élément de la page." },
+  { "id": 2, "title": "L'état", "text": "quand il change, <b>la page suit</b>." }
+]
