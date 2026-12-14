@@ -27,7 +27,8 @@ final class GameView
             'status' => $state->status->value,
             'version' => $game->version,
             'you' => $viewerId,
-            'hostId' => $state->players[GameRules::HOST_SEAT]->id,
+            'hostId' => $state->host()?->id,
+            'rematch' => $game->nextGameId !== null,
             'players' => array_map($this->player(...), array_values($state->players)),
             'turn' => $this->turn($state, $nowMs),
             'lastRoll' => $state->lastRollSeat === null ? null : [
@@ -54,6 +55,7 @@ final class GameView
             'camp' => GameRules::CAMPS[$player->seat],
             'name' => $player->name,
             'rank' => $player->rank,
+            'left' => $player->left,
             'pawns' => $pawns,
         ];
     }

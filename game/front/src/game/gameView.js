@@ -12,7 +12,10 @@ import {
 import { progressSteps } from "../board/pawnPath.js";
 import { setPageTitle } from "../ui/appHeader.js";
 import { wait } from "../utils/wait.js";
-import { describeEvent, isHighlight, turnAnnouncement, turnTitle, waitingAnnouncement } from "./gameMessages.js";
+import { isWithdrawn } from "./departure.js";
+import {
+  describeEvent, isHighlight, newHostMessage, turnAnnouncement, turnTitle, waitingAnnouncement,
+} from "./gameMessages.js";
 import { activePlayer, findPlayer, isMyTurn, me } from "./gameState.js";
 
 /**
@@ -97,6 +100,7 @@ export function createGameView(parts) {
       const message = describeEvent(event, game);
       if (!message) return;
       parts.journal.add(message);
+      if (event.type === "rematch") parts.resultBanner.setRematchMessage(message);
       if (isHighlight(event)) parts.turnPanel.showHighlight(message);
       messages.push(message);
     },
@@ -104,8 +108,10 @@ export function createGameView(parts) {
     settle(update, isLatest) {
       const { game } = update;
       pawnLayer.stopSliding();
-      pawnLayer.sync(game.players);
+      pawnLayer.sync(game.players.filter((player) => !isWithdrawn(player)));
       showPanels(update);
+      const newHost = newHostMessage(shownGame, game);
+      if (newHost) parts.journal.add(newHost);
       const spoken = [
         ...messages.slice(-ANNOUNCED_EVENTS_MAX),
         waitingAnnouncement(shownGame, game),

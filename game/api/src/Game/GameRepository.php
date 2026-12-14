@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ludo\Game;
 
 use App\Lib\Database\Database;
+use Ludo\Http\ApiError;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
 use Ludo\Rules\PlayerState;
@@ -61,15 +62,50 @@ final class GameRepository
     }
 
     /**
+     * Verrouille la partie dont celle-ci est la relance, s'il y en a une. Toujours
+     * AVANT lock() : si chacun verrouille l'ancienne partie puis la nouvelle, deux
+     * demandes ne peuvent pas s'attendre l'une l'autre.
+     */
+    public function lockPrevious(int $gameId): void
+    {
+        $this->db->run('SELECT id FROM games WHERE next_game_id = ? FOR UPDATE', [$gameId]);
+    }
+
+    /**
+     * Note la partie créée par « Relancer ». L'ancienne doit être verrouillée.
+     */
+    public function setNextGame(int $gameId, int $nextGameId): void
+    {
+        $this->db->run('UPDATE games SET next_game_id = ? WHERE id = ?', [$nextGameId, $gameId]);
+    }
+
+    /**
+     * Supprime une partie que tout le monde a quittée ; joueurs et historique
+     * suivent. La partie dont elle était la relance change de version, pour que
+     * les navigateurs voient qu'il n'y a plus de relance. À appeler après
+     * lockPrevious() et lock().
+     */
+    public function delete(int $gameId): void
+    {
+        $this->db->run(
+            'UPDATE games SET next_game_id = NULL, version = version + 1, updated_at = now() WHERE next_game_id = ?',
+            [$gameId],
+        );
+        $this->db->run('DELETE FROM games WHERE id = ?', [$gameId]);
+    }
+
+    /**
      * Charge toute la partie en UNE requête : l'état lu est donc cohérent, même
-     * si un autre joueur enregistre un coup au même moment.
+     * si un autre joueur enregistre un coup au même moment. Les joueurs partis de
+     * la salle d'attente n'ont plus de place : ils n'en font plus partie.
      */
     public function load(int $gameId): ?GameRecord
     {
         $rows = $this->db->fetchAll(
-            'SELECT g.*, p.id AS player_id, p.seat, p.name, p.rank, w.pawn, w.progress
+            'SELECT g.*, p.id AS player_id, p.seat, p.name, p.rank, p.left_at IS NOT NULL AS has_left,
+                    w.pawn, w.progress
              FROM games g
-             JOIN players p ON p.game_id = g.id
+             JOIN players p ON p.game_id = g.id AND p.seat IS NOT NULL
              JOIN pawns w ON w.player_id = p.id
              WHERE g.id = ?
              ORDER BY p.seat, w.pawn',
@@ -85,7 +121,14 @@ final class GameRepository
         // Une ligne par personnage : on regroupe par joueur.
         foreach ($rows as $row) {
             $seat = $row['seat'];
-            $players[$seat] ??= new PlayerState($row['player_id'], $seat, $row['name'], [], $row['rank']);
+            $players[$seat] ??= new PlayerState(
+                $row['player_id'],
+                $seat,
+                $row['name'],
+                [],
+                $row['rank'],
+                $row['has_left'],
+            );
             $players[$seat]->pawns[] = $row['progress'];
         }
 
@@ -104,7 +147,23 @@ final class GameRepository
             $turn,
             $game['last_roll_seat'],
             $game['last_roll_face'],
-        ));
+        ), $game['next_game_id']);
+    }
+
+    /**
+     * Comme load(), pour un joueur qui fait une demande. Il a pu partir juste après
+     * la lecture de son jeton (et sa partie être supprimée avec lui) : il reçoit
+     * alors la même réponse que pour ses demandes suivantes.
+     */
+    public function loadFor(PlayerIdentity $player): GameRecord
+    {
+        $game = $this->load($player->gameId);
+
+        if ($game?->state->presentPlayer($player->playerId) === null) {
+            throw ApiError::unauthenticated();
+        }
+
+        return $game;
     }
 
     /**
@@ -139,11 +198,27 @@ final class GameRepository
             return false;
         }
 
-        foreach ($after->players as $seat => $player) {
-            $this->savePlayer($before->state->players[$seat], $player);
+        foreach ($before->state->players as $seat => $player) {
+            if (isset($after->players[$seat])) {
+                $this->savePlayer($player, $after->players[$seat]);
+            } else {
+                $this->freeSeat($player->id);
+            }
         }
 
         return true;
+    }
+
+    /**
+     * Rend la place et le nom d'un joueur parti de la salle d'attente. Sa ligne
+     * reste, car l'historique la cite.
+     */
+    private function freeSeat(int $playerId): void
+    {
+        $this->db->run(
+            'UPDATE players SET seat = NULL, name_key = NULL, left_at = now() WHERE id = ?',
+            [$playerId],
+        );
     }
 
     /**
@@ -153,6 +228,10 @@ final class GameRepository
     {
         if ($after->rank !== $before->rank) {
             $this->db->run('UPDATE players SET rank = ? WHERE id = ?', [$after->rank, $after->id]);
+        }
+
+        if ($after->left && !$before->left) {
+            $this->db->run('UPDATE players SET left_at = now() WHERE id = ?', [$after->id]);
         }
 
         foreach ($after->pawns as $pawn => $progress) {

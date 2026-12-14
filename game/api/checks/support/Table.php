@@ -65,6 +65,12 @@ final class Table
         return $this->apply($this->engine->expireTurn($this->state, $this->nowMs));
     }
 
+    /** Ce joueur quitte la partie, que ce soit son tour ou non. */
+    public function leave(int $seat): self
+    {
+        return $this->apply($this->engine->leave($this->state, $seat * 10, $this->nowMs));
+    }
+
     public function isExpired(): bool
     {
         return $this->engine->isTurnExpired($this->state, $this->nowMs);

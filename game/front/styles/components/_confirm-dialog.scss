@@ -1,0 +1,69 @@
+@use "../abstracts" as *;
+
+// Fenêtre de confirmation au milieu de l'écran (src/ui/confirmDialog.js).
+.confirm-dialog {
+  @include panel;
+
+  // Le reset du framework retire la marge qui centre un <dialog>.
+  margin: auto;
+  width: min(#{$dialog-max-width}, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border: 3px solid var(--primary);
+  color: var(--text);
+
+  // Le reste de la page est assombri, dans les deux thèmes.
+  &::backdrop {
+    background-color: color-mix(in srgb, black $backdrop-opacity, transparent);
+  }
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  &__text,
+  &__error {
+    margin-block: 0.75rem 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__error {
+    font-weight: 700;
+
+    &:empty {
+      display: none;
+    }
+
+    // Signe d'attention, décoratif : le texte suffit à comprendre.
+    &::before {
+      content: "⚠ " / "";
+    }
+  }
+
+  &__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-block-start: 1.25rem;
+  }
+
+  &__confirm,
+  &__cancel {
+    min-height: $control-min-height;
+    border-radius: $radius;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  &__confirm {
+    @include outline-button(var(--text-secondary), var(--text));
+  }
+
+  // Même hauteur que l'autre bouton, qui a un bord.
+  &__cancel {
+    border: 2px solid var(--primary);
+  }
+}

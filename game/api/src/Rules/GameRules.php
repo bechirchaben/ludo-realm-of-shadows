@@ -13,9 +13,6 @@ final class GameRules
     public const int MIN_PLAYERS = 2;
     public const int MAX_PLAYERS = 4;
 
-    /** Place de l'hôte : il crée la partie, la lance et joue en premier. */
-    public const int HOST_SEAT = 1;
-
     /** Ordre dans lequel les places sont données : à deux, les camps sont face à face. */
     public const array SEAT_ORDER = [1, 3, 2, 4];
 

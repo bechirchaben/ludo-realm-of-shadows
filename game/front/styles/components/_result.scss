@@ -39,9 +39,37 @@
     }
   }
 
-  &__new-game {
+  &__news,
+  &__message {
+    margin-block: 0.5rem;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Assez large pour ses trois textes : il ne change pas de taille pendant l'envoi.
+  &__rematch {
+    min-width: min(100%, 18rem);
     min-height: $control-min-height;
     border-radius: $radius;
     font-weight: 700;
+    text-align: center;
+  }
+
+  // Écran bas, partie en cours : une seule ligne, la place va au plateau et au dé.
+  @media (min-width: $layout-wide-min) and (max-height: $layout-low-max) {
+    padding-block: 0.5rem;
+
+    &__title {
+      font-size: 1.5rem;
+    }
+
+    &__text {
+      margin-block: 0;
+    }
   }
 }

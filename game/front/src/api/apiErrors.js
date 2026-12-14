@@ -50,8 +50,13 @@ const MESSAGES = Object.freeze({
   WRONG_STEP: "Ce n'est pas le moment pour cette action.",
   ILLEGAL_MOVE: "Ce personnage ne peut pas jouer cette face.",
   GAME_NOT_PLAYING: "La partie n'est pas en cours.",
-  NOT_HOST: "Seule la personne qui a créé la partie peut la lancer.",
+  NOT_HOST: "Seule la personne arrivée la première peut lancer la partie.",
   NOT_ENOUGH_PLAYERS: `Il faut au moins ${MIN_PLAYERS} joueurs pour lancer la partie.`,
+  // Relancer une partie finie.
+  GAME_NOT_FINISHED: "La partie n'est pas encore finie.",
+  GAME_FULL: "La nouvelle partie est complète ou déjà commencée.",
+  NAME_TAKEN: "Votre pseudo est déjà pris dans la nouvelle partie. Demandez son code à un autre joueur, "
+    + "puis rejoignez-la depuis l'accueil avec un autre pseudo.",
 });
 
 /** Message d'une action refusée ou en échec ; null s'il n'y a rien à dire. */

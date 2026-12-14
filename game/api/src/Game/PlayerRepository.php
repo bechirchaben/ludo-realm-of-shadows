@@ -39,9 +39,15 @@ final class PlayerRepository
         return ['playerId' => $playerId, 'token' => $token];
     }
 
+    /**
+     * Un joueur parti n'est plus reconnu : son jeton ne vaut plus rien.
+     */
     public function findByToken(#[\SensitiveParameter] string $token): ?PlayerIdentity
     {
-        $row = $this->db->fetchOne('SELECT id, game_id FROM players WHERE token_hash = ?', [self::hash($token)]);
+        $row = $this->db->fetchOne(
+            'SELECT id, game_id FROM players WHERE token_hash = ? AND left_at IS NULL',
+            [self::hash($token)],
+        );
 
         return $row === null ? null : new PlayerIdentity($row['id'], $row['game_id']);
     }

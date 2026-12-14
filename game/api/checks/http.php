@@ -24,7 +24,10 @@ $world = new HttpWorld(
 );
 
 try {
-    $groups = ['lobby', 'start', 'state', 'actions', 'arrival', 'concurrency', 'start-concurrency', 'full-game'];
+    $groups = [
+        'lobby', 'start', 'state', 'actions', 'arrival', 'leave-waiting', 'leave-playing', 'rematch',
+        'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
+    ];
 
     foreach ($groups as $group) {
         echo PHP_EOL, $group, PHP_EOL;

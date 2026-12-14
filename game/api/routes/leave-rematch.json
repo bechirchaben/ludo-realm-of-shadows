@@ -1,0 +1,12 @@
+[
+    {
+        "uri": "/api/games/{id}/leave",
+        "method": "POST",
+        "controller": "LeaveGameController"
+    },
+    {
+        "uri": "/api/games/{id}/rematch",
+        "method": "POST",
+        "controller": "RematchGameController"
+    }
+]

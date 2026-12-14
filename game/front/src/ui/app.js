@@ -9,6 +9,8 @@ import { mountGameScreen } from "./gameScreen.js";
 const SESSION_LOST = "Cette partie n'est plus accessible depuis cet onglet. "
   + "Créez une partie ou rejoignez-en une autre.";
 
+const LEFT = "Vous avez quitté la partie.";
+
 const NO_SCREEN = () => {};
 
 /**
@@ -38,7 +40,8 @@ export function startApp(root, { onFatalError }) {
     show(() => mountGameScreen(root, {
       session,
       first,
-      onNewGame: () => leaveGame(null),
+      onRematch: enterGame,
+      onLeft: () => leaveGame(LEFT),
       onSessionLost: () => leaveGame(SESSION_LOST),
     }));
   }

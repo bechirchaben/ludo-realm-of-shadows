@@ -66,6 +66,16 @@ export async function startGame({ gameId, token }, signal) {
   await request("POST", `/games/${gameId}/start`, { token, signal });
 }
 
+/** Quitte la partie. Réponse 204, sans corps : le jeton ne vaut plus rien ensuite. */
+export async function leaveGame({ gameId, token }, signal) {
+  await request("POST", `/games/${gameId}/leave`, { token, signal });
+}
+
+/** Relance une partie finie. Réponse : l'entrée dans la nouvelle salle d'attente. */
+export async function rematchGame({ gameId, token }, signal) {
+  return checked(readEntry, await request("POST", `/games/${gameId}/rematch`, { token, signal }));
+}
+
 /** @param {{type: "roll"|"move", version: number, pawn?: number}} action */
 export async function sendAction({ gameId, token }, action, signal) {
   const path = `/games/${gameId}/actions`;

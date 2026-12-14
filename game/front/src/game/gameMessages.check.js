@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import {
-  choiceText, describeEvent, isHighlight, ofName, playerCount, turnAnnouncement, turnInstruction, turnTitle,
+  choiceText, describeEvent, isHighlight, newHostMessage, ofName, playerCount, turnAnnouncement, turnInstruction, turnTitle,
   waitingAdvice, waitingAnnouncement,
 } from "./gameMessages.js";
 
@@ -16,7 +16,7 @@ function check(description, test) {
 
 const IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, name) => ({
-  id, name, rank: null, pawns: IDS.map((character, pawn) => ({ pawn, character, progress: pawn === 0 ? 12 : null })),
+  id, name, rank: null, left: false, pawns: IDS.map((character, pawn) => ({ pawn, character, progress: pawn === 0 ? 12 : null })),
 });
 const players = [player(1, "Alice"), player(2, "Bob"), player(3, "Chloé"), player(4, "Driss")];
 const state = (you, playerId, step, face = null) => ({
@@ -74,6 +74,27 @@ check("arrivées, temps écoulé, classement, fin", () => {
   assert.equal(say("inconnu", 1), null);
 });
 
+check("départ : le nom vient de l'événement, même si le joueur n'est plus dans la partie", () => {
+  assert.equal(describeEvent({ type: "left", playerId: 2, name: "Bob", rank: 4 }, game), "Bob a quitté la partie.");
+  assert.equal(describeEvent({ type: "left", playerId: 99, name: "Zoé", rank: null }, game), "Zoé a quitté la partie.");
+  // Les autres événements d'un joueur parti de la salle d'attente sont passés sous silence.
+  for (const type of ["joined", "started", "rolled", "moved", "timedOut", "finished", "gameOver", "rematch"]) {
+    assert.equal(describeEvent({ ...moved, type, playerId: 99 }, game), null);
+  }
+  assert.equal(describeEvent({ ...moved, captured: [{ playerId: 99, pawn: 1 }] }, game),
+    "Le Cheval de Bob avance de 4 cases. Capture : un personnage, retour à l'écurie.");
+});
+
+check("relance, et fin par le départ des autres : le vainqueur est nommé", () => {
+  assert.equal(describeEvent({ type: "rematch", playerId: 1 }, { ...game, you: 2 }), "Alice relance une partie.");
+  assert.equal(describeEvent({ type: "rematch", playerId: 1 }, game), "Vous avez relancé une partie.");
+  const won = { ...game, status: "finished", turn: null,
+    players: [{ ...players[0], rank: 1 }, { ...players[1], rank: 2, left: true }] };
+  const over = { type: "gameOver", playerId: 1 };
+  assert.equal(describeEvent(over, won), "La partie est terminée : vous avez gagné !");
+  assert.equal(describeEvent(over, { ...won, you: 2 }), "La partie est terminée : Alice a gagné !");
+});
+
 check("début de partie : le vrai nombre de joueurs", () => {
   const started = { type: "started", playerId: 1 };
   const say = (count) => describeEvent(started, { ...game, players: players.slice(0, count) });
@@ -105,10 +126,25 @@ check("annonce de la salle d'attente : une fois par changement de conseil", () =
   assert.equal(waitingAnnouncement(waiting(1, 2), game), null);
 });
 
+check("l'hôte part : le suivant apprend qu'il peut lancer, les autres qui ils attendent", () => {
+  const room = (you, ...ids) => ({ status: "waiting", you, hostId: ids[0], turn: null, players: ids.map((id) => players[id - 1]) });
+  const say = (you, after) => waitingAnnouncement(room(you, 1, 2, 3), room(you, ...after));
+  assert.equal(say(2, [2, 3]), "Vous pouvez maintenant lancer la partie.");
+  assert.equal(say(3, [2, 3]), "En attente de Bob, qui lancera la partie.");
+  assert.equal(waitingAnnouncement(room(2, 1, 2), room(2, 2)),
+    "C'est maintenant vous qui lancerez la partie, dès qu'il y aura 2 joueurs.");
+  // Un autre départ, une page rechargée ou le début de la partie ne changent pas d'hôte.
+  assert.equal(newHostMessage(room(1, 1, 2, 3), room(1, 1, 3)), null);
+  assert.equal(newHostMessage(null, room(2, 2, 3)), null);
+  assert.equal(newHostMessage(room(2, 1, 2), { ...room(2, 2), status: "playing" }), null);
+});
+
 check("événements marquants : capture, arrivée, troisième 6, temps écoulé, classement", () => {
   const highlights = [{ ...moved, captured: [{ playerId: 1, pawn: 3 }] }, { ...moved, arrived: true },
-    { type: "rolled", turnCancelled: true }, { type: "timedOut" }, { type: "finished", rank: 2 }];
-  const ordinary = [moved, { type: "rolled", turnCancelled: false }, { type: "joined" }, { type: "started" }, { type: "gameOver" }];
+    { type: "rolled", turnCancelled: true }, { type: "timedOut" }, { type: "finished", rank: 2 },
+    { type: "left", rank: 4 }];
+  const ordinary = [moved, { type: "rolled", turnCancelled: false }, { type: "joined" }, { type: "started" }, { type: "gameOver" },
+    { type: "left", rank: null }, { type: "rematch" }];
   assert.deepEqual(highlights.map(isHighlight), highlights.map(() => true));
   assert.deepEqual(ordinary.map(isHighlight), ordinary.map(() => false));
 });

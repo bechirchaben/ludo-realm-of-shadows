@@ -123,6 +123,10 @@ export const POLL_INTERVAL_MS = 1000;
 export const REQUEST_TIMEOUT_MS = 10000;
 export const RETRY_MAX_INTERVAL_MS = 5000;
 
+// Partie finie : on interroge encore le serveur, moins souvent, pour voir qui part
+// et si quelqu'un relance une partie.
+export const FINISHED_POLL_INTERVAL_MS = 2000;
+
 // --- Minuteur du tour ---
 
 // Intervalle de mise à jour de l'affichage, et seuil « bientôt fini ».

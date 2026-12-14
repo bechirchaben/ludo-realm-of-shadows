@@ -65,8 +65,23 @@ export function createPawnLayer(board, stopModels) {
     return created;
   }
 
-  /** Place tous les personnages selon l'état du serveur, sans animation. */
+  /** Retire les personnages des camps qui ne jouent plus (joueur parti). */
+  function removeAbsent(players) {
+    const camps = new Set(players.map((player) => player.camp));
+    for (const [key, pawn] of pawns) {
+      if (camps.has(pawn.campId)) continue;
+      pawns.delete(key);
+      pawn.element.remove();
+      refreshStop(pawn.place);
+    }
+  }
+
+  /**
+   * Place les personnages selon l'état du serveur, sans animation.
+   * @param {object[]} players joueurs qui ont des personnages sur le plateau
+   */
   function sync(players) {
+    removeAbsent(players);
     for (const player of players) {
       for (const state of player.pawns) {
         const pawn = pawns.get(keyOf(player.camp, state.pawn)) ?? create(player.camp, state);

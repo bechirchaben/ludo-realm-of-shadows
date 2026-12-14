@@ -4,7 +4,7 @@
 // demandes au serveur).
 
 import generateStructure from "../../../../framework-js/src/core/generateStructure.js";
-import { fetchState, sendAction, startGame } from "../api/apiClient.js";
+import { fetchState, leaveGame, rematchGame, sendAction, startGame } from "../api/apiClient.js";
 import { createActiveCamp } from "../board/activeCamp.js";
 import { buildBoardGeometry } from "../board/boardGeometry.js";
 import { buildBoardModel } from "../board/boardModel.js";
@@ -17,6 +17,7 @@ import { dicePanelStructure, setupDicePanel } from "../dice/dicePanel.js";
 import { createEventPlayer } from "../game/eventPlayer.js";
 import { createGameSync } from "../game/gameSync.js";
 import { createGameView } from "../game/gameView.js";
+import { leaveButtonStructure, leaveDialogStructure, setupLeaveControl } from "../game/leaveControl.js";
 import { createTurnControls } from "../game/turnControls.js";
 import { journalPanelStructure, setupJournalPanel } from "../journal/journalPanel.js";
 import { setupWaitingPanel, waitingPanelStructure } from "../lobby/waitingPanel.js";
@@ -38,6 +39,8 @@ function buildPage(model) {
     dice: dicePanelStructure({ id: IDS.dice, titleId: IDS.diceTitle }),
     players: playersPanelStructure({ id: IDS.players, titleId: IDS.playersTitle }),
     journal: journalPanelStructure({ id: IDS.journal, titleId: IDS.journalTitle }),
+    leave: leaveButtonStructure({ id: IDS.leave }),
+    leaveDialog: leaveDialogStructure({ id: IDS.leaveDialog }),
   }));
   mountIcons(app);
   return app;
@@ -48,13 +51,15 @@ function buildPage(model) {
  * @param {{
  *   session: {gameId: number, playerId: number, token: string},
  *   first: {game: object, events: object[]}|null,
- *   onNewGame: () => void,
+ *   onRematch: (entry: object) => void,
+ *   onLeft: () => void,
  *   onSessionLost: () => void
  * }} options first : état reçu en créant ou en rejoignant la partie ; null
- *   après un rechargement de la page
+ *   après un rechargement de la page ; onRematch : entrée dans une nouvelle
+ *   partie ; onLeft : le joueur a quitté la partie
  * @returns {() => void} démontage de l'écran
  */
-export function mountGameScreen(root, { session, first, onNewGame, onSessionLost }) {
+export function mountGameScreen(root, { session, first, onRematch, onLeft, onSessionLost }) {
   const model = buildBoardModel(buildBoardGeometry());
   const app = buildPage(model);
   root.replaceChildren(app);
@@ -80,7 +85,13 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
   const waitingPanel = setupWaitingPanel(element(IDS.waiting), {
     onStart: () => sync.launch(), announce,
   });
-  const resultBanner = setupResultBanner(element(IDS.result), { onNewGame });
+  const resultBanner = setupResultBanner(element(IDS.result), {
+    askRematch: () => sync.rematch(), onRematch, announce,
+  });
+  const leaveControl = setupLeaveControl(
+    { button: element(IDS.leave), dialog: element(IDS.leaveDialog) },
+    { onLeave: () => sync.leave() }
+  );
 
   const controls = createTurnControls({
     send: (action) => sync.send(action), dicePanel, pawnLayer, announce,
@@ -111,16 +122,21 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
     fetchState: (since, signal) => fetchState(session, since, signal),
     sendAction: (action, signal) => sendAction(session, action, signal),
     startGame: (signal) => startGame(session, signal),
+    leaveGame: (signal) => leaveGame(session, signal),
+    rematchGame: (signal) => rematchGame(session, signal),
     onUpdate(update) {
       showStatus(null);
       eventPlayer.push(update);
+      leaveControl.show(update.game);
     },
     onConnectionChange(connected) {
       showStatus(connected ? null : LOST_CONNECTION);
       announce(connected ? "Connexion rétablie." : LOST_CONNECTION);
-      if (connected) [controls, waitingPanel].forEach((part) => part.connectionRestored());
+      if (!connected) return;
+      [controls, waitingPanel, resultBanner, leaveControl].forEach((part) => part.connectionRestored());
     },
     onSessionLost,
+    onLeft,
   });
 
   /** Case non jouable : son contenu est affiché sous le plateau et annoncé. */
@@ -159,7 +175,7 @@ export function mountGameScreen(root, { session, first, onNewGame, onSessionLost
     sync.stop();
     eventPlayer.dispose();
     controls.dispose();
-    [turnPanel, dicePanel, waitingPanel, resultBanner].forEach((panel) => panel.dispose());
+    [turnPanel, dicePanel, waitingPanel, resultBanner, leaveControl].forEach((part) => part.dispose());
     removeBoardPlay();
     removeTooltips();
     disposeAnnouncer();

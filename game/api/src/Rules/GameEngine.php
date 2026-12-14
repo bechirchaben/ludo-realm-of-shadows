@@ -30,7 +30,7 @@ final class GameEngine
 
         $next = $state->copy();
         $next->status = GameStatus::Playing;
-        $next->turn = new Turn(GameRules::HOST_SEAT, $nowMs + GameRules::TURN_DURATION_MS);
+        $next->turn = new Turn($next->host()->seat, $nowMs + GameRules::TURN_DURATION_MS);
 
         return new Outcome($next, [new GameEvent(EventType::Started, $next->activePlayer()->id)]);
     }
@@ -108,12 +108,12 @@ final class GameEngine
 
         if ($player->hasFinished()) {
             // Son tour s'arrête, même avec un 6 : il n'a plus rien à jouer.
-            $player->rank = $next->rankedCount() + 1;
+            $player->rank = Ranking::best($next);
             $events[] = new GameEvent(EventType::Finished, $playerId, ['rank' => $player->rank]);
+            $gameOver = Ranking::closeIfDecided($next);
 
-            // Il ne reste qu'un joueur non classé : il n'a plus d'adversaire.
-            if ($next->rankedCount() === count($next->players) - 1) {
-                $events[] = $this->endGame($next);
+            if ($gameOver !== null) {
+                $events[] = $gameOver;
             } else {
                 $this->passTurn($next, $nowMs);
             }
@@ -126,6 +126,38 @@ final class GameEngine
         }
 
         return new Outcome($next, $events);
+    }
+
+    /**
+     * Un joueur quitte la partie, que ce soit son tour ou non. Dans la salle
+     * d'attente, il disparaît ; ensuite, il reste affiché dans le classement.
+     */
+    public function leave(GameState $state, int $playerId, int $nowMs): Outcome
+    {
+        $next = $state->copy();
+        $player = $next->presentPlayer($playerId)
+            ?? throw new \LogicException('Seul un joueur présent peut quitter la partie.');
+        $gameOver = null;
+
+        if ($next->status === GameStatus::Waiting) {
+            unset($next->players[$player->seat]);
+        } else {
+            $player->left = true;
+        }
+
+        if ($next->status === GameStatus::Playing && $player->rank === null) {
+            $player->rank = Ranking::last($next);
+            $player->pawns = array_fill_keys(array_keys($player->pawns), null);
+            $gameOver = Ranking::closeIfDecided($next);
+
+            if ($gameOver === null && $next->turn->seat === $player->seat) {
+                $this->passTurn($next, $nowMs);
+            }
+        }
+
+        $left = new GameEvent(EventType::Left, $playerId, ['name' => $player->name, 'rank' => $player->rank]);
+
+        return new Outcome($next, $gameOver === null ? [$left] : [$left, $gameOver]);
     }
 
     /**
@@ -224,28 +256,6 @@ final class GameEngine
         } while ($player === null || $player->rank !== null);
 
         $state->turn = new Turn($seat, $nowMs + GameRules::TURN_DURATION_MS);
-    }
-
-    /**
-     * Un seul joueur n'est pas classé : il reçoit le dernier rang, égal au
-     * nombre de joueurs de la partie.
-     */
-    private function endGame(GameState $state): GameEvent
-    {
-        $winnerId = 0;
-
-        foreach ($state->players as $player) {
-            $player->rank ??= count($state->players);
-
-            if ($player->rank === 1) {
-                $winnerId = $player->id;
-            }
-        }
-
-        $state->status = GameStatus::Finished;
-        $state->turn = null;
-
-        return new GameEvent(EventType::GameOver, $winnerId);
     }
 
     private function explainIllegalMove(?int $from): string

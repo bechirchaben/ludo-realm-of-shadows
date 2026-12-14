@@ -56,13 +56,7 @@
     text-align: center;
 
     &:not(.button--primary) {
-      background-color: var(--surface);
-      color: var(--primary);
-
-      &:not([aria-disabled="true"]):hover {
-        background-color: var(--safe);
-        color: var(--text);
-      }
+      @include outline-button(var(--primary), var(--primary));
     }
   }
 

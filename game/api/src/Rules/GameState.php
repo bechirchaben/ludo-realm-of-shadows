@@ -43,6 +43,37 @@ final class GameState
     }
 
     /**
+     * Joueur avec cet identifiant, ou null s'il n'est pas (ou plus) dans la partie.
+     */
+    public function presentPlayer(int $playerId): ?PlayerState
+    {
+        foreach ($this->players as $player) {
+            if ($player->id === $playerId && !$player->left) {
+                return $player;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * L'hôte : le joueur présent arrivé le premier. Les identifiants suivent
+     * l'ordre d'arrivée ; les places, non (une place rendue est redonnée).
+     */
+    public function host(): ?PlayerState
+    {
+        $host = null;
+
+        foreach ($this->players as $player) {
+            if (!$player->left && ($host === null || $player->id < $host->id)) {
+                $host = $player;
+            }
+        }
+
+        return $host;
+    }
+
+    /**
      * Place à donner au prochain joueur, ou null si la partie est complète.
      */
     public function nextFreeSeat(): ?int
@@ -66,10 +97,5 @@ final class GameState
         }
 
         return $this->activePlayer()->movablePawns($this->turn->face);
-    }
-
-    public function rankedCount(): int
-    {
-        return count(array_filter($this->players, fn (PlayerState $player) => $player->rank !== null));
     }
 }

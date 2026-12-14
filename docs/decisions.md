@@ -171,6 +171,18 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-14 — Quitter et relancer une partie
+
+- **Besoin** (Florian) : pouvoir partir en cours de partie sans bloquer les autres, et rejouer ensemble à la fin.
+- **Quitter** : bouton en bas à droite, avec la question « Voulez-vous vraiment quitter la partie ? ». À deux, celui qui
+  reste gagne. À trois ou quatre, la partie continue : les personnages du joueur parti sont retirés et il prend la
+  dernière place libre. Dans la salle d'attente, sa place se libère et l'hôte suivant est le plus ancien arrivé.
+- **Relancer** : à la fin seulement, pour que personne n'efface une partie en cours. Le premier qui clique ouvre une
+  nouvelle salle d'attente, les autres y entrent en cliquant aussi.
+- **Pourquoi ne pas remettre d'office tous les joueurs** : celui qui a fermé sa page ferait attendre les autres 60 s à chaque
+  tour.
+- **Conséquence** : une partie en attente que tout le monde a quittée est supprimée de la base.
+
 ## 2026-12-13 — Trois ajouts au framework PHP
 
 - **Besoin** : l'API du jeu demande des adresses avec paramètres, une base de données et des erreurs en JSON.

@@ -30,13 +30,7 @@ final class PlayActionController extends ApiController
 
             return $this->json(200, $this->play->play($player, $request->getJsonBody()));
         } catch (HttpException $exception) {
-            // Toute action refusée laisse une trace, sans le jeton ni le corps reçu.
-            error_log(sprintf(
-                'Action refusée : %s (partie %s, joueur %s)',
-                $exception->errorCode,
-                $player?->gameId ?? 'inconnue',
-                $player?->playerId ?? 'inconnu',
-            ));
+            $this->logRefusal('Action refusée', $exception, $player);
 
             throw $exception;
         }

@@ -16,6 +16,8 @@ final class GameRecord
         public readonly string $code,
         public readonly int $version,
         public readonly GameState $state,
+        /** Partie créée par « Relancer », null tant que personne ne l'a demandé. */
+        public readonly ?int $nextGameId,
     ) {
     }
 }

@@ -38,6 +38,18 @@ $layout-three-columns-min: 80rem;
 $side-panel-min-width: 16rem;
 $side-panel-max-width: 18rem;
 
+// Écran large : hauteur de la colonne de droite, au moins ; et celle à partir de
+// laquelle le tour, le dé et quatre choix y tiennent sans être resserrés.
+$side-panel-min-height: 8rem;
+$side-panel-tall-min: 44rem;
+
+// Écran large mais bas (petit ordinateur portable) : bandeau du résultat resserré.
+$layout-low-max: 48rem;
+
+// Fenêtre de confirmation : largeur, et part de noir sur le reste de la page.
+$dialog-max-width: 28rem;
+$backdrop-opacity: 60%;
+
 // Largeur à partir de laquelle les deux formulaires de l'accueil se côtoient.
 $layout-forms-min: 45rem;
 

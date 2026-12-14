@@ -39,12 +39,12 @@ function readPawn(pawn) {
 function readPlayer(player) {
   expect(isObject(player) && isId(player.id) && isInteger(player.seat, 1, MAX_PLAYERS)
     && isKnown(CAMPS, player.camp) && isText(player.name)
-    && (player.rank === null || isRank(player.rank)) && Array.isArray(player.pawns), "joueur");
+    && (player.rank === null || isRank(player.rank)) && isBoolean(player.left) && Array.isArray(player.pawns), "joueur");
   const pawns = player.pawns.map(readPawn);
   expect(pawns.length === CHARACTERS.length && areDistinct(pawns.map(({ pawn }) => pawn)),
     "personnages d'un joueur");
-  const { id, seat, camp, name, rank } = player;
-  return { id, seat, camp, name, rank, pawns };
+  const { id, seat, camp, name, rank, left } = player;
+  return { id, seat, camp, name, rank, left, pawns };
 }
 
 function readTurn(turn, playerIds) {
@@ -62,7 +62,7 @@ function readTurn(turn, playerIds) {
 export function readGame(game) {
   expect(isObject(game) && isId(game.id) && isText(game.code) && game.code.length === CODE_LENGTH
     && GAME_STATUSES.includes(game.status) && isInteger(game.version, 0)
-    && Array.isArray(game.players), "partie");
+    && isBoolean(game.rematch) && Array.isArray(game.players), "partie");
   const players = game.players.map(readPlayer).sort((a, b) => a.seat - b.seat);
   const ids = players.map((player) => player.id);
   expect(players.length <= MAX_PLAYERS && areDistinct(ids) && ids.includes(game.you)
@@ -72,8 +72,10 @@ export function readGame(game) {
   expect(ids.includes(game.hostId), "hôte");
   const turn = game.turn === null ? null : readTurn(game.turn, ids);
   expect((game.status === "playing") === (turn !== null), "tour selon le statut");
-  const { id, code, status, version, you, hostId } = game;
-  return { id, code, status, version, you, hostId, players, turn, lastRoll: readLastRoll(game.lastRoll) };
+  const { id, code, status, version, you, hostId, rematch } = game;
+  return {
+    id, code, status, version, you, hostId, rematch, players, turn, lastRoll: readLastRoll(game.lastRoll),
+  };
 }
 
 const isCapture = (item) => isObject(item) && isId(item.playerId) && isPawn(item.pawn);
@@ -84,8 +86,12 @@ const EVENT_READERS = Object.freeze({
   started: () => ({}),
   timedOut: () => ({}),
   gameOver: () => ({}),
+  rematch: () => ({}),
   rolled: readRoll,
   finished: ({ rank }) => (isRank(rank) ? { rank } : null),
+  // Le nom est dans l'événement : parti de la salle d'attente, le joueur n'est plus
+  // dans `players`, et il n'a pas de rang.
+  left: ({ name, rank }) => (isText(name) && (rank === null || isRank(rank)) ? { name, rank } : null),
   moved: ({ pawn, from, to, bounced, captured, arrived }) => {
     const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
       && isBoolean(bounced) && isBoolean(arrived)

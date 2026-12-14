@@ -15,13 +15,13 @@ function check(description, test) {
 
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress = [null, null, null, null]) => ({
-  id, seat, camp, name: `Joueur ${seat}`, rank: null,
+  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false,
   pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value })),
 });
 
 // Exemple du contrat, complété à 4 joueurs.
 const game = {
-  id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3,
+  id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3, rematch: false,
   players: [player(3, 1, "red", [12, null, 57, 60]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
   turn: { playerId: 3, step: "move", face: 6, sixesInARow: 1, movablePawns: [0, 1], remainingMs: 48200, durationMs: 60000 },
   lastRoll: { playerId: 3, face: 6 },
@@ -51,6 +51,12 @@ check("partie à 2 ou 3 joueurs : lue, même avec une place vide entre deux", ()
   assert.equal(readGame({ ...game, you: 5 }).hostId, 3);
 });
 
+check("joueur parti et partie relancée : lus", () => {
+  const gone = { ...player(5, 3, "green"), rank: 2, left: true };
+  const over = { ...game, status: "finished", turn: null, rematch: true, players: [{ ...game.players[0], rank: 1 }, gone] };
+  assert.deepEqual(readGame(over), over);
+});
+
 check("un état hors contrat est refusé", () => {
   const change = (edit) => {
     const copy = structuredClone(game);
@@ -78,6 +84,10 @@ check("un état hors contrat est refusé", () => {
     change((g) => { g.players[0].pawns[0].progress = 61; }),
     change((g) => { delete g.players[0].pawns[0].progress; }),
     change((g) => { g.players[0].rank = 5; }),
+    change((g) => { delete g.players[0].left; }),
+    change((g) => { g.players[0].left = 1; }),
+    change((g) => { delete g.rematch; }),
+    change((g) => { g.rematch = null; }),
     change((g) => { g.players.push(player(7, 4, "pink")); }),
     change((g) => { g.lastRoll = { playerId: 3 }; }),
   ];
@@ -86,7 +96,7 @@ check("un état hors contrat est refusé", () => {
 
 const moved = { type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, captured: [{ playerId: 4, pawn: 2 }], arrived: false };
 
-check("événements : les 7 types du contrat sont lus", () => {
+check("événements : les 9 types du contrat sont lus", () => {
   const events = [
     { type: "joined", version: 1, playerId: 3 },
     { type: "started", version: 4, playerId: 3 },
@@ -96,6 +106,9 @@ check("événements : les 7 types du contrat sont lus", () => {
     { type: "timedOut", version: 41, playerId: 3 },
     { type: "finished", version: 42, playerId: 3, rank: 1 },
     { type: "gameOver", version: 43, playerId: 3 },
+    { type: "left", version: 44, playerId: 4, name: "Bob", rank: 4 },
+    { type: "left", version: 45, playerId: 99, name: "Parti", rank: null },
+    { type: "rematch", version: 46, playerId: 3 },
   ];
   assert.deepEqual(readEvents(events), events);
 });
@@ -109,6 +122,10 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
     { ...moved, bounced: undefined },
     { ...moved, bounced: 1 },
     { type: "finished", version: 5, playerId: 3, rank: 9 },
+    { type: "left", version: 5, playerId: 3, rank: 4 },
+    { type: "left", version: 5, playerId: 3, name: "", rank: 4 },
+    { type: "left", version: 5, playerId: 3, name: "Bob" },
+    { type: "left", version: 5, playerId: 3, name: "Bob", rank: 9 },
     null,
     { ...moved, magic: true },
   ]), [moved]);
@@ -153,9 +170,16 @@ check("messages d'une action : version périmée sans message, réseau et refus 
 });
 
 check("messages du lancement : refus expliqués, partie déjà lancée sans message", () => {
-  assert.equal(actionErrorMessage(new ApiError(403, "NOT_HOST")), "Seule la personne qui a créé la partie peut la lancer.");
+  assert.equal(actionErrorMessage(new ApiError(403, "NOT_HOST")), "Seule la personne arrivée la première peut lancer la partie.");
   assert.equal(actionErrorMessage(new ApiError(409, "NOT_ENOUGH_PLAYERS")), "Il faut au moins 2 joueurs pour lancer la partie.");
   assert.equal(actionErrorMessage(new ApiError(409, "GAME_ALREADY_STARTED")), null);
+});
+
+check("messages de la relance : nouvelle partie complète, pseudo pris, partie pas finie", () => {
+  const say = (code) => actionErrorMessage(new ApiError(409, code));
+  assert.equal(say("GAME_FULL"), "La nouvelle partie est complète ou déjà commencée.");
+  assert.match(say("NAME_TAKEN"), /^Votre pseudo est déjà pris dans la nouvelle partie\./);
+  assert.equal(say("GAME_NOT_FINISHED"), "La partie n'est pas encore finie.");
 });
 
 check("messages d'entrée en partie : sous le bon champ", () => {

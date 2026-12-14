@@ -11,7 +11,7 @@ export const me = (game) => findPlayer(game, game.you);
 
 export const activePlayer = (game) => (game.turn ? findPlayer(game, game.turn.playerId) : null);
 
-/** Vrai si j'ai créé la partie : moi seul peux la lancer. */
+/** Vrai si je suis l'hôte, le joueur présent arrivé le premier : moi seul peux la lancer. */
 export const isHost = (game) => game.hostId === game.you;
 
 /** Vrai si je peux lancer la partie maintenant. */

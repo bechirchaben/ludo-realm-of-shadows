@@ -50,7 +50,8 @@
 | POST | `/games/join` | Rejoindre par code (6 caractères) | 200, 404, 409 complète, commencée ou pseudo pris, 422 |
 | POST | `/games/{id}/ready` | Se déclarer prêt | 200 |
 | POST | `/games/{id}/start` | Lancer la partie (hôte, détaillé plus bas) | 204, 401, 403, 404, 409 |
-| POST | `/games/{id}/leave` | Quitter / abandonner | 204 |
+| POST | `/games/{id}/leave` | Quitter la partie (détaillé plus bas) | 204, 401, 404 |
+| POST | `/games/{id}/rematch` | Relancer une partie finie (détaillé plus bas) | 200, 401, 404, 409 |
 | GET | `/games/{id}/state?since={version}` | Synchronisation de l'état | 200, 401, 404, 422 |
 | POST | `/games/{id}/actions` | Envoyer une action (aujourd'hui : lancer, déplacement ; plus tard : pioche, carte, capacité) | 200, 401, 404, 403 pas son tour, 409 version ou partie pas en cours, 422 |
 | GET | `/games/{id}/moves` | Coups possibles du joueur actif | 200 |
@@ -82,9 +83,10 @@ les comptes arriveront, le jeton de connexion le remplacera ; le reste du contra
 - `code` : 6 caractères, majuscules ou minuscules acceptées. Caractères utilisés : `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
   (sans I, O, 0, 1, faciles à confondre).
 - Chaque place a son camp : 1 `red`, 2 `blue`, 3 `green`, 4 `pink` (dans le sens du jeu). Les places sont données dans
-  l'ordre **1, 3, 2, 4** : à deux joueurs, les camps sont ainsi face à face (rouge et vert), à égale distance.
+  l'ordre **1, 3, 2, 4** : à deux joueurs, les camps sont ainsi face à face (rouge et vert), à égale distance, sauf si
+  un joueur est parti de la salle d'attente entre-temps.
 - `events` contient l'événement de cette arrivée (`joined`).
-- L'**hôte** est le joueur qui a créé la partie (toujours à la place 1). La partie ne commence jamais toute seule, même
+- L'**hôte** est le joueur présent arrivé le premier : celui qui a créé la partie, puis le suivant s'il la quitte. La partie ne commence jamais toute seule, même
   à 4 joueurs.
 
 ### Lancer la partie : `POST /api/games/{id}/start`
@@ -102,6 +104,42 @@ le minuteur démarre. Réponse **204** sans corps : le navigateur redemande auss
 
 Deux demandes en même temps (double clic, arrivée d'un joueur pendant le lancement) passent l'une après l'autre : la
 partie n'est lancée qu'une fois, et un joueur est soit dedans, soit refusé (`GAME_FULL`), jamais entre les deux.
+
+### Quitter la partie : `POST /api/games/{id}/leave`
+
+Sans corps (un corps reçu est ignoré, 16 Ko au plus). Possible à tout moment, même quand ce n'est pas son tour. Réponse **204**.
+Son jeton ne vaut plus rien ensuite : toute demande reçoit 401 `UNAUTHENTICATED`. Un second envoi (double clic, réponse
+perdue) reçoit donc 401, ce qui veut dire « déjà parti ».
+
+| Statut | Effet |
+|---|---|
+| `waiting` | Le joueur disparaît de `players` ; sa place, son camp et son nom se libèrent. Si c'était l'hôte, `hostId` passe au joueur arrivé le premier parmi ceux qui restent. S'il était seul, la partie est supprimée |
+| `playing`, joueur non classé | `left` devient vrai, ses 4 personnages quittent le plateau (`progress` `null`) et il reçoit **la dernière place encore libre** (4e, puis 3e si un autre part ensuite). Si c'était son tour, la main passe au suivant avec un minuteur neuf ; sinon le tour en cours continue. S'il ne reste qu'un joueur non classé, celui-ci reçoit la place libre et la partie passe à `finished` (`gameOver`) : à deux, il gagne |
+| `playing`, joueur déjà classé | `left` devient vrai ; rang et personnages ne changent pas |
+| `finished` | `left` devient vrai ; rien d'autre ne change |
+
+Fermer son onglet ou perdre sa connexion **n'est pas** quitter : la place est gardée et la page rechargée reprend la partie.
+
+Erreurs : 401 `UNAUTHENTICATED`, 404 `GAME_NOT_FOUND`.
+
+### Relancer la partie : `POST /api/games/{id}/rematch`
+
+Sans corps (même règle). Réservé aux parties finies. Le premier joueur qui le demande crée une **nouvelle partie** (il en est
+l'hôte) ; les suivants y entrent, dans l'ordre de leurs demandes, avec leur nom. Personne n'y est mis sans l'avoir demandé.
+Réponse 200, **même forme que créer une partie** (nouveau jeton, nouveau code) : la nouvelle partie est en `waiting`
+et se lance comme les autres. L'ancienne partie reste lisible avec l'ancien jeton.
+
+| Ordre | HTTP | `error.code` | Quand |
+|---|---|---|---|
+| 1 | 401 | `UNAUTHENTICATED` | Jeton absent ou inconnu, ou joueur parti |
+| 2 | 404 | `GAME_NOT_FOUND` | Partie inconnue, ou le joueur n'en fait pas partie |
+| 3 | 409 | `GAME_NOT_FINISHED` | La partie n'est pas finie |
+| 4 | 409 | `GAME_FULL` | La nouvelle partie est complète ou déjà lancée |
+| 5 | 409 | `NAME_TAKEN` | Ce nom est déjà dans la nouvelle partie (souvent le même joueur, dont la première réponse s'est perdue) |
+
+Deux demandes en même temps passent l'une après l'autre : une seule nouvelle partie est créée. Si elle a été supprimée
+(tout le monde l'a quittée), l'ancienne repasse à `rematch: false` (sa version augmente, sans événement) et la demande
+suivante en crée une autre.
 
 ### Synchronisation : `GET /api/games/{id}/state?since={version}`
 
@@ -121,9 +159,10 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   "version": 41,
   "you": 3,
   "hostId": 3,
+  "rematch": false,
   "players": [
     {
-      "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null,
+      "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
       "pawns": [
         { "pawn": 0, "character": "horse", "progress": 12 },
         { "pawn": 1, "character": "knight", "progress": null },
@@ -144,9 +183,11 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 |---|---|
 | `status` | `waiting` (l'hôte n'a pas encore lancé la partie), `playing`, `finished` |
 | `you` | Identifiant du joueur à qui appartient le jeton |
-| `hostId` | Identifiant de l'hôte, seul à pouvoir lancer la partie |
+| `hostId` | Identifiant de l'hôte, seul à pouvoir lancer la partie. Utile seulement pendant `waiting` |
+| `rematch` | Vrai si un joueur a déjà relancé cette partie finie : la nouvelle partie existe |
 | `players` | Dans l'ordre des places ; 1 à 4 éléments pendant `waiting`, 2 à 4 ensuite. Des places peuvent manquer (1 et 3 à deux joueurs) |
-| `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a pas fini |
+| `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a ni fini ni quitté |
+| `left` | Vrai si ce joueur a quitté la partie, en cours ou finie. Toujours faux pendant `waiting` |
 | `progress` | `null` : à l'écurie · 0 à 54 : sur le circuit, en cases depuis **sa** case de départ · 55 à 59 : couloir, cases 1 à 5 · 60 : arrivé (case 6, au bout du couloir) |
 | `turn` | `null` si la partie n'est pas en cours |
 | `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
@@ -167,7 +208,9 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `moved` | `pawn`, `from`, `to`, `bounced`, `captured: [{ "playerId", "pawn" }]`, `arrived` | Un déplacement (`from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `arrived` : atteint 60) |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
 | `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
+| `left` | `name`, `rank` | Un joueur quitte la partie. `rank` : sa place, ou `null` pendant `waiting`, où il n'est plus dans `players` (d'où `name`) |
 | `gameOver` | — | Classement complet (`playerId` : vainqueur) |
+| `rematch` | — | Un joueur a relancé la partie finie (seulement pour celui qui crée la nouvelle partie) |
 
 Un navigateur ignore les champs et les types qu'il ne connaît pas. Les `moved` enregistrés avant le 13/12/2026 au soir
 n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien plateau de 52 cases.
@@ -227,7 +270,7 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
    automatique. Le serveur contrôle l'échéance à chaque requête sur la partie (état ou action), avant de la traiter ;
    le nouveau tour démarre alors avec 60 s. Une action arrivée trop tard reçoit donc 403 `NOT_YOUR_TURN`.
 8. **Fin** : le premier à rentrer ses 4 personnages gagne (`rank` 1). Les autres continuent ; quand il ne reste qu'un
-   joueur non classé, il reçoit le dernier rang (2, 3 ou 4 selon le nombre de joueurs, sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
+   joueur non classé, il reçoit le rang encore libre (le dernier si personne n'a quitté la partie, sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
    la partie passe à `finished`.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
@@ -281,4 +324,4 @@ ajouteront des types d'action et d'événement.
 
 - **Signaler un message** du chat (nécessaire pour « masqué après 3 signalements »).
 - **Exporter mes données** (RGPD : export et suppression du compte).
-- **Historique de mes parties** (profil) et **revanche** en fin de partie.
+- **Historique de mes parties** (profil).

@@ -33,6 +33,39 @@
   font-size: 1rem;
 }
 
+// Bouton secondaire (avec .button) : un simple contour sur la surface.
+@mixin outline-button($border, $text) {
+  border: 2px solid $border;
+  background-color: var(--surface);
+  color: $text;
+
+  &:not([aria-disabled="true"]):hover {
+    background-color: var(--safe);
+    color: var(--text);
+  }
+}
+
+// Colonne de droite d'un écran large (layout/_app.scss) : ses panneaux se règlent
+// sur la hauteur qu'elle a vraiment, sous l'en-tête et un éventuel bandeau.
+@mixin side-column {
+  container: side / size;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@mixin tall-side-column {
+  @container side (height >= #{$side-panel-tall-min}) {
+    @content;
+  }
+}
+
+@mixin low-side-column {
+  @container side (height < #{$side-panel-tall-min}) {
+    @content;
+  }
+}
+
 // Échantillon d'un camp : même disque et même anneau à motif que ses pions.
 // Posé sur une surface, dans un élément marqué data-camp.
 @mixin camp-mark {

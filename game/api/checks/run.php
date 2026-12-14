@@ -13,7 +13,12 @@ use Ludo\Checks\Checker;
 
 $checker = new Checker();
 
-foreach (['turns', 'player-count', 'moves', 'arrival', 'captures', 'endings', 'inputs', 'simulation'] as $group) {
+$groups = [
+    'turns', 'player-count', 'moves', 'arrival', 'captures', 'endings', 'inputs', 'departures',
+    'simulation', 'departure-simulation',
+];
+
+foreach ($groups as $group) {
     echo PHP_EOL, $group, PHP_EOL;
 
     foreach (require __DIR__ . "/cases/$group.php" as $title => $case) {

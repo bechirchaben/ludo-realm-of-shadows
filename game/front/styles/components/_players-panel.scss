@@ -38,6 +38,11 @@
     color: var(--text-secondary);
   }
 
+  // A quitté la partie : écrit en toutes lettres, cadre en pointillés.
+  &--left {
+    border-style: dashed;
+  }
+
   &__camp-mark {
     @include camp-mark;
   }
@@ -48,7 +53,8 @@
   }
 
   &__name,
-  &__details {
+  &__details,
+  &__left {
     margin-block: 0;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -61,6 +67,11 @@
   &__details {
     color: var(--text-secondary);
     font-size: 0.875rem;
+  }
+
+  &__left {
+    font-size: 0.875rem;
+    font-weight: 700;
   }
 
   &__badges {

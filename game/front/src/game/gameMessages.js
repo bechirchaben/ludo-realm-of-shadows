@@ -7,6 +7,7 @@ import {
 } from "../config/constants.js";
 import { describeRoll } from "../dice/rollResponse.js";
 import { rankLabel } from "../players/playerStats.js";
+import { departuresText, gameOverText } from "./departure.js";
 import { activePlayer, canStart, findPlayer, isHost, isMyTurn, pawnOf } from "./gameState.js";
 
 const characterNames = new Map(CHARACTERS.map(({ id, name }) => [id, name]));
@@ -64,9 +65,10 @@ function describeMove(event, game, player, isYou) {
  * Phrase d'un événement.
  * @param {object} event événement lu par api/responses.js
  * @param {object} game état qui le suit (pour les noms)
- * @returns {string|null} null si le joueur est inconnu
+ * @returns {string|null} null si le joueur est inconnu (déjà parti de la salle d'attente)
  */
 export function describeEvent(event, game) {
+  if (event.type === "left") return departuresText([event.name]);
   const player = findPlayer(game, event.playerId);
   if (!player) return null;
   const isYou = player.id === game.you;
@@ -88,7 +90,9 @@ export function describeEvent(event, game) {
       }
       return isYou ? `Vous terminez ${rankLabel(event.rank)}.` : `${name} termine ${rankLabel(event.rank)}.`;
     case "gameOver":
-      return "La partie est terminée.";
+      return gameOverText(game);
+    case "rematch":
+      return isYou ? "Vous avez relancé une partie." : `${name} relance une partie.`;
     default:
       return null;
   }
@@ -96,7 +100,7 @@ export function describeEvent(event, game) {
 
 /**
  * Événement marquant, répété près du tour : capture, arrivée, tour arrêté par un
- * troisième 6, temps écoulé, joueur classé.
+ * troisième 6, temps écoulé, joueur classé, joueur parti en cours de partie.
  */
 export function isHighlight(event) {
   switch (event.type) {
@@ -104,6 +108,8 @@ export function isHighlight(event) {
       return event.arrived || event.captured.length > 0;
     case "rolled":
       return event.turnCancelled;
+    case "left":
+      return event.rank !== null;
     default:
       return event.type === "timedOut" || event.type === "finished";
   }
@@ -124,6 +130,21 @@ export function waitingAdvice(game) {
 }
 
 /**
+ * Phrase pour celui qui devient l'hôte, parce que le précédent est parti.
+ * @param {object|null} before état précédent
+ * @param {object} after
+ * @returns {string|null}
+ */
+export function newHostMessage(before, after) {
+  const becameHost = before?.status === "waiting" && after.status === "waiting"
+    && !isHost(before) && isHost(after);
+  if (!becameHost) return null;
+  return canStart(after)
+    ? "Vous pouvez maintenant lancer la partie."
+    : `C'est maintenant vous qui lancerez la partie, dès qu'il y aura ${MIN_PLAYERS} joueurs.`;
+}
+
+/**
  * Annonce de la salle d'attente, seulement si le conseil a changé : l'hôte est
  * prévenu une fois qu'il peut lancer, pas à chaque arrivée.
  * @param {object|null} before état précédent
@@ -132,6 +153,8 @@ export function waitingAdvice(game) {
  */
 export function waitingAnnouncement(before, after) {
   if (after.status !== "waiting") return null;
+  const newHost = newHostMessage(before, after);
+  if (newHost) return newHost;
   const advice = waitingAdvice(after);
   return before?.status === "waiting" && waitingAdvice(before) === advice ? null : advice;
 }

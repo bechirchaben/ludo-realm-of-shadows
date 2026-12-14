@@ -45,6 +45,11 @@ final class ApiError
         return new HttpException(409, 'NOT_ENOUGH_PLAYERS', $message);
     }
 
+    public static function gameNotFinished(): HttpException
+    {
+        return new HttpException(409, 'GAME_NOT_FINISHED', "Cette partie n'est pas finie.");
+    }
+
     public static function nameTaken(): HttpException
     {
         return new HttpException(409, 'NAME_TAKEN', 'Ce nom est déjà pris dans cette partie.');

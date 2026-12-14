@@ -33,8 +33,8 @@ final class PlayService
      */
     public function state(PlayerIdentity $player, ?int $since): array
     {
-        $this->applyTimer($player->gameId);
-        $game = $this->load($player->gameId);
+        $this->applyTimer($player);
+        $game = $this->games->loadFor($player);
 
         if ($since === $game->version) {
             return ['changed' => false, 'version' => $game->version];
@@ -51,10 +51,10 @@ final class PlayService
      */
     public function play(PlayerIdentity $player, ?array $body): array
     {
-        $this->applyTimer($player->gameId);
+        $this->applyTimer($player);
 
         return $this->db->transaction(function () use ($player, $body): array {
-            $game = $this->load($player->gameId);
+            $game = $this->games->loadFor($player);
 
             // L'ordre de ces contrôles est fixé par le contrat.
             try {
@@ -74,12 +74,12 @@ final class PlayService
             if (!$this->games->save($game, $outcome->state)) {
                 // Une autre action est passée pendant ce temps : l'exception
                 // annule tout, et le tirage est oublié sans être montré.
-                throw ApiError::staleVersion($this->load($game->id)->version);
+                throw ApiError::staleVersion($this->games->loadFor($player)->version);
             }
 
             $this->actions->add($game->id, $game->version + 1, $outcome->events);
 
-            return $this->answer($player, $this->load($game->id), $game->version);
+            return $this->answer($player, $this->games->loadFor($player), $game->version);
         });
     }
 
@@ -90,9 +90,9 @@ final class PlayService
      * minuteur. Sa transaction est à part : le changement de tour est gardé même
      * si l'action demandée est ensuite refusée.
      */
-    private function applyTimer(int $gameId): void
+    private function applyTimer(PlayerIdentity $player): void
     {
-        $game = $this->load($gameId);
+        $game = $this->games->loadFor($player);
         $nowMs = Clock::nowMs();
 
         if (!$this->engine->isTurnExpired($game->state, $nowMs)) {
@@ -121,11 +121,6 @@ final class PlayService
             ActionInput::ROLL => $this->engine->roll($game->state, $playerId, $this->dice->roll(), $nowMs),
             ActionInput::MOVE => $this->engine->move($game->state, $playerId, $action->pawn, $nowMs),
         };
-    }
-
-    private function load(int $gameId): GameRecord
-    {
-        return $this->games->load($gameId) ?? throw ApiError::gameNotFound();
     }
 
     /**

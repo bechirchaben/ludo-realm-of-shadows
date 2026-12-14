@@ -14,11 +14,23 @@ $gap: 1rem;
 }
 
 // Mise en page des écrans : en-tête en haut ; dessous, le plateau et ses panneaux.
+//
+// Écran de partie large : la colonne de droite s'arrête en bas de l'écran, pas en bas
+// du plateau. « Quitter la partie » y est donc visible sans défiler, sous les
+// panneaux, qui défilent dans leur colonne s'ils manquent de place. Le plateau et la
+// colonne des joueurs, eux, peuvent dépasser et faire défiler la page.
 .app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+
+  @media (min-width: $layout-wide-min) {
+    &--game {
+      height: 100vh;
+      height: 100dvh;
+    }
+  }
 
   &__header {
     // Au-dessus de l'éclat du camp qui joue, qui déborde autour du plateau.
@@ -53,7 +65,7 @@ $gap: 1rem;
     font-size: 1.5rem;
   }
 
-  // Mobile : bandeaux, plateau, tour et dé, joueurs et journal, aide, l'un
+  // Mobile : bandeaux, plateau, tour et dé, joueurs et journal, aide, quitter, l'un
   // sous l'autre. Puis panneaux à droite ; puis joueurs à gauche, tour à droite.
   &__main {
     flex: 1;
@@ -65,23 +77,28 @@ $gap: 1rem;
     padding: 0.5rem 1rem;
 
     // Plusieurs colonnes : pas d'espace entre les rangées, il resterait au-dessus du
-    // plateau quand il n'y a pas de bandeau. Les marges sont plus bas.
+    // plateau quand il n'y a pas de bandeau. Les marges sont plus bas. min-height et
+    // $view : la grille a la hauteur de l'écran, quel que soit son contenu.
     @media (min-width: $layout-wide-min) {
+      $view: minmax(#{$side-panel-min-height}, 1fr);
+
       row-gap: 0;
+      min-height: 0;
+      align-content: stretch;
+      align-items: start;
       grid-template:
         "top top" auto
-        "board turn" auto
-        "board players" 1fr
-        "help help" auto
+        "center panels" #{$view}
+        "center leave" auto
         / minmax(0, #{$board-width}) #{side-width(1)};
-    }
 
-    @media (min-width: $layout-three-columns-min) {
-      grid-template:
-        "top top top" auto
-        "players board turn" auto
-        "help help help" auto
-        / #{side-width(2)} minmax(0, #{$board-width}) #{side-width(2)};
+      @media (min-width: $layout-three-columns-min) {
+        grid-template:
+          "top top top" auto
+          "players center turn" #{$view}
+          "players center leave" auto
+          / #{side-width(2)} minmax(0, #{$board-width}) #{side-width(2)};
+      }
     }
   }
 
@@ -98,6 +115,16 @@ $gap: 1rem;
     &:not(:has(> :not([hidden]))) {
       display: none;
     }
+  }
+
+  // Le plateau, puis l'aide. Sur mobile, l'aide passe après les panneaux.
+  &__center {
+    display: contents;
+  }
+
+  // Les panneaux : deux groupes, l'un sous l'autre ou de chaque côté du plateau.
+  &__panels {
+    display: contents;
   }
 
   // Plateau et case sélectionnée.
@@ -125,33 +152,65 @@ $gap: 1rem;
     min-width: 0;
   }
 
+  // Discret : un contour, jamais la couleur de l'action principale.
+  &__leave {
+    @include outline-button(var(--text-secondary), var(--text));
+
+    order: 2;
+    justify-self: end;
+    min-height: $control-min-height;
+    border-radius: $radius;
+    font-weight: 700;
+    text-align: center;
+  }
+
   @media (min-width: $layout-wide-min) {
     &__top {
       grid-area: top;
       margin-block-end: 1rem;
     }
 
-    &__board-area {
-      grid-area: board;
+    // Peut dépasser en bas de l'écran : la marge du bas est la sienne.
+    &__center {
+      grid-area: center;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding-block-end: 0.5rem;
     }
 
+    &__leave {
+      grid-area: leave;
+      margin-block-start: 0.5rem;
+    }
+  }
+
+  // Deux colonnes : tous les panneaux à droite, dans la hauteur de l'écran.
+  @media (min-width: $layout-wide-min) and (max-width: calc(#{$layout-three-columns-min} - 1px)) {
+    &__panels {
+      @include side-column;
+
+      grid-area: panels;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    &__side {
+      flex: none;
+    }
+  }
+
+  @media (min-width: $layout-three-columns-min) {
     &__side--turn {
+      @include side-column;
+
       grid-area: turn;
     }
 
     &__side--players {
       grid-area: players;
-    }
-
-    &__help {
-      grid-area: help;
-      margin-block-start: 1rem;
-    }
-  }
-
-  @media (min-width: $layout-wide-min) and (max-width: calc(#{$layout-three-columns-min} - 1px)) {
-    &__side--players {
-      margin-block-start: 1rem;
+      padding-block-end: 0.5rem;
     }
   }
 
@@ -169,6 +228,8 @@ $gap: 1rem;
   }
 
   &__help {
+    order: 1;
+    align-self: center;
     justify-self: center;
     max-width: $content-max-size;
     margin-block: 0;

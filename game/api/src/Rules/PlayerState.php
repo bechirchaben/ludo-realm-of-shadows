@@ -11,6 +11,7 @@ final class PlayerState
 {
     /**
      * @param list<int|null> $pawns progress des personnages 0 à 3
+     * @param bool $left a quitté la partie, en cours ou finie
      */
     public function __construct(
         public readonly int $id,
@@ -18,6 +19,7 @@ final class PlayerState
         public readonly string $name,
         public array $pawns = [null, null, null, null],
         public ?int $rank = null,
+        public bool $left = false,
     ) {
     }
 

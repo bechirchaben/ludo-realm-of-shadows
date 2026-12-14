@@ -28,21 +28,12 @@ final class StartGameController extends ApiController
         try {
             $this->lobby->start($player);
         } catch (HttpException $exception) {
-            // Un lancement refusé laisse une trace, comme toute action refusée.
-            error_log(sprintf(
-                'Lancement refusé : %s (partie %d, joueur %d)',
-                $exception->errorCode,
-                $player->gameId,
-                $player->playerId,
-            ));
+            $this->logRefusal('Lancement refusé', $exception, $player);
 
             throw $exception;
         }
 
-        // 204 : réussi, sans contenu. Le navigateur redemande ensuite l'état.
-        $response = new Response();
-        $response->statusCode = 204;
-
-        return $response;
+        // Sans contenu : le navigateur redemande ensuite l'état.
+        return $this->noContent();
     }
 }

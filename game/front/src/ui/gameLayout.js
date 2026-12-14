@@ -1,5 +1,6 @@
 // Structure de l'écran de partie pour le moteur generateStructure du framework
-// JS : bandeaux, plateau, panneaux du tour et du dé, joueurs, journal, aide.
+// JS : bandeaux, plateau, aide, panneaux du tour et du dé, joueurs, journal, puis
+// le bouton pour quitter et sa fenêtre.
 
 import { headerStructure, identityStructure } from "./appHeader.js";
 
@@ -21,6 +22,8 @@ export const IDS = Object.freeze({
   playersTitle: "players-title",
   journal: "journal",
   journalTitle: "journal-title",
+  leave: "leave-game",
+  leaveDialog: "leave-dialog",
   announcer: "announcer",
 });
 
@@ -30,16 +33,20 @@ export function selectionText(label) {
 }
 
 /**
- * L'ordre de lecture et de tabulation : bandeaux, plateau, tour et dé, joueurs
- * et journal. Sur mobile, c'est aussi l'ordre à l'écran.
- * @param {{board: object, waiting: object, result: object, turn: object,
- *   dice: object, players: object, journal: object}} parts structures des panneaux
+ * L'ordre de lecture et de tabulation : bandeaux, plateau et son aide, tour et dé,
+ * joueurs et journal, quitter. Sur mobile, c'est aussi l'ordre à l'écran, sauf l'aide,
+ * affichée après les panneaux.
+ * @param {{board: object, waiting: object, result: object, turn: object, dice: object,
+ *   players: object, journal: object, leave: object, leaveDialog: object}} parts
+ *   structures des panneaux
  * @returns {object} structure {tag, props, children}
  */
-export function gameStructure({ board, waiting, result, turn, dice, players, journal }) {
+export function gameStructure({
+  board, waiting, result, turn, dice, players, journal, leave, leaveDialog,
+}) {
   return {
     tag: "div",
-    props: { class: "app" },
+    props: { class: "app app--game" },
     children: [
       headerStructure([identityStructure()]),
       {
@@ -59,28 +66,42 @@ export function gameStructure({ board, waiting, result, turn, dice, players, jou
           },
           {
             tag: "div",
-            props: { class: "app__board-area" },
+            props: { class: "app__center" },
             children: [
-              board,
+              {
+                tag: "div",
+                props: { class: "app__board-area" },
+                children: [
+                  board,
+                  {
+                    tag: "p",
+                    props: { id: IDS.boardSelection, class: "app__selection", hidden: "" },
+                  },
+                ],
+              },
               {
                 tag: "p",
-                props: { id: IDS.boardSelection, class: "app__selection", hidden: "" },
+                props: { id: IDS.boardHelp, class: "app__help" },
+                children: [
+                  "Au clavier : Tab pour entrer dans le plateau, flèches pour passer d'une case à "
+                    + "l'autre, Entrée ou Espace (ou un clic) pour jouer le personnage de la case s'il est "
+                    + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle.",
+                ],
               },
             ],
           },
-          { tag: "div", props: { class: "app__side app__side--turn" }, children: [turn, dice] },
-          { tag: "div", props: { class: "app__side app__side--players" }, children: [players, journal] },
           {
-            tag: "p",
-            props: { id: IDS.boardHelp, class: "app__help" },
+            tag: "div",
+            props: { class: "app__panels" },
             children: [
-              "Au clavier : Tab pour entrer dans le plateau, flèches pour passer d'une case à "
-                + "l'autre, Entrée ou Espace (ou un clic) pour jouer le personnage de la case s'il est "
-                + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle.",
+              { tag: "div", props: { class: "app__side app__side--turn" }, children: [turn, dice] },
+              { tag: "div", props: { class: "app__side app__side--players" }, children: [players, journal] },
             ],
           },
+          leave,
         ],
       },
+      leaveDialog,
       // Région d'annonces : présente dès le départ (une région ajoutée en même
       // temps que son message n'est pas toujours lue).
       {

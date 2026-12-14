@@ -24,6 +24,10 @@ const text = (tag, className, content) => ({ tag, props: { class: className }, c
 /** Ligne d'un joueur. */
 function playerStructure(player, { isYou, isActive }) {
   const name = isYou ? `${player.name} (vous)` : player.name;
+  const camp = `Camp ${campsById.get(player.camp).name}`;
+  const details = player.left
+    ? [text("p", "player__details", camp), text("p", "player__left", "A quitté la partie")]
+    : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`)];
   const badges = [];
   if (player.rank !== null) badges.push(text("span", "player__badge", rankLabel(player.rank)));
   if (isActive) {
@@ -32,7 +36,7 @@ function playerStructure(player, { isYou, isActive }) {
   return {
     tag: "li",
     props: {
-      class: `player${isActive ? " player--active" : ""}`,
+      class: `player${isActive ? " player--active" : ""}${player.left ? " player--left" : ""}`,
       dataCamp: player.camp,
       ...(isActive ? { "aria-current": "true" } : {}),
     },
@@ -42,11 +46,7 @@ function playerStructure(player, { isYou, isActive }) {
       {
         tag: "div",
         props: { class: "player__text" },
-        children: [
-          text("p", "player__name", name),
-          text("p", "player__details",
-            `Camp ${campsById.get(player.camp).name} : ${describeCounts(countPawns(player.pawns))}`),
-        ],
+        children: [text("p", "player__name", name), ...details],
       },
       { tag: "div", props: { class: "player__badges" }, children: badges },
     ],

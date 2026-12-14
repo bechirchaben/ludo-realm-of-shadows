@@ -1,6 +1,6 @@
 # Suivi du projet
 
-Dernière mise à jour : 13 décembre 2026 (sprint 1).
+Dernière mise à jour : 14 décembre 2026 (sprint 1).
 
 ## Avancement du plan
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 13 décembre 2026 (sprint 1).
 | 3 | Framework SASS v0.1.0 + charte | En cours — configuration et thèmes faits ; grille, mixins, composants à faire |
 | 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; reste dans « Problèmes connus » |
 | 5 | Comptes | À faire |
-| 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte ; reste : parties publiques, « prêt », quitter |
+| 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
 | 8 | Cartes, capacités, Tour Nocturne | À faire — règles à trancher en équipe |
 | 9 | Fin de partie, rejeu, classement, profil | À faire |
@@ -31,6 +31,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Quitter et relancer une partie** (14/12/2026, demande de Florian) : bouton « Quitter la partie » en bas à droite, avec
+  une fenêtre de confirmation Oui / Non ; à deux, l'autre gagne, à trois ou quatre la partie continue. À la fin, « Relancer
+  la partie » ouvre une nouvelle salle d'attente où les autres peuvent entrer. Vérifié : règles (82 contrôles, dont 900
+  parties simulées avec des départs), API (72 contrôles), écran (112 contrôles), vraies parties à 2 et 3 dans Edge. Pas
+  vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
 - **Plateau de 56 cases** (13/12/2026, demande de Florian, d'après la photo d'un vrai plateau) : une case de plus dans
   chaque angle intérieur, plus aucun saut en diagonale ; chaque couloir a une vraie case 6, l'arrivée. Couloirs
   plus larges, grand pavé au centre et plateau plus grand à l'écran. Les parties commencées sont converties, chaque personnage reste sur sa case. Vérifié : règles
@@ -100,7 +105,6 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - À valider en équipe : 60 s sans coup automatique (au lieu de 45 s avec), 2 joueurs au minimum (au lieu de 3),
   trois 6 gardant les déplacements déjà faits, emplacement de `framework-docker/`.
 - ADR demandés par le sujet : base de données (PostgreSQL), synchronisation (interrogation courte), authentification.
-- Quitter une partie : route `/leave` à détailler, puis bouton.
 
 - Faire valider en équipe la version du Tour Nocturne proposée par Florian (2 tours, pièges cachés, chacun ne voit
   que ses pions) : voir `docs/decisions.md`, puis corriger `docs/regles.md` (Bach).
@@ -114,7 +118,7 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - Trancher en équipe les décisions sur les règles du jeu (document en ligne « Règles du jeu : décisions à trancher »,
   https://claude.ai/artifact/QEkwXiL9219udfmMnQipeG, partagé par Florian).
 - Versionner le cahier des charges de l'équipe dans `docs/` (il est cité par `docs/api.md` et `docs/architecture.md`).
-- Ajouter au contrat d'API les routes manquantes (signalement, export RGPD, historique, revanche) avec Bach.
+- Ajouter au contrat d'API les routes manquantes (signalement, export RGPD, historique) avec Bach.
 
 ## Problèmes connus
 
@@ -122,8 +126,13 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   56 cases : 18 min à 2 joueurs, 30 min à 3, 44 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
   5 secondes (WCAG 2.2.2). Coupé si l'utilisateur a demandé de réduire les animations.
-- 13/12/2026 — Si l'hôte ferme son onglet dans la salle d'attente, personne d'autre ne peut lancer la partie : il faut en
-  créer une autre. À régler avec « quitter une partie ».
+- 13/12/2026 — Si l'hôte ferme son onglet dans la salle d'attente sans appuyer sur « Quitter la partie », personne d'autre
+  ne peut lancer la partie : il faut en créer une autre.
+- 14/12/2026 — Si la réponse à « Relancer la partie » se perd (coupure réseau au mauvais moment), ce joueur est déjà dans
+  la nouvelle partie sans pouvoir y entrer. S'il était le premier à relancer, il en est l'hôte et personne ne peut la
+  lancer : il faut en créer une autre depuis l'accueil.
+- 14/12/2026 — Sur un écran large mais très bas (moins de 530 px de haut), « Quitter la partie » peut demander de faire
+  défiler la page à la fin d'une partie à 4.
 - 13/12/2026 — Un joueur qui ferme son onglet perd sa place : ses tours attendent 60 s à chaque fois.
 - 13/12/2026 — Les parties abandonnées restent en base ; rien ne limite le nombre de parties créées.
 - 13/12/2026 — À 360 px de large, 3 personnages ou plus sur une case sont difficiles à distinguer (les boutons du

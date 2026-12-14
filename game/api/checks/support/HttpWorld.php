@@ -68,6 +68,83 @@ final class HttpWorld
     }
 
     /**
+     * Partie finie, avec de vrais déplacements : le joueur actif rentre son dernier
+     * personnage, jusqu'à ce qu'il n'en reste qu'un. Le classement suit donc les
+     * places : le joueur 0 est premier.
+     *
+     * @return array{id: int, code: string, tokens: list<string>, players: list<int>} comme newGame()
+     */
+    public function newFinishedGame(int $playerCount): array
+    {
+        $game = $this->newStartedGame($playerCount);
+
+        for ($player = 0; $player < $playerCount - 1; $player++) {
+            $this->finishNow($game, $player);
+        }
+
+        $this->check->same('finished', $this->state($game)['status'], 'partie finie');
+
+        return $game;
+    }
+
+    /**
+     * Le joueur actif rentre son dernier personnage : il est classé.
+     */
+    public function finishNow(array $game, int $player): void
+    {
+        $this->setPawns($game['players'][$player], [59, 60, 60, 60]);
+        $this->setFaceToPlay($game['id'], 6);
+        $version = $this->state($game, $player)['version'];
+        $answer = $this->act($game, $player, ['type' => 'move', 'version' => $version, 'pawn' => 0]);
+        $this->check->same(200, $answer['status'], "arrivée du joueur $player");
+    }
+
+    /**
+     * Quitte la partie.
+     *
+     * @param array<mixed>|string|null $body
+     * @return array{status: int, json: array<string, mixed>, headers: string}
+     */
+    public function leave(array $game, int $player, array|string|null $body = null): array
+    {
+        return $this->api->call('POST', "/games/{$game['id']}/leave", $game['tokens'][$player], $body);
+    }
+
+    /**
+     * Relance la partie. La nouvelle partie sera supprimée à la fin, elle aussi.
+     *
+     * @param array<mixed>|string|null $body
+     * @return array{status: int, json: array<string, mixed>, headers: string}
+     */
+    public function rematch(array $game, int $player, array|string|null $body = null): array
+    {
+        $path = "/games/{$game['id']}/rematch";
+
+        return $this->track($this->api->call('POST', $path, $game['tokens'][$player], $body));
+    }
+
+    /**
+     * Retient la partie d'une réponse, pour la supprimer à la fin.
+     *
+     * @param array{status: int, json: array<string, mixed>, headers: string} $answer
+     * @return array{status: int, json: array<string, mixed>, headers: string} la même réponse
+     */
+    public function track(array $answer): array
+    {
+        if (isset($answer['json']['game'])) {
+            $this->gameIds[] = $answer['json']['game']['id'];
+        }
+
+        return $answer;
+    }
+
+    /** Cette partie existe-t-elle encore dans la base ? */
+    public function exists(int $gameId): bool
+    {
+        return $this->db->fetchOne('SELECT id FROM games WHERE id = ?', [$gameId]) !== null;
+    }
+
+    /**
      * Demande le lancement, par défaut au nom de l'hôte (joueur 0).
      *
      * @param array<mixed>|string|null $body
