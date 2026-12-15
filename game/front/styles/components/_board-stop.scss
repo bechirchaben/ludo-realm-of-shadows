@@ -35,6 +35,12 @@
     margin: var(--ring-width);
   }
 
+  // Blocage et au moins trois personnages : deux rangées, un peu plus petites, sinon
+  // elles couvriraient les barrières (_blockade.scss).
+  &__stop .blockade + &__pawns:has(> :nth-child(3)) .pawn {
+    --pawn-size: round(calc(var(--cell) * 0.58 * var(--pawn-share)), 1px);
+  }
+
   &__stop {
     --pawn-share: calc(1 / var(--pawn-columns, 1));
   }

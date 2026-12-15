@@ -4,10 +4,10 @@
 // cette action de ce joueur. Ce qui est possible est écrit dans le store
 // (champs `controls` et `target`). Vérifié par turnControls.check.js.
 
-import { placeOf, previewMove } from "../board/pawnPath.js";
+import { placeOf } from "../board/pawnPath.js";
 import { errorMessage } from "../ui/panelMessage.js";
-import { canRoll, me, pawnOf, playablePawns } from "./gameState.js";
-import { choiceText } from "./gameMessages.js";
+import { canRoll, me, pawnOf, playableMoves } from "./gameState.js";
+import { choiceText } from "./moveMessages.js";
 
 /**
  * @param {{
@@ -22,7 +22,9 @@ export function createTurnControls({ store, send, announce }) {
   let sending = false;
 
   const isReady = () => game !== null && !playing && !sending;
-  const canPlay = (pawn) => isReady() && playablePawns(game).includes(pawn);
+  /** Déplacement que ce personnage peut faire maintenant, ou undefined. */
+  const moveOf = (pawn) =>
+    (isReady() ? playableMoves(game).find((move) => move.pawn === pawn) : undefined);
 
   const setControls = (change) =>
     store.setState(({ controls }) => ({ controls: { ...controls, ...change } }));
@@ -39,11 +41,11 @@ export function createTurnControls({ store, send, announce }) {
     setControls({
       isBusy: false,
       canRoll: canRoll(game),
-      choices: playablePawns(game).map((pawn) => ({
-        pawn,
+      choices: playableMoves(game).map((move) => ({
+        pawn: move.pawn,
         campId: player.camp,
-        characterId: pawnOf(player, pawn).character,
-        text: choiceText(player, pawn, game.turn.face),
+        characterId: pawnOf(player, move.pawn).character,
+        text: choiceText(game, move),
       })),
     });
   }
@@ -70,18 +72,13 @@ export function createTurnControls({ store, send, announce }) {
   }
 
   function play(pawn) {
-    if (canPlay(pawn)) act({ type: "move", pawn });
+    if (moveOf(pawn)) act({ type: "move", pawn });
   }
 
-  /** Aperçu de la case d'arrivée d'un personnage jouable (null : aucun). */
+  /** Aperçu de la case d'arrivée, donnée par le serveur (null : aucun personnage). */
   function preview(pawn) {
-    if (pawn === null || !canPlay(pawn)) {
-      store.setState({ target: null });
-      return;
-    }
-    const player = me(game);
-    const move = previewMove(pawnOf(player, pawn).progress, game.turn.face);
-    store.setState({ target: move && placeOf(player.camp, pawn, move.to) });
+    const move = moveOf(pawn);
+    store.setState({ target: move ? placeOf(me(game).camp, pawn, move.to) : null });
   }
 
   return {

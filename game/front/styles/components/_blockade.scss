@@ -1,0 +1,42 @@
+@use "../abstracts" as *;
+
+// Blocage (docs/regles.md) : deux petites barrières, au-dessus et au-dessous des
+// personnages qui tiennent la case. Une barrière : un poteau à chaque bout, une barre
+// entre les deux. C'est une forme, pas une couleur, qui ne ressemble à aucun motif de
+// camp ni à l'aperçu. Couleur du texte, bordée de la couleur des surfaces : lisible sur
+// toutes les cases, dans les deux thèmes. Le milieu et les côtés restent libres : on
+// voit toujours l'étoile et le cadre d'une case de départ.
+// Remplit son parent, qui donne --cell, sous les personnages.
+.blockade {
+  --post: round(max(4px, calc(var(--cell) * 0.2)), 1px);
+  --rail: round(max(2px, calc(var(--cell) * 0.07)), 1px);
+
+  position: absolute;
+  inset: 0;
+  filter: thicken(1px, var(--surface));
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: var(--post);
+    border-inline: var(--post) solid var(--text);
+    background: linear-gradient(var(--text), var(--text)) center / 100% var(--rail) no-repeat;
+  }
+
+  &::before {
+    top: 0;
+  }
+
+  &::after {
+    bottom: 0;
+  }
+}
+
+// Case de départ : par-dessus le cadre au motif du camp, comme au bord des autres
+// cases. La bande de la couleur du camp, juste à l'intérieur, reste visible.
+.board__cell--start .blockade {
+  inset: calc(-1 * #{$motif-width});
+}

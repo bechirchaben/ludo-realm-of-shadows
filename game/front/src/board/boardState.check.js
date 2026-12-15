@@ -2,7 +2,9 @@
 //   node game/front/src/board/boardState.check.js
 
 import assert from "node:assert/strict";
-import { byArrival, markMovable, movePawns, pawnsAt, syncPawns } from "./boardState.js";
+import { buildBoardGeometry } from "./boardGeometry.js";
+import { buildBoardModel, stopLabel } from "./boardModel.js";
+import { blockadeCamps, byArrival, markMovable, movePawns, pawnsAt, syncPawns } from "./boardState.js";
 
 const CHARACTERS = ["horse", "knight", "mage", "thief"];
 
@@ -13,6 +15,12 @@ const player = (camp, ...progress) => ({
 });
 const keys = (pawns) => pawns.map((pawn) => pawn.key).join(" ");
 const placeOf = (pawns, key) => pawns.find((pawn) => pawn.key === key).place;
+
+const { stops } = buildBoardModel(buildBoardGeometry());
+const stopAt = (place) => stops.find((stop) => stop.place === place);
+/** Camps qui bloquent une case, et nom de cette case. */
+const blockadeAt = (pawns, place) => blockadeCamps(stopAt(place), pawnsAt(pawns, place));
+const labelAt = (pawns, place) => stopLabel(stopAt(place), pawnsAt(pawns, place));
 
 let passed = 0;
 function check(description, test) {
@@ -81,6 +89,33 @@ check("jouables : seulement ceux que l'on peut choisir", () => {
   const movable = markMovable(pawns, [{ campId: "red", pawn: 0 }]).filter((pawn) => pawn.movable);
   assert.equal(keys(movable), "red:0");
   assert.ok(markMovable(pawns, []).every((pawn) => pawn.movable === false));
+});
+
+check("blocage : deux personnages d'un même camp sur le circuit, étoile et départ compris", () => {
+  // Rouge : cases 3, 9 (étoile) et 0 (son départ) ; bleu : case 14 + 3 = 17.
+  for (const [progress, place] of [[3, "circuit-3"], [9, "circuit-9"], [0, "circuit-0"]]) {
+    assert.deepEqual(blockadeAt(syncPawns([], [player("red", progress, progress)]), place), ["red"]);
+  }
+  const pawns = syncPawns([], [player("red", 17), player("blue", 3, null, 3)]);
+  assert.deepEqual(blockadeAt(pawns, "circuit-17"), ["blue"], "un adversaire sur la case n'y change rien");
+  assert.equal(labelAt(pawns, "circuit-17"),
+    "Case 18, blocage du camp bleu, Cheval, camp rouge, Cheval, camp bleu, Mage, camp bleu");
+});
+
+check("pas de blocage : personnage seul, camps différents, écurie, couloir, arrivée", () => {
+  const pawns = syncPawns([], [player("red", 17, 56, 56), player("blue", 3), player("green", 60, 60)]);
+  for (const place of ["circuit-17", "circuit-5", "home-red-1", "home-green-5", "base-blue-1"]) {
+    assert.deepEqual(blockadeAt(pawns, place), [], place);
+    assert.ok(!labelAt(pawns, place).includes("blocage"), place);
+  }
+});
+
+check("blocage : se fait à l'arrivée, pas au passage, et se défait dès le départ", () => {
+  const passing = movePawns(syncPawns([], [player("red", 4, 5)]), [{ campId: "red", pawn: 0, progress: 5 }]);
+  assert.deepEqual(blockadeAt(passing, "circuit-5"), []);
+  assert.deepEqual(blockadeAt(syncPawns(passing, [player("red", 5, 5)]), "circuit-5"), ["red"]);
+  const leaving = movePawns(syncPawns([], [player("red", 5, 5)]), [{ campId: "red", pawn: 0, progress: 6 }]);
+  assert.deepEqual(blockadeAt(leaving, "circuit-5"), []);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

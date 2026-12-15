@@ -23,9 +23,9 @@ export const isMyTurn = (game) => game.turn !== null && game.turn.playerId === g
 /** Vrai si le serveur attend MON lancer de dé. */
 export const canRoll = (game) => isMyTurn(game) && game.turn.step === "roll";
 
-/** Numéros des personnages que le serveur me laisse jouer, sinon liste vide. */
-export const playablePawns = (game) =>
-  isMyTurn(game) && game.turn.step === "move" ? game.turn.movablePawns : [];
+/** Déplacements que le serveur me permet maintenant (`turn.moves`), sinon liste vide. */
+export const playableMoves = (game) =>
+  isMyTurn(game) && game.turn.step === "move" ? game.turn.moves : [];
 
 export const pawnOf = (player, pawnNumber) =>
   player.pawns.find((pawn) => pawn.pawn === pawnNumber) ?? null;

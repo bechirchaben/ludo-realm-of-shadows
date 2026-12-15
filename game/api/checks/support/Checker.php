@@ -61,6 +61,15 @@ final class Checker
         }
     }
 
+    /**
+     * Comme same(), pour des données JSON : l'ordre des champs d'un objet n'a pas
+     * de sens (la base le change), celui d'une liste en a un.
+     */
+    public function sameJson(mixed $expected, mixed $actual, string $label): void
+    {
+        $this->same($this->sortFields($expected), $this->sortFields($actual), $label);
+    }
+
     public function true(bool $condition, string $label): void
     {
         $this->same(true, $condition, $label);
@@ -90,5 +99,18 @@ final class Checker
         }
 
         throw new \RuntimeException("L'action devait être refusée avec $expectedCode.");
+    }
+
+    private function sortFields(mixed $data): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+
+        if (!array_is_list($data)) {
+            ksort($data);
+        }
+
+        return array_map($this->sortFields(...), $data);
     }
 }

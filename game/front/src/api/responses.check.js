@@ -23,7 +23,14 @@ const player = (id, seat, camp, progress = [null, null, null, null]) => ({
 const game = {
   id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3, rematch: false,
   players: [player(3, 1, "red", [12, null, 57, 60]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
-  turn: { playerId: 3, step: "move", face: 6, sixesInARow: 1, movablePawns: [0, 1], remainingMs: 48200, durationMs: 60000 },
+  turn: {
+    playerId: 3, step: "move", face: 6, sixesInARow: 1,
+    moves: [
+      { pawn: 0, to: 18, bounced: false, trot: false, captured: [{ playerId: 5, pawn: 2 }] },
+      { pawn: 1, to: 0, bounced: false, trot: false, captured: [] },
+    ],
+    remainingMs: 48200, durationMs: 60000,
+  },
   lastRoll: { playerId: 3, face: 6 },
 };
 const waiting = { ...game, status: "waiting", players: [player(3, 1, "red")], turn: null, lastRoll: null };
@@ -37,6 +44,9 @@ check("les champs inconnus sont ignorés, à tous les niveaux", () => {
   const extended = structuredClone(game);
   extended.night = true;
   extended.turn.cards = [1];
+  extended.turn.movablePawns = [0, 1];
+  extended.turn.moves[0].resisted = [];
+  extended.turn.moves[0].captured[0].name = "Bob";
   extended.players[0].avatar = "x";
   extended.players[0].pawns[0].shield = 2;
   assert.deepEqual(readGame(extended), game);
@@ -75,7 +85,19 @@ check("un état hors contrat est refusé", () => {
     change((g) => { g.turn.playerId = 99; }),
     change((g) => { g.turn.step = "lancer"; }),
     change((g) => { g.turn.face = null; }),
-    change((g) => { g.turn.movablePawns = [4]; }),
+    change((g) => { delete g.turn.moves; }),
+    change((g) => { g.turn.moves = [0, 1]; }),
+    change((g) => { g.turn.moves[0].pawn = 4; }),
+    change((g) => { g.turn.moves[0].pawn = 1; }),
+    change((g) => { g.turn.moves[0].to = null; }),
+    change((g) => { g.turn.moves[0].to = 61; }),
+    change((g) => { delete g.turn.moves[0].bounced; }),
+    change((g) => { delete g.turn.moves[0].trot; }),
+    change((g) => { g.turn.moves[0].trot = 1; }),
+    change((g) => { delete g.turn.moves[0].captured; }),
+    change((g) => { g.turn.moves[0].captured = [2]; }),
+    change((g) => { g.turn.moves[0].captured[0].pawn = 4; }),
+    change((g) => { g.turn.step = "roll"; }),
     change((g) => { g.turn.remainingMs = -1; }),
     change((g) => { g.players[0].camp = "yellow"; }),
     change((g) => { g.players[1].camp = "red"; }),
@@ -94,7 +116,10 @@ check("un état hors contrat est refusé", () => {
   broken.forEach((value, index) => assert.throws(() => readGame(value), `cas ${index}`));
 });
 
-const moved = { type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, captured: [{ playerId: 4, pawn: 2 }], arrived: false };
+const moved = {
+  type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, trot: true,
+  captured: [{ playerId: 4, pawn: 2 }], resisted: [{ playerId: 5, pawn: 1 }], arrived: false, extraRoll: true,
+};
 
 check("événements : les 9 types du contrat sont lus", () => {
   const events = [
@@ -121,6 +146,11 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
     { ...moved, to: null },
     { ...moved, bounced: undefined },
     { ...moved, bounced: 1 },
+    { ...moved, trot: "oui" },
+    { ...moved, trot: null },
+    { ...moved, extraRoll: 1 },
+    { ...moved, resisted: null },
+    { ...moved, resisted: [{ playerId: 5 }] },
     { type: "finished", version: 5, playerId: 3, rank: 9 },
     { type: "left", version: 5, playerId: 3, rank: 4 },
     { type: "left", version: 5, playerId: 3, name: "", rank: 4 },
@@ -130,6 +160,11 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
     { ...moved, magic: true },
   ]), [moved]);
   assert.throws(() => readEvents(null));
+});
+
+check("déplacement d'avant les traits des héros : ni trot, ni relance, personne ne résiste", () => {
+  const { trot, resisted, extraRoll, ...old } = moved;
+  assert.deepEqual(readEvents([old]), [{ ...moved, trot: false, resisted: [], extraRoll: false }]);
 });
 
 check("/state : rien de neuf, ou état complet", () => {

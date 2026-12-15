@@ -57,7 +57,7 @@ return [
             $state = $world->state($game, 1);
             $check->same([
                 'playerId' => $game['players'][1], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
-                'movablePawns' => [], 'durationMs' => 60_000,
+                'moves' => [], 'durationMs' => 60_000,
             ], array_diff_key($state['turn'], ['remainingMs' => 0]), 'tour');
             $check->true($state['turn']['remainingMs'] > 55_000, 'minuteur neuf');
             $left = $state['players'][0];

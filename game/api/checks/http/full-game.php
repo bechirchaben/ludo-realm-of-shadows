@@ -35,7 +35,7 @@ $readBoard = function (array $state): array {
 /** Joue le personnage le plus avancé : les parties sont plus courtes. */
 $choosePawn = function (array $state, array $board): int {
     $turn = $state['turn'];
-    $movable = $turn['movablePawns'];
+    $movable = array_column($turn['moves'], 'pawn');
     usort($movable, fn (int $a, int $b) => $board[$turn['playerId']][$b] <=> $board[$turn['playerId']][$a]);
 
     return $movable[0];
@@ -70,6 +70,14 @@ foreach ([2, 3, 4] as $playerCount) {
             $check->same(200, $answer['status'], "{$turn['step']} en version {$state['version']}");
             $state = $answer['json']['game'];
             $check->same($before['version'] + 1, $state['version'], 'version');
+
+            if ($turn['step'] === 'move') {
+                // Le coup joué est exactement celui que le serveur avait annoncé.
+                $preview = array_column($turn['moves'], null, 'pawn')[$body['pawn']];
+                foreach ($preview as $field => $value) {
+                    $check->sameJson($value, $answer['json']['events'][0][$field], "aperçu : $field");
+                }
+            }
 
             foreach ($answer['json']['events'] as $event) {
                 $check->same($state['version'], $event['version'], "version de l'événement");

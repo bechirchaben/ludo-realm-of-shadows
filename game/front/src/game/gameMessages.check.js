@@ -1,9 +1,10 @@
-// Contrôle des phrases de la partie, sans navigateur ni serveur.
+// Contrôle des phrases de la partie, sans navigateur ni serveur. Celles d'un
+// déplacement sont contrôlées par moveMessages.check.js.
 //   node game/front/src/game/gameMessages.check.js
 
 import assert from "node:assert/strict";
 import {
-  choiceText, describeEvent, isHighlight, newHostMessage, ofName, playerCount, turnAnnouncement, turnInstruction, turnTitle,
+  describeEvent, isHighlight, newHostMessage, playerCount, turnAnnouncement, turnInstruction, turnTitle,
   waitingAdvice, waitingAnnouncement,
 } from "./gameMessages.js";
 
@@ -20,46 +21,13 @@ const player = (id, name) => ({
 });
 const players = [player(1, "Alice"), player(2, "Bob"), player(3, "Chloé"), player(4, "Driss")];
 const state = (you, playerId, step, face = null) => ({
-  status: "playing", you, players, turn: playerId ? { playerId, step, face, movablePawns: [] } : null,
+  status: "playing", you, players, turn: playerId ? { playerId, step, face, moves: [] } : null,
 });
 const game = state(1, 1, "roll");
-const moved = { type: "moved", playerId: 2, pawn: 0, from: 12, to: 16, bounced: false, captured: [], arrived: false };
-
-check("élision : d'Alice, d'Élodie, de Bob", () => {
-  assert.deepEqual(["Alice", "Élodie", "Bob"].map(ofName), ["d'Alice", "d'Élodie", "de Bob"]);
-});
-
-check("déplacements : sortie, une ou plusieurs cases, arrivée", () => {
-  assert.equal(describeEvent(moved, game), "Le Cheval de Bob avance de 4 cases.");
-  assert.equal(describeEvent({ ...moved, to: 13 }, game), "Le Cheval de Bob avance de 1 case.");
-  assert.equal(describeEvent({ ...moved, playerId: 1 }, game), "Votre Cheval avance de 4 cases.");
-  assert.equal(describeEvent({ ...moved, pawn: 2, from: null, to: 0 }, game), "Le Mage de Bob sort de l'écurie.");
-  assert.equal(describeEvent({ ...moved, playerId: 1, from: 59, to: 60, arrived: true }, game),
-    "Votre Cheval est arrivé dans la Zone de Victoire !");
-});
-
-check("couloir : entrée, case suivante, recul, retour à sa place", () => {
-  const say = (from, to, more) => describeEvent({ ...moved, from, to, ...more }, game);
-  assert.equal(say(51, 54), "Le Cheval de Bob avance de 3 cases.");
-  assert.equal(say(51, 55, { pawn: 2 }), "Le Mage de Bob entre dans le couloir, case 1.");
-  assert.equal(say(54, 55), "Le Cheval de Bob entre dans le couloir, case 1.");
-  assert.equal(say(56, 57), "Le Cheval de Bob avance à la case 3 du couloir.");
-  const bounced = { playerId: 1, bounced: true };
-  assert.equal(say(51, 52, bounced), "Votre Cheval va jusqu'à l'entrée du couloir, puis recule de 2 cases.");
-  assert.equal(say(50, 52, bounced), say(51, 52, bounced));
-  assert.equal(say(51, 51, bounced), "Votre Cheval va jusqu'à l'entrée du couloir, puis revient à sa place.");
-  assert.equal(say(54, 49, bounced), "Votre Cheval est devant le couloir et recule de 5 cases.");
-  assert.equal(say(54, 52, { bounced: true }), "Le Cheval de Bob est devant le couloir et recule de 2 cases.");
-  assert.equal(say(53, 49, { bounced: true, captured: [{ playerId: 1, pawn: 3 }] }),
-    "Le Cheval de Bob va jusqu'à l'entrée du couloir, puis recule de 5 cases. Capture : votre Voleur, retour à l'écurie.");
-});
-
-check("captures : une ou plusieurs, la mienne est dite « votre »", () => {
-  assert.equal(describeEvent({ ...moved, captured: [{ playerId: 1, pawn: 3 }] }, game),
-    "Le Cheval de Bob avance de 4 cases. Capture : votre Voleur, retour à l'écurie.");
-  assert.equal(describeEvent({ ...moved, playerId: 1, captured: [{ playerId: 2, pawn: 1 }, { playerId: 3, pawn: 2 }] }, game),
-    "Votre Cheval avance de 4 cases. Capture : le Chevalier de Bob et le Mage de Chloé, retour à l'écurie.");
-});
+const moved = {
+  type: "moved", playerId: 2, pawn: 0, from: 12, to: 16, bounced: false, trot: false,
+  captured: [], resisted: [], arrived: false, extraRoll: false,
+};
 
 check("arrivées, temps écoulé, classement, fin", () => {
   const say = (type, playerId, more) => describeEvent({ type, playerId, ...more }, game);
@@ -139,11 +107,12 @@ check("l'hôte part : le suivant apprend qu'il peut lancer, les autres qui ils a
   assert.equal(newHostMessage(room(2, 1, 2), { ...room(2, 2), status: "playing" }), null);
 });
 
-check("événements marquants : capture, arrivée, troisième 6, temps écoulé, classement", () => {
+check("événements marquants : capture, armure, arrivée, troisième 6, temps écoulé, classement", () => {
   const highlights = [{ ...moved, captured: [{ playerId: 1, pawn: 3 }] }, { ...moved, arrived: true },
+    { ...moved, resisted: [{ playerId: 1, pawn: 1 }] },
     { type: "rolled", turnCancelled: true }, { type: "timedOut" }, { type: "finished", rank: 2 },
     { type: "left", rank: 4 }];
-  const ordinary = [moved, { type: "rolled", turnCancelled: false }, { type: "joined" }, { type: "started" }, { type: "gameOver" },
+  const ordinary = [moved, { ...moved, trot: true, extraRoll: true }, { type: "rolled", turnCancelled: false }, { type: "joined" }, { type: "started" }, { type: "gameOver" },
     { type: "left", rank: null }, { type: "rematch" }];
   assert.deepEqual(highlights.map(isHighlight), highlights.map(() => true));
   assert.deepEqual(ordinary.map(isHighlight), ordinary.map(() => false));
@@ -164,28 +133,10 @@ check("annonce du tour : seulement quand il y a du nouveau", () => {
   assert.equal(turnAnnouncement(game, game), null);
   assert.equal(turnAnnouncement(game, state(1, 1, "move", 4)), "Choisissez un personnage.");
   assert.equal(turnAnnouncement(state(1, 2, "roll"), state(1, 2, "move", 4)), null);
-  assert.equal(turnAnnouncement(state(1, 2, "move", 6), state(1, 2, "roll")), "Bob relance.");
-  assert.equal(turnAnnouncement(state(1, 1, "move", 6), game), "Vous relancez le dé.");
+  // Relance : dite une seule fois, par l'événement (moveMessages.check.js, gameView.check.js).
+  assert.equal(turnAnnouncement(state(1, 2, "move", 6), state(1, 2, "roll")), null);
+  assert.equal(turnAnnouncement(state(1, 1, "move", 6), game), null);
   assert.equal(turnAnnouncement(game, state(1, null)), null);
-});
-
-check("texte des boutons de choix", () => {
-  assert.equal(choiceText(players[0], 0, 4), "Cheval\u00a0: avancer de 4 cases");
-  assert.equal(choiceText(players[0], 1, 6), "Chevalier\u00a0: sortir de l'écurie");
-  const say = (progress, face) => choiceText({ pawns: [{ pawn: 0, character: "mage", progress }] }, 0, face);
-  const expected = [
-    [51, 3, "avancer de 3 cases"],
-    [51, 4, "entrer dans le couloir"],
-    [54, 1, "entrer dans le couloir"],
-    [51, 5, "avancer, puis reculer de 2 cases"],
-    [50, 6, "avancer, puis reculer de 2 cases"],
-    [51, 6, "avancer, puis revenir à sa place"],
-    [54, 5, "reculer de 5 cases"],
-    [56, 3, "aller à la case 3 du couloir"],
-    [59, 6, "arriver à la case 6"],
-    [59, 2, "jouer"],
-  ];
-  for (const [progress, face, action] of expected) assert.equal(say(progress, face), `Mage\u00a0: ${action}`);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

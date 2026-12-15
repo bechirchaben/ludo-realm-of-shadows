@@ -42,7 +42,8 @@
 
   &__choices {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    // Deux colonnes au plus, et une seule si « Chevalier : » n'y tient pas (téléphone).
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.25rem, 50% - 0.25rem)), 1fr));
     gap: 0.5rem;
 
     &:empty {
@@ -160,5 +161,11 @@
     border-radius: 50%;
     background-color: var(--camp);
     color: var(--on-camp);
+  }
+
+  // Une capture cite un joueur : un long nom est coupé au lieu de déborder.
+  &__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }

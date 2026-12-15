@@ -21,12 +21,6 @@ $after: calc(100% + #{$overlap});
 $shoulder: calc((100% - #{$grid-line}) / #{1 + $tip} + #{$overlap});
 $shoulder-back: calc(100% - #{$shoulder});
 
-// Épaissit une forme découpée d'un trait de cette couleur, sur tous ses bords.
-@function thicken($width, $color) {
-  @return drop-shadow($width 0 $color) drop-shadow(-$width 0 $color)
-    drop-shadow(0 $width $color) drop-shadow(0 (-$width) $color);
-}
-
 // Plateau : grille carrée. La ligne et la colonne du milieu, celles des couloirs,
 // sont plus larges ($corridor-width) ; --side-cells, donné par le JS, est le
 // nombre de cases de chaque côté. Chaque élément est placé par --row, --col et

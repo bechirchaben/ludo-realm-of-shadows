@@ -1,18 +1,20 @@
 <?php
 
-// Parties complètes jouées au hasard. Les graines rendent chaque partie
+// Parties complètes jouées au hasard : à chaque instant, les règles doivent être
+// respectées (voir aussi GameInvariants). Les graines rendent chaque partie
 // reproductible : un échec se rejoue à l'identique.
 
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\GameInvariants;
 use Ludo\Checks\Table;
 use Ludo\Rules\Board;
 use Ludo\Rules\GameStatus;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
-$gameCount = 200; // pour chaque nombre de joueurs
+$gameCount = 300; // pour chaque nombre de joueurs
 $maxActions = 20_000;
 
 // Ce qui doit être vrai après chaque action, quelle que soit la partie.
@@ -30,25 +32,26 @@ $checkInvariants = function (Checker $check, Table $table): void {
             $ranks[] = $player->rank;
         }
 
-        foreach ($player->pawns as $progress) {
+        foreach ($player->pawns as $pawn => $progress) {
             $check->true($progress === null || ($progress >= 0 && $progress <= 60), 'progress valide');
             $square = Board::circuitSquare($seat, $progress);
 
-            if ($square !== null && !Board::isSafeSquare($square)) {
+            // Le Chevalier (1) peut partager une case : il ne compte pas ici.
+            if ($square !== null && !Board::isSafeSquare($square) && $pawn !== 1) {
                 $camps[$square][$seat] = true;
             }
         }
     }
 
     foreach ($camps as $square => $seats) {
-        $check->same(1, count($seats), "nombre de camps sur la case non protégée $square");
+        $check->same(1, count($seats), "nombre de camps sur la case non protégée $square, hors Chevaliers");
     }
 
     $check->same(count($ranks), count(array_unique($ranks)), 'rangs tous différents');
 
     if ($table->state->status === GameStatus::Playing) {
         $check->same(null, $table->state->activePlayer()->rank, 'rang du joueur actif');
-        $check->same($table->step() === 'move', $table->state->movablePawns() !== [], 'choix possible pendant « move »');
+        $check->same($table->step() === 'move', $table->movable() !== [], 'choix possible pendant « move »');
         $check->true($table->state->turn->sixesInARow < 3, 'moins de trois 6 en cours');
     }
 };
@@ -64,7 +67,11 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $seats,
         $playerCount,
     ): void {
-        $totals = ['moved' => 0, 'bounced' => 0, 'captured' => 0, 'timedOut' => 0, 'turnCancelled' => 0];
+        $invariants = new GameInvariants($check);
+        $totals = [
+            'rolled' => 0, 'moved' => 0, 'bounced' => 0, 'trot' => 0, 'captured' => 0, 'resisted' => 0,
+            'timedOut' => 0, 'turnCancelled' => 0, 'relances après capture' => 0,
+        ];
         $winners = [];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -81,16 +88,25 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $totals['timedOut']++;
                 } elseif ($table->step() === 'roll') {
                     $table->roll($random->getInt(1, 6));
+                    $totals['rolled']++;
                     $totals['turnCancelled'] += (int) $table->events[0]->data['turnCancelled'];
                 } else {
-                    $movable = $table->state->movablePawns();
+                    $before = $table->state;
+                    $movable = $table->movable();
                     $table->move($movable[$random->getInt(0, count($movable) - 1)]);
+                    $invariants->validMove($before, $table);
+                    $data = $table->events[0]->data;
                     $totals['moved']++;
-                    $totals['bounced'] += (int) $table->events[0]->data['bounced'];
-                    $totals['captured'] += count($table->events[0]->data['captured']);
+                    $totals['bounced'] += (int) $data['bounced'];
+                    $totals['trot'] += (int) $data['trot'];
+                    $totals['captured'] += count($data['captured']);
+                    $totals['resisted'] += count($data['resisted']);
+                    $totals['relances après capture'] += (int) ($data['extraRoll'] && $before->turn->face !== 6);
                 }
 
                 $checkInvariants($check, $table);
+                $invariants->atMostTwoPerSquare($table->state);
+                $invariants->someoneCanMove($table->state);
             }
 
             $ranks = $table->ranks();
@@ -105,7 +121,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         }
 
         $check->same($playerCount, count($winners), 'nombre de places qui ont gagné au moins une fois');
-        echo '          ', json_encode($totals), PHP_EOL;
+        echo '          ', json_encode($totals, JSON_UNESCAPED_UNICODE), PHP_EOL;
+        echo '          ', round($totals['rolled'] / $gameCount), ' lancers par partie en moyenne', PHP_EOL;
     };
 }
 

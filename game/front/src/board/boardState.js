@@ -66,6 +66,20 @@ export const markMovable = (pawns, choices) => pawns.map((pawn) => ({
   movable: choices.some((choice) => pawnKey(choice.campId, choice.pawn) === pawn.key),
 }));
 
+/**
+ * Camps qui tiennent un blocage sur une case : deux personnages ou plus d'un même
+ * camp, sur le circuit. Simple affichage : c'est le serveur qui interdit le passage.
+ * Un personnage en déplacement ne compte pas, il ne fait peut-être que passer.
+ * @param {{kind?: string}} stop case du modèle (boardModel.js)
+ * @param {object[]} pawns personnages de cette case
+ * @returns {string[]} noms des camps, sans répétition
+ */
+export function blockadeCamps(stop, pawns) {
+  if (stop.kind !== "circuit") return [];
+  const camps = pawns.filter((pawn) => !pawn.isMoving).map((pawn) => pawn.campId);
+  return [...new Set(camps.filter((camp, index) => camps.indexOf(camp) !== index))];
+}
+
 /** Personnages d'une case, toujours nommés dans le même ordre. */
 export const pawnsAt = (pawns, place) => pawns.filter((pawn) => pawn.place === place);
 

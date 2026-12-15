@@ -95,7 +95,8 @@ return [
         $check->same([null, 21, null, null], $table->pawns(1), 'place 1');
     },
     'À 2 : pas de capture sur la case de départ adverse' => function (Checker $check): void {
-        $table = (new Table([1 => [27, null, null, null], 3 => [0, null, null, null]], [1, 3]))->roll(1)->move(0);
+        $table = (new Table([1 => [null, null, 27, null], 3 => [0, null, null, null]], [1, 3]))->roll(1)->move(2);
+        $check->same(28, $table->pawns(1)[2], 'même case');
         $check->same([], $table->events[0]->data['captured'], 'captures');
         $check->same(0, $table->pawns(3)[0], 'place 3');
     },

@@ -1,5 +1,5 @@
 // Disposition de l'écran de partie : bandeaux, plateau, aide, panneaux du tour et
-// du dé, joueurs, journal, puis le bouton pour quitter et sa fenêtre.
+// du dé, joueurs, aide sur les traits, journal, puis le bouton pour quitter et sa fenêtre.
 
 import { Board } from "../board/board.js";
 import { DicePanel } from "../dice/dicePanel.js";
@@ -8,6 +8,7 @@ import { JournalPanel } from "../journal/journalPanel.js";
 import { WaitingPanel } from "../lobby/waitingPanel.js";
 import { PlayersPanel } from "../players/playersPanel.js";
 import { ResultBanner } from "../players/resultBanner.js";
+import { TraitsHelp } from "../players/traitsHelp.js";
 import { TurnPanel } from "../turn/turnPanel.js";
 import { Announcer } from "./announcer.js";
 import { AppHeader, Identity } from "./appHeader.js";
@@ -80,6 +81,7 @@ export function GameLayout({ store, campId, actions }) {
             ]),
             box("app__side app__side--players", [
               { tag: PlayersPanel, props: { store } },
+              { tag: TraitsHelp },
               { tag: JournalPanel, props: { store } },
             ]),
           ]),

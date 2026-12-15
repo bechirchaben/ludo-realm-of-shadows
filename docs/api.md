@@ -59,10 +59,10 @@
 | GET / POST | `/games/{id}/messages` | Lire / envoyer dans le chat (1 à 200 caractères) | 200, 201, 429 |
 | GET | `/leaderboard` | Classement général | 200 |
 
-## Partie de Ludo classique (version 1, détaillée)
+## Partie de Ludo (détaillée)
 
-> Écrit le 13/12/2026 à la demande de Florian. Version jouable **sans** cartes, capacités ni Tour Nocturne : 2 à
-> 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
+> Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage (`docs/regles.md`).
+> **Sans** cartes, pouvoirs ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
 
@@ -173,7 +173,11 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   ],
   "turn": {
     "playerId": 3, "step": "move", "face": 6, "sixesInARow": 1,
-    "movablePawns": [0, 1], "remainingMs": 48200, "durationMs": 60000
+    "moves": [
+      { "pawn": 0, "to": 18, "bounced": false, "trot": false, "captured": [{ "playerId": 5, "pawn": 2 }] },
+      { "pawn": 1, "to": 0, "bounced": false, "trot": false, "captured": [] }
+    ],
+    "remainingMs": 48200, "durationMs": 60000
   },
   "lastRoll": { "playerId": 3, "face": 6 }
 }
@@ -192,7 +196,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `turn` | `null` si la partie n'est pas en cours |
 | `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
 | `turn.face` | Face à jouer pendant `move`, `null` pendant `roll` |
-| `turn.movablePawns` | Personnages jouables avec cette face ; vide pendant `roll` |
+| `turn.moves` | Déplacements permis avec cette face, un par personnage jouable, dans l'ordre des `pawn` ; vide pendant `roll`. `to`, `bounced`, `trot` et `captured` : même sens que dans l'événement `moved`. Le navigateur **affiche** ces aperçus, il ne les recalcule pas |
 | `turn.remainingMs` | Temps restant **calculé par le serveur** au moment de la réponse. Le navigateur fait défiler ce temps sans se fier à son horloge |
 | `lastRoll` | Dernier lancer de la partie, `null` avant le premier |
 
@@ -205,7 +209,7 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
 | `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible` | Un lancer |
-| `moved` | `pawn`, `from`, `to`, `bounced`, `captured: [{ "playerId", "pawn" }]`, `arrived` | Un déplacement (`from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `arrived` : atteint 60) |
+| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
 | `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
 | `left` | `name`, `rank` | Un joueur quitte la partie. `rank` : sa place, ou `null` pendant `waiting`, où il n'est plus dans `players` (d'où `name`) |
@@ -213,7 +217,8 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `rematch` | — | Un joueur a relancé la partie finie (seulement pour celui qui crée la nouvelle partie) |
 
 Un navigateur ignore les champs et les types qu'il ne connaît pas. Les `moved` enregistrés avant le 13/12/2026 au soir
-n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien plateau de 52 cases.
+n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien plateau de 52 cases. Ceux d'avant les
+traits des héros (14/12/2026) n'ont ni `trot`, ni `extraRoll` (absents : faux), ni `resisted` (absent : liste vide).
 
 ### Jouer : `POST /api/games/{id}/actions`
 
@@ -235,7 +240,8 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
 ### Règles appliquées par le serveur
 
 1. **Ordre** : places 1 → 2 → 3 → 4 → 1 ; une place vide ou un joueur classé est sauté.
-2. **Sortie** : seulement avec un 6, vers sa case de départ (`progress` 0). **Déplacement** : exactement la face.
+2. **Sortie** : seulement avec un 6, vers sa case de départ (`progress` 0). **Déplacement** : exactement la face, sauf le
+   trot du Cheval (règle 10).
 3. **Arrivée, comme aux petits chevaux** (`progress` 54 est la case « devant le couloir ») :
    - **devant ou avant** : le personnage avance sans dépasser 54 ;
    - **entrée** : il entre toujours sur la case 1 (55), avec exactement un point de plus qu'il n'en faut pour arriver
@@ -258,20 +264,34 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
    | 56 (case 2) | 3 / autre | 57 / ne peut pas bouger |
    | 59 (case 5) | 6 / autre | 60, arrivé / ne peut pas bouger |
 
-4. **6** : le joueur relance après son déplacement, ou tout de suite si aucun personnage ne peut bouger (sauf s'il
+4. **Relance** : après un 6 ou après une capture, le joueur relance avec le même minuteur ; un 6 qui capture ne donne qu'une
+   relance. Avec un 6, il relance aussi tout de suite si aucun personnage ne peut bouger (pas de relance s'il
    vient de rentrer son dernier personnage : son tour s'arrête). **Troisième 6 de suite** : le tour s'arrête sans
    déplacement ; les déplacements déjà faits sont gardés.
 5. **Aucun déplacement possible sans 6** : la main passe tout de suite au joueur suivant (`noMovePossible`).
 6. **Capture** : finir sur une case du circuit renvoie à l'écurie **tous** les personnages adverses qui s'y trouvent.
    Pas de capture sur les cases protégées (départs et étoiles : `progress` 0, 9, 14, 23, 28, 37, 42, 51) ni dans un
-   couloir. Après un recul, seule la case finale compte. Deux personnages d'un même camp peuvent partager une case ; il
-   n'y a pas de blocage. Pas de bonus.
+   couloir. Après un recul, seule la case finale compte. **Armure du Chevalier** (`knight`) : il n'est capturé que si la face
+   jouée est un 6 ; sinon il reste sur la case avec l'arrivant (`resisted`) et les autres personnages adverses de cette case
+   sont capturés normalement.
 7. **Minuteur** : 60 s pour **tout le tour**, relances comprises. À la fin, la main passe au suivant, sans coup
    automatique. Le serveur contrôle l'échéance à chaque requête sur la partie (état ou action), avant de la traiter ;
    le nouveau tour démarre alors avec 60 s. Une action arrivée trop tard reçoit donc 403 `NOT_YOUR_TURN`.
 8. **Fin** : le premier à rentrer ses 4 personnages gagne (`rank` 1). Les autres continuent ; quand il ne reste qu'un
    joueur non classé, il reçoit le rang encore libre (le dernier si personne n'a quitté la partie, sans événement `finished` : il n'a pas tout rentré, seulement `gameOver`) et
    la partie passe à `finished`.
+9. **Blocage** : deux personnages d'un même joueur ou plus sur une case du circuit, protégée ou non.
+   - Un adversaire ne peut ni s'y arrêter ni la traverser, à l'aller comme pendant un recul, ni sortir de l'écurie si le
+     blocage est sur sa case de départ. Le déplacement est alors interdit en entier (pas d'avance partielle).
+   - Son propriétaire la traverse librement, mais ne peut pas y arrêter un troisième personnage. Cette limite de 2 ne vaut que
+     sur le circuit, pas dans le couloir ni à l'arrivée. Le personnage qui se déplace n'est pas compté : après un recul, il
+     peut revenir sur la case d'où il vient.
+   - Quitter une case partagée avec un blocage adverse est permis ; y repasser pendant un recul ne l'est pas.
+   - Deux personnages de joueurs différents sur une case ne forment pas un blocage.
+10. **Trot du Cheval** (`horse`) : sur le circuit, avec un 1, un 3 ou un 5, il avance de la face **plus une case** (`trot` vrai),
+    si l'arrivée est au plus à 54 et si le trajet est permis (blocage, limite de 2). Sinon il avance de la face, comme les
+    autres. Le joueur ne choisit pas. Pas de trot à la sortie de l'écurie ni dans le couloir. La face reste celle du dé : un
+    5 qui avance de 6 cases ne perce pas l'armure du Chevalier et ne donne pas de relance.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
 
@@ -284,7 +304,7 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
 | 5 | 403 | `NOT_YOUR_TURN` | Ce n'est pas le tour de ce joueur |
 | 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
 | 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, ou déplacer pendant `roll` |
-| 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face |
+| 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face (face, couloir, blocage ou case pleine) |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
 (déjà 4 joueurs, partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405

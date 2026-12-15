@@ -171,6 +171,19 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-14 — Règles du jeu en 5 étapes, d'abord les traits des héros
+
+- **Besoin** (Florian) : le Ludo classique fonctionne, on ajoute maintenant les règles de l'équipe.
+- **Décision** : on part des réponses proposées dans « Règles du jeu : décisions à trancher » (**à valider par Bach et @OTCHO00**),
+  sauf ce que Florian a déjà choisi autrement (arrivée des petits chevaux, 2 à 4 joueurs, 60 s, nuit où l'on ne voit que ses
+  pions). Étapes : traits des héros, pouvoirs, cartes, pièges, Tour Nocturne. Florian teste après chacune. Les règles en vigueur
+  sont dans `docs/regles.md`.
+- **Précisions ajoutées à l'étape 1** : le Chevalier attaqué sans 6 partage la case avec l'arrivant ; le trot du Cheval est perdu s'il
+  mène à un blocage ou dans le couloir ; un 6 qui capture ne donne qu'une relance.
+- **Le serveur envoie les déplacements permis avec leur arrivée** (`turn.moves`, à la place de `movablePawns`) : l'écran les
+  affiche au lieu de recopier les règles en JavaScript, qui finiraient par être différentes.
+- **Écarté** : interdire de s'arrêter sur un Chevalier (il deviendrait un mur à lui seul, comme un blocage).
+
 ## 2026-12-14 — Réécrire l'écran du jeu avec le framework JS
 
 - **Besoin** (Florian, sujet) : le jeu doit vraiment fonctionner avec le framework JS. Il n'en utilisait qu'une fonction,

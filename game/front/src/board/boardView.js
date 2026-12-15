@@ -12,7 +12,8 @@
 // --row, --col et --span (lues par components/_board.scss).
 
 import { GRID_SIZE } from "../config/constants.js";
-import { pawnName, stopLabel } from "./boardModel.js";
+import { capitalize } from "../utils/words.js";
+import { blockadeNames, pawnName, stopLabel } from "./boardModel.js";
 import { byArrival, pawnsAt } from "./boardState.js";
 import { Icon } from "./icons.js";
 import { Pawn } from "./pawnView.js";
@@ -44,13 +45,15 @@ const decoration = (className, children = []) =>
 
 /**
  * Arrêt du clavier : case ou emplacement d'écurie. C'est un bouton, avec un nom
- * accessible, ses personnages et une infobulle avec leurs noms. Un seul arrêt est
- * dans l'ordre de tabulation, les flèches mènent aux autres (« roving tabindex »).
+ * accessible, ses personnages, les barrières d'un blocage (components/_blockade.scss)
+ * et une infobulle avec leurs noms. Un seul arrêt est dans l'ordre de tabulation, les
+ * flèches mènent aux autres (« roving tabindex »).
  * `children` : ce qui est dessiné sous les personnages.
  */
 function Stop({ stop, classes, position, campId, view, children }) {
   const pawns = pawnsAt(view.pawns, stop.place);
   const isShared = pawns.length > 1;
+  const blockades = blockadeNames(stop, pawns).map(capitalize);
   const names = pawns.map((pawn) => pawnName(pawn.characterId, pawn.campId));
   const allClasses = [
     "board__stop",
@@ -73,10 +76,11 @@ function Stop({ stop, classes, position, campId, view, children }) {
     },
     children: [
       ...children,
+      blockades.length > 0 && decoration("blockade"),
       decoration("board__pawns", byArrival(pawns).map((pawn) => ({
         tag: Pawn, key: pawn.key, props: { pawn, elementRef: view.keepElement(pawn.key) },
       }))),
-      decoration("board__tooltip", [names.join("\n") || null]),
+      decoration("board__tooltip", [[...blockades, ...names].join("\n") || null]),
     ],
   };
 }

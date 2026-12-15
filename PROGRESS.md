@@ -1,6 +1,6 @@
 # Suivi du projet
 
-Dernière mise à jour : 14 décembre 2026 (sprint 1).
+Dernière mise à jour : 15 décembre 2026 (sprint 1).
 
 ## Avancement du plan
 
@@ -14,7 +14,7 @@ Dernière mise à jour : 14 décembre 2026 (sprint 1).
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
-| 8 | Cartes, capacités, Tour Nocturne | À faire — règles à trancher en équipe |
+| 8 | Cartes, capacités, Tour Nocturne | En cours — 5 étapes (`docs/regles.md`) ; étape 1 (traits du Cheval et du Chevalier, blocage) faite le 15/12/2026, à valider en équipe |
 | 9 | Fin de partie, rejeu, classement, profil | À faire |
 | 10 | Chat, modération no code, IA | À faire |
 | 11 | Accessibilité et finitions, demo-app | À faire |
@@ -31,6 +31,14 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Règles maison, étape 1 : traits des héros et blocage** (15/12/2026, demande de Florian, à valider par Bach et
+  @OTCHO00) : trot du Cheval (+1 case avec 1, 3 ou 5), armure du Chevalier (capturé seulement par un 6), relance après une
+  capture, blocage de deux héros d'un même joueur. Règles en français simple dans `docs/regles.md`. Le serveur envoie
+  maintenant les déplacements permis (`turn.moves`) : l'écran ne calcule plus aucun aperçu. À l'écran : barrières sur les
+  cases bloquées, textes du trot, de l'armure et de la relance, aide « Les traits des héros ». Vérifié : règles (130
+  contrôles, dont 2 400 parties simulées), API (76), écran (`npm test`, essais dans Edge), relecture avec 1,6 million de
+  positions tirées au hasard sans écart, vraie partie complète à 3 joueurs (1 324 actions, écrans toujours d'accord). Pas
+  vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
 - **Écran du jeu écrit avec le framework JS** (14/12/2026, demande de Florian, à relire par @OTCHO00) : accueil, salle
   d'attente, panneaux, fenêtre « Quitter », plateau et pions sont des composants ; un état partagé par partie (schéma dans
   `docs/architecture.md`). Rien ne change à l'écran, sauf un petit saut en moins quand 2 pions sont capturés ensemble. Vérifié :
@@ -131,6 +139,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
+- 15/12/2026 — Une partie arrêtée sur « choisissez un personnage » au moment de la mise à jour des règles peut n'avoir aucun
+  choix permis (blocage) : le joueur attend la fin de ses 60 s. Un onglet ouvert avant la mise à jour doit être rechargé.
+- 15/12/2026 — Les actions refusées par le serveur ne sont pas journalisées (le cahier des charges le demande).
 - 13/12/2026 — Durée des parties : la nouvelle arrivée les allonge d'environ 60 % (simulation à 5 s par tour, plateau de
   56 cases : 18 min à 2 joueurs, 30 min à 3, 44 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à

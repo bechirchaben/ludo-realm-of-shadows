@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Ludo\Rules;
 
 /**
- * Géométrie du parcours : où va un personnage, et sur quelle case du circuit.
+ * Géométrie du parcours : par où passe un personnage, et sur quelle case du
+ * circuit. Les autres personnages (blocages, captures) ne sont pas vus ici.
  *
  * progress : null = écurie · 0 à 54 = circuit · 55 à 59 = couloir (cases 1 à 5) ·
  * 60 = arrivé (case 6). La case 54 est celle « devant le couloir ».
@@ -13,27 +14,32 @@ namespace Ludo\Rules;
 final class Board
 {
     /**
-     * Case atteinte avec cette face, ou null si le personnage ne peut pas bouger.
+     * Cases parcourues avec cette face, l'une après l'autre : la dernière est la
+     * case d'arrivée. Liste vide si la face ne permet pas de bouger.
+     *
+     * @return list<int>
      */
-    public static function destination(?int $progress, int $face): ?int
+    public static function path(?int $progress, int $face): array
     {
         if ($progress === null) {
-            return $face === GameRules::EXIT_FACE ? GameRules::START : null;
+            return $face === GameRules::EXIT_FACE ? [GameRules::START] : [];
         }
 
         // Dans le couloir : une seule case à la fois, avec la bonne face.
         if ($progress >= GameRules::FIRST_LANE) {
-            return $face === self::faceToAdvance($progress) ? $progress + 1 : null;
+            return $face === self::faceToAdvance($progress) ? [$progress + 1] : [];
+        }
+
+        if (!self::bounces($progress, $face)) {
+            return range($progress + 1, $progress + $face);
         }
 
         // Trop loin : il va jusque devant le couloir, puis recule du reste.
-        if (self::bounces($progress, $face)) {
-            $tooMany = $progress + $face - GameRules::LAST_CIRCUIT;
+        $tooMany = $progress + $face - GameRules::LAST_CIRCUIT;
+        $forward = array_slice(range($progress, GameRules::LAST_CIRCUIT), 1);
+        $backward = range(GameRules::LAST_CIRCUIT - 1, GameRules::LAST_CIRCUIT - $tooMany);
 
-            return GameRules::LAST_CIRCUIT - $tooMany;
-        }
-
-        return $progress + $face;
+        return [...$forward, ...$backward];
     }
 
     /**

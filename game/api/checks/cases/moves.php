@@ -1,7 +1,8 @@
 <?php
 
 // Sortie de l'écurie, circuit, couloir et arrivée. Le détail de l'arrivée (entrée
-// exacte, recul, case par case) est dans arrival.php.
+// exacte, recul, case par case) est dans arrival.php, celui du Cheval (personnage 0,
+// qui avance parfois d'une case de plus) dans trot.php.
 
 declare(strict_types=1);
 
@@ -16,43 +17,50 @@ return [
             $check->same(2, $table->activeSeat(), "main passée avec un $face");
         }
         $table = (new Table())->roll(6);
-        $check->same([0, 1, 2, 3], $table->state->movablePawns(), 'personnages jouables');
+        $check->same([0, 1, 2, 3], $table->movable(), 'personnages jouables');
         $table->move(2);
         $check->same([null, null, 0, null], $table->pawns(1), 'personnages');
         $check->same(
-            ['pawn' => 2, 'from' => null, 'to' => 0, 'bounced' => false, 'captured' => [], 'arrived' => false],
+            [
+                'pawn' => 2, 'from' => null, 'to' => 0, 'bounced' => false, 'trot' => false,
+                'captured' => [], 'resisted' => [], 'arrived' => false, 'extraRoll' => true,
+            ],
             $table->events[0]->data,
             'événement',
         );
     },
     'Un 6 peut aussi déplacer un personnage déjà sorti, au choix' => function (Checker $check): void {
         $table = (new Table([1 => [10, null, 58, 60]]))->roll(6);
-        $check->same([0, 1], $table->state->movablePawns(), 'sortir ou avancer');
+        $check->same([0, 1], $table->movable(), 'sortir ou avancer');
         $table->move(0);
         $check->same([16, null, 58, 60], $table->pawns(1), 'personnages');
     },
-    'Un déplacement vaut exactement la face du dé' => function (Checker $check): void {
+    'Un déplacement vaut exactement la face du dé (sauf pour le Cheval)' => function (Checker $check): void {
         foreach ([1, 2, 3, 4, 5, 6] as $face) {
-            $table = (new Table([1 => [10, null, null, null]]))->roll($face)->move(0);
-            $check->same(10 + $face, $table->pawns(1)[0], "position après un $face");
+            foreach ([1, 2, 3] as $pawn) {
+                $pawns = [null, null, null, null];
+                $pawns[$pawn] = 10;
+                $table = (new Table([1 => $pawns]))->roll($face)->move($pawn);
+                $check->same(10 + $face, $table->pawns(1)[$pawn], "personnage $pawn après un $face");
+            }
         }
     },
     'Choisir un personnage qui ne peut pas jouer est refusé' => function (Checker $check): void {
         $table = (new Table([1 => [10, null, 58, 60]]))->roll(4);
-        $check->same([0], $table->state->movablePawns(), 'personnages jouables');
+        $check->same([0], $table->movable(), 'personnages jouables');
         foreach ([1, 2, 3, 4] as $pawn) {
             $check->refused('ILLEGAL_MOVE', fn () => $table->move($pawn));
         }
         $check->same('move', $table->step(), 'étape inchangée');
     },
     'Tour complet du circuit, puis couloir et arrivée, case par case' => function (Checker $check): void {
-        $table = new Table([1 => [0, 60, 60, 60]]);
+        $table = new Table([1 => [60, 60, 0, 60]]);
         $squares = [];
         // Un 1 suffit jusqu'à la case 55 ; ensuite, le numéro de la case suivante.
         $laneFaces = [56 => 2, 57 => 3, 58 => 4, 59 => 5, 60 => 6];
         for ($progress = 1; $progress <= 60; $progress++) {
-            $table->roll($laneFaces[$progress] ?? 1)->move(0);
-            $check->same($progress, $table->pawns(1)[0], 'progress');
+            $table->roll($laneFaces[$progress] ?? 1)->move(2);
+            $check->same($progress, $table->pawns(1)[2], 'progress');
             $squares[] = Board::circuitSquare(1, $progress);
             for ($i = 0; $i < 3 && $progress < 60; $i++) {
                 $table->roll(1); // Les 3 autres joueurs ne peuvent pas bouger.
@@ -88,7 +96,7 @@ return [
     },
     "L'arrivée demande le nombre exact" => function (Checker $check): void {
         $table = (new Table([1 => [59, 10, null, null]]))->roll(5);
-        $check->same([1], $table->state->movablePawns(), 'un 5 ne suffit pas');
+        $check->same([1], $table->movable(), 'un 5 ne suffit pas');
         $check->refused('ILLEGAL_MOVE', fn () => $table->move(0));
 
         $table = (new Table([1 => [59, 10, null, null]]))->roll(6)->move(0);

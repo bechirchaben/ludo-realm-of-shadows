@@ -56,7 +56,7 @@ final class GameEngine
         $next->lastRollFace = $face;
 
         $isCancelled = $turn->sixesInARow === GameRules::MAX_SIXES_IN_A_ROW;
-        $canMove = $next->activePlayer()->movablePawns($face) !== [];
+        $canMove = MoveFinder::all($next, $next->activePlayer(), $face) !== [];
 
         $event = new GameEvent(EventType::Rolled, $playerId, [
             'face' => $face,
@@ -89,25 +89,39 @@ final class GameEngine
         $next = $state->copy();
         $turn = $next->turn;
         $player = $next->activePlayer();
-        $from = $player->pawns[$pawn] ?? null;
-        $to = Board::destination($from, $turn->face);
+        $move = MoveFinder::one($next, $player, $pawn, $turn->face);
 
-        if (!array_key_exists($pawn, $player->pawns) || $to === null) {
-            throw new RuleException(RuleException::ILLEGAL_MOVE, $this->explainIllegalMove($from));
+        if ($move === null) {
+            $reason = MoveRefusal::explain($next, $player, $pawn, $turn->face);
+
+            throw new RuleException(RuleException::ILLEGAL_MOVE, $reason);
         }
 
-        $player->pawns[$pawn] = $to;
+        $player->pawns[$pawn] = $move->to;
+
+        foreach ($move->captured as $victim) {
+            $next->presentPlayer($victim['playerId'])->pawns[$victim['pawn']] = null;
+        }
+
+        // Une seule relance, même pour un 6 qui capture. Aucune pour un joueur qui
+        // vient de tout rentrer : il n'a plus rien à jouer.
+        $hasFinished = $player->hasFinished();
+        $extraRoll = !$hasFinished
+            && ($turn->face === GameRules::EXTRA_ROLL_FACE || $move->captured !== []);
+
         $events = [new GameEvent(EventType::Moved, $playerId, [
             'pawn' => $pawn,
-            'from' => $from,
-            'to' => $to,
-            'bounced' => Board::bounces($from, $turn->face),
-            'captured' => $this->capture($next, $player->seat, $to),
-            'arrived' => $to === GameRules::HOME,
+            'from' => $move->from,
+            'to' => $move->to,
+            'bounced' => $move->bounced,
+            'trot' => $move->trot,
+            'captured' => $move->captured,
+            'resisted' => $move->resisted,
+            'arrived' => $move->to === GameRules::HOME,
+            'extraRoll' => $extraRoll,
         ])];
 
-        if ($player->hasFinished()) {
-            // Son tour s'arrête, même avec un 6 : il n'a plus rien à jouer.
+        if ($hasFinished) {
             $player->rank = Ranking::best($next);
             $events[] = new GameEvent(EventType::Finished, $playerId, ['rank' => $player->rank]);
             $gameOver = Ranking::closeIfDecided($next);
@@ -117,7 +131,7 @@ final class GameEngine
             } else {
                 $this->passTurn($next, $nowMs);
             }
-        } elseif ($turn->face === GameRules::EXTRA_ROLL_FACE) {
+        } elseif ($extraRoll) {
             // Relance : même joueur, même échéance (le minuteur ne repart pas).
             $turn->step = TurnStep::Roll;
             $turn->face = null;
@@ -212,37 +226,6 @@ final class GameEngine
     }
 
     /**
-     * Renvoie à l'écurie tous les personnages adverses de la case d'arrivée.
-     *
-     * @return list<array{playerId: int, pawn: int}> les personnages capturés
-     */
-    private function capture(GameState $state, int $seat, int $progress): array
-    {
-        $square = Board::circuitSquare($seat, $progress);
-
-        if ($square === null || Board::isSafeSquare($square)) {
-            return [];
-        }
-
-        $captured = [];
-
-        foreach ($state->players as $opponent) {
-            if ($opponent->seat === $seat) {
-                continue;
-            }
-
-            foreach ($opponent->pawns as $pawn => $opponentProgress) {
-                if (Board::circuitSquare($opponent->seat, $opponentProgress) === $square) {
-                    $opponent->pawns[$pawn] = null;
-                    $captured[] = ['playerId' => $opponent->id, 'pawn' => $pawn];
-                }
-            }
-        }
-
-        return $captured;
-    }
-
-    /**
      * Donne la main au joueur suivant, avec un minuteur neuf. Une place vide ou
      * un joueur déjà classé est sauté.
      */
@@ -256,19 +239,5 @@ final class GameEngine
         } while ($player === null || $player->rank !== null);
 
         $state->turn = new Turn($seat, $nowMs + GameRules::TURN_DURATION_MS);
-    }
-
-    private function explainIllegalMove(?int $from): string
-    {
-        // Sur le circuit, toutes les faces sont permises : il ne reste que
-        // l'écurie, le couloir et l'arrivée.
-        $neededFace = Board::faceToAdvance($from);
-
-        return match ($from) {
-            null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
-            GameRules::HOME => 'Ce personnage est déjà arrivé.',
-            GameRules::HOME - 1 => "Il faut un $neededFace pour arriver à la case $neededFace.",
-            default => "Il faut un $neededFace pour avancer à la case $neededFace.",
-        };
     }
 }

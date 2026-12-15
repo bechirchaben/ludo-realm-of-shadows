@@ -88,14 +88,14 @@ final class GameState
     }
 
     /**
-     * @return list<int> personnages que le joueur actif peut choisir maintenant
+     * @return list<Move> déplacements que le joueur actif peut choisir maintenant
      */
-    public function movablePawns(): array
+    public function moves(): array
     {
         if ($this->turn === null || $this->turn->face === null) {
             return [];
         }
 
-        return $this->activePlayer()->movablePawns($this->turn->face);
+        return MoveFinder::all($this, $this->activePlayer(), $this->turn->face);
     }
 }

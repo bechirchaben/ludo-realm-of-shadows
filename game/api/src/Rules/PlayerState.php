@@ -24,21 +24,21 @@ final class PlayerState
     }
 
     /**
-     * Numéros des personnages qui peuvent jouer cette face.
+     * Numéros de ses personnages qui sont sur cette case du circuit (0 à 55).
      *
      * @return list<int>
      */
-    public function movablePawns(int $face): array
+    public function pawnsOnSquare(int $square): array
     {
-        $movable = [];
+        $found = [];
 
         foreach ($this->pawns as $pawn => $progress) {
-            if (Board::destination($progress, $face) !== null) {
-                $movable[] = $pawn;
+            if (Board::circuitSquare($this->seat, $progress) === $square) {
+                $found[] = $pawn;
             }
         }
 
-        return $movable;
+        return $found;
     }
 
     public function hasFinished(): bool

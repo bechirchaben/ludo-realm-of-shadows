@@ -23,8 +23,10 @@ const game = (version, turn) => ({
   players: [{ id: 3, camp: "red", pawns: [10, 20, null, null].map((progress, pawn) => ({ pawn, progress, character: CHARACTER_IDS[pawn] })) }],
   turn,
 });
-const toRoll = (version) => game(version, { playerId: 3, step: "roll", face: null, movablePawns: [] });
-const toMove = (version) => game(version, { playerId: 3, step: "move", face: 4, movablePawns: [0, 1] });
+const toRoll = (version) => game(version, { playerId: 3, step: "roll", face: null, moves: [] });
+const move = (pawn, to, trot = false) => ({ pawn, to, bounced: false, trot, captured: [] });
+// Face 3 : le Cheval fait 4 cases au trot. C'est le serveur qui le dit, pas l'écran.
+const toMove = (version) => game(version, { playerId: 3, step: "move", face: 3, moves: [move(0, 14, true), move(1, 23)] });
 
 /** Commandes dont chaque envoi attend une réponse donnée à la main. */
 function harness() {
@@ -54,11 +56,13 @@ await check("mes personnages jouables : choix et aperçu, seulement quand c'est 
   const { controls, sent, shown, target } = harness();
   controls.resume(toMove(5));
   assert.deepEqual(shown().choices[0], {
-    pawn: 0, campId: "red", characterId: "horse", text: "Cheval : avancer de 4 cases",
+    pawn: 0, campId: "red", characterId: "horse", text: "Cheval : avancer de 4 cases (trot)",
   });
   assert.equal(shown().choices.length, 2);
   controls.preview(0);
   assert.equal(target(), "circuit-14");
+  controls.preview(1);
+  assert.equal(target(), "circuit-23");
   controls.preview(3);
   assert.equal(target(), null);
   controls.play(2); // pas jouable

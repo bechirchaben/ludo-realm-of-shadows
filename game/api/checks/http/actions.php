@@ -53,31 +53,34 @@ return [
     },
     '7 et 8 : mauvaise étape, déplacement illégal (422)' => function (HttpWorld $world, Checker $check): void {
         $game = $world->newStartedGame(4);
-        // Ainsi, n'importe quelle face permet de jouer le personnage 0, et lui seul.
-        $world->setPawns($game['players'][0], [10, 60, 60, 60]);
+        // Ainsi, n'importe quelle face permet de jouer le personnage 2, et lui seul.
+        $world->setPawns($game['players'][0], [60, 60, 10, 60]);
         $move = fn (int $version, int $pawn) => $world->act($game, 0, [
             'type' => 'move',
             'version' => $version,
             'pawn' => $pawn,
         ]);
 
-        $world->expectError(422, 'WRONG_STEP', $move(5, 0));
+        $world->expectError(422, 'WRONG_STEP', $move(5, 2));
         $rolled = $world->act($game, 0, ['type' => 'roll', 'version' => 5]);
         $check->same(200, $rolled['status'], 'lancer');
-        $check->same([0], $rolled['json']['game']['turn']['movablePawns'], 'personnages jouables');
+        $face = $rolled['json']['game']['turn']['face'];
+        $check->same([
+            ['pawn' => 2, 'to' => 10 + $face, 'bounced' => false, 'trot' => false, 'captured' => []],
+        ], $rolled['json']['game']['turn']['moves'], 'déplacements permis');
         $world->expectError(422, 'WRONG_STEP', $world->act($game, 0, ['type' => 'roll', 'version' => 6]));
         $world->expectError(422, 'ILLEGAL_MOVE', $move(6, 1));
 
-        $face = $rolled['json']['game']['turn']['face'];
-        $moved = $move(6, 0);
+        $moved = $move(6, 2);
         $check->same(200, $moved['status'], 'déplacement');
         $check->same(1, count($moved['json']['events']), 'un seul événement');
         $event = $moved['json']['events'][0];
         // L'ordre des champs n'a pas de sens en JSON : on les trie pour comparer.
         ksort($event);
         $check->same([
-            'arrived' => false, 'bounced' => false, 'captured' => [], 'from' => 10, 'pawn' => 0,
-            'playerId' => $game['players'][0], 'to' => 10 + $face, 'type' => 'moved', 'version' => 7,
+            'arrived' => false, 'bounced' => false, 'captured' => [], 'extraRoll' => $face === 6, 'from' => 10,
+            'pawn' => 2, 'playerId' => $game['players'][0], 'resisted' => [], 'to' => 10 + $face, 'trot' => false,
+            'type' => 'moved', 'version' => 7,
         ], $event, 'événement');
     },
     'Une action en retard est refusée et la main passe' => function (HttpWorld $world, Checker $check): void {

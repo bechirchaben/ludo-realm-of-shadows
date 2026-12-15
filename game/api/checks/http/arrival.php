@@ -57,7 +57,7 @@ return [
             $world->expectError(422, 'ILLEGAL_MOVE', $answer);
             $check->same($message, $answer['json']['error']['message'], 'message');
             $state = $world->state($game);
-            $check->same([3, [1]], [$state['version'], $state['turn']['movablePawns']], 'rien n’a changé');
+            $check->same([3, [1]], [$state['version'], array_column($state['turn']['moves'], 'pawn')], 'rien n’a changé');
         }
     },
 ];

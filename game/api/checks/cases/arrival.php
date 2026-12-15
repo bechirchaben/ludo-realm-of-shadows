@@ -1,7 +1,8 @@
 <?php
 
 // Arrivée comme aux petits chevaux : entrée exacte dans le couloir, recul si on
-// va trop loin, puis case par case avec le numéro de la case suivante.
+// va trop loin, puis case par case avec le numéro de la case suivante. Les cas
+// généraux utilisent le Mage (personnage 2) : le Cheval a les siens dans trot.php.
 
 declare(strict_types=1);
 
@@ -49,31 +50,34 @@ return [
             foreach ($row as $index => $to) {
                 $face = $index + 1;
                 $case = "$from avec un $face";
-                $table = (new Table([1 => [$from, 10, null, null]]))->roll($face);
-                $check->same($to !== null, in_array(0, $table->state->movablePawns(), true), "$case : jouable");
+                $table = (new Table([1 => [null, 10, $from, null]]))->roll($face);
+                $check->same($to !== null, in_array(2, $table->movable(), true), "$case : jouable");
 
                 if ($to === null) {
-                    $check->refused('ILLEGAL_MOVE', fn () => $table->move(0));
+                    $check->refused('ILLEGAL_MOVE', fn () => $table->move(2));
                     continue;
                 }
 
-                $table->move(0);
-                $check->same($to, $table->pawns(1)[0], "$case : position");
+                $table->move(2);
+                $check->same($to, $table->pawns(1)[2], "$case : position");
                 $check->same([
-                    'pawn' => 0,
+                    'pawn' => 2,
                     'from' => $from,
                     'to' => $to,
                     'bounced' => in_array($face, $bouncingFaces[$from] ?? [], true),
+                    'trot' => false,
                     'captured' => [],
+                    'resisted' => [],
                     'arrived' => $from === 59,
+                    'extraRoll' => $face === 6,
                 ], $table->events[0]->data, "$case : événement");
             }
         }
     },
     'Loin du couloir, jamais de recul' => function (Checker $check): void {
         foreach ([[null, 6, 0], [0, 6, 6], [10, 5, 15], [48, 6, 54]] as [$from, $face, $to]) {
-            $table = (new Table([1 => [$from, null, null, null]]))->roll($face)->move(0);
-            $check->same($to, $table->pawns(1)[0], 'position');
+            $table = (new Table([1 => [null, null, $from, null]]))->roll($face)->move(2);
+            $check->same($to, $table->pawns(1)[2], 'position');
             $check->same(false, $table->events[0]->data['bounced'], 'recul');
         }
     },
@@ -88,7 +92,7 @@ return [
     },
     'Retour sur sa propre case (51 avec un 6) : déplacement valable, puis relance' => function (Checker $check): void {
         $table = (new Table([1 => [51, 51, 60, 60]]))->roll(6);
-        $check->same([0, 1], $table->state->movablePawns(), 'personnages jouables');
+        $check->same([0, 1], $table->movable(), 'personnages jouables');
         $table->move(0);
         $check->same([51, 51, 60, 60], $table->pawns(1), 'personnages');
         $check->same([1, 'roll'], [$table->activeSeat(), $table->step()], 'le même joueur relance');
@@ -120,15 +124,15 @@ return [
         $check->true($table->events[0]->data['extraRoll'], 'relance');
         $check->same([1, 'roll'], [$table->activeSeat(), $table->step()], 'même joueur');
         $table->roll(2);
-        $check->same([0], $table->state->movablePawns(), 'un 2 fait avancer le premier');
+        $check->same([0], $table->movable(), 'un 2 fait avancer le premier');
     },
     'Seul personnage jouable, juste devant : il entre avec un 1, sinon il est obligé de reculer' => function (
         Checker $check,
     ): void {
         $table = (new Table([1 => [54, null, 56, 60]]))->roll(1);
-        $check->same([0], $table->state->movablePawns(), 'avec un 1');
+        $check->same([0], $table->movable(), 'avec un 1');
         $table = (new Table([1 => [54, null, 56, 60]]))->roll(5);
-        $check->same([0], $table->state->movablePawns(), 'avec un 5');
+        $check->same([0], $table->movable(), 'avec un 5');
         $check->same([1, 'move'], [$table->activeSeat(), $table->step()], 'il doit jouer');
         $table->move(0);
         $check->same(49, $table->pawns(1)[0], 'recul de 5');
@@ -136,7 +140,7 @@ return [
     },
     'Juste devant, avec un autre personnage jouable : le joueur choisit' => function (Checker $check): void {
         $table = (new Table([1 => [54, 10, 56, 60]]))->roll(5);
-        $check->same([0, 1], $table->state->movablePawns(), 'reculer ou avancer');
+        $check->same([0, 1], $table->movable(), 'reculer ou avancer');
         $table->move(1);
         $check->same([54, 15, 56, 60], $table->pawns(1), 'le premier reste devant');
     },

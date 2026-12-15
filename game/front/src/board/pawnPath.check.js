@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { buildBoardGeometry } from "./boardGeometry.js";
 import { buildBoardModel } from "./boardModel.js";
-import { homeNumber, placeOf, previewMove, progressSteps, zoneOf } from "./pawnPath.js";
-import { CAMPS, CIRCUIT_LENGTH, DICE_FACES, FINISH_PROGRESS, HOME_FRONT, HOME_PATH_START } from "../config/constants.js";
+import { homeNumber, placeOf, progressSteps, zoneOf } from "./pawnPath.js";
+import { CAMPS, CIRCUIT_LENGTH, FINISH_PROGRESS, HOME_FRONT, HOME_PATH_START } from "../config/constants.js";
 
 const geometry = buildBoardGeometry();
 const stops = new Map(buildBoardModel(geometry).stops.map((stop) => [stop.place, stop]));
@@ -126,38 +126,23 @@ check("recul : jusqu'à 54, puis en arrière jusqu'à la case finale", () => {
   assert.deepEqual(progressSteps(54, 49, true), [53, 52, 51, 50, 49], "déjà devant : aucun pas en avant");
 });
 
-check("aperçu : sortie, puis chaque ligne du tableau du contrat (règle 3)", () => {
-  const go = (to) => ({ to, bounced: false });
-  const back = (to) => ({ to, bounced: true });
-  const cases = [
-    [null, 6, go(0)], [null, 5, null], [12, 4, go(16)],
-    [51, 3, go(54)], [51, 4, go(55)], [51, 5, back(52)], [51, 6, back(51)],
-    [50, 6, back(52)], [53, 6, back(49)], [53, 2, go(55)], [49, 6, go(55)],
-    [54, 1, go(55)], [54, 2, back(52)], [54, 3, back(51)], [54, 4, back(50)], [54, 5, back(49)], [54, 6, back(48)],
+check("trot : une case de plus que la face, case par case", () => {
+  assert.deepEqual(progressSteps(12, 16, false), [13, 14, 15, 16], "face 3");
+  assert.deepEqual(progressSteps(0, 2, false), [1, 2], "face 1");
+  assert.deepEqual(progressSteps(48, 54, false), [49, 50, 51, 52, 53, 54], "face 5, jusque devant le couloir");
+});
+
+check("un déplacement sans trot compte autant de pas que le dé, recul compris", () => {
+  // [position, face, arrivée, recul] : tableau du contrat (docs/api.md, règle 3) et autres exemples.
+  const moves = [
+    [12, 4, 16, false], [49, 6, 55, false], [53, 2, 55, false], [53, 6, 49, true],
+    [51, 3, 54, false], [51, 4, 55, false], [51, 5, 52, true], [51, 6, 51, true], [50, 6, 52, true],
+    [54, 1, 55, false], [54, 2, 52, true], [54, 3, 51, true], [54, 4, 50, true], [54, 5, 49, true], [54, 6, 48, true],
   ];
-  for (const [progress, face, expected] of cases) {
-    assert.deepEqual(previewMove(progress, face), expected, `${progress} avec ${face}`);
-  }
-});
-
-check("aperçu dans le couloir et à l'arrivée : une case à la fois, seulement avec le bon numéro", () => {
-  for (let progress = HOME_PATH_START; progress <= FINISH_PROGRESS; progress++) {
-    for (let face = 1; face <= DICE_FACES; face++) {
-      const canMove = progress + 1 === HOME_FRONT + face;
-      assert.deepEqual(previewMove(progress, face), canMove ? { to: progress + 1, bounced: false } : null,
-        `${progress} avec ${face}`);
-    }
-  }
-});
-
-check("un déplacement compte autant de pas que le dé, recul compris", () => {
-  for (let progress = 0; progress <= HOME_FRONT; progress++) {
-    for (let face = 1; face <= DICE_FACES; face++) {
-      const { to, bounced } = previewMove(progress, face);
-      const steps = progressSteps(progress, to, bounced);
-      assert.equal(steps.length, face);
-      assert.equal(steps.at(-1), to);
-    }
+  for (const [from, face, to, bounced] of moves) {
+    const steps = progressSteps(from, to, bounced);
+    assert.equal(steps.length, face, `${from} avec ${face}`);
+    assert.equal(steps.at(-1), to);
   }
 });
 

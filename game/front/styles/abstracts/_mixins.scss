@@ -11,6 +11,12 @@
   box-shadow: 0 0 0 $focus-offset var(--background);
 }
 
+// Épaissit une forme découpée d'un trait de cette couleur, sur tous ses bords.
+@function thicken($width, $color) {
+  @return drop-shadow($width 0 $color) drop-shadow(-$width 0 $color)
+    drop-shadow(0 $width $color) drop-shadow(0 (-$width) $color);
+}
+
 // Panneau de surface : tour, dé, joueurs, journal, formulaires.
 @mixin panel {
   box-sizing: border-box;

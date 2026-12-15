@@ -81,7 +81,10 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       if (!message) return;
       addToJournal(message);
       if (event.type === "rematch") store.setState({ rematchNews: message });
-      if (isHighlight(event)) store.setState({ highlight: message });
+      // Le fait marquant reste affiché aux tours suivants : sans la relance, déjà passée.
+      if (isHighlight(event)) {
+        store.setState({ highlight: describeEvent({ ...event, extraRoll: false }, game) });
+      }
       messages.push(message);
     },
 

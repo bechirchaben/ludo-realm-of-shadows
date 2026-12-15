@@ -6,6 +6,7 @@ namespace Ludo\Game;
 
 use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
+use Ludo\Rules\Move;
 use Ludo\Rules\PlayerState;
 
 /**
@@ -76,9 +77,25 @@ final class GameView
             'step' => $state->turn->step->value,
             'face' => $state->turn->face,
             'sixesInARow' => $state->turn->sixesInARow,
-            'movablePawns' => $state->movablePawns(),
+            'moves' => array_map($this->move(...), $state->moves()),
             'remainingMs' => max(0, min($remainingMs, GameRules::TURN_DURATION_MS)),
             'durationMs' => GameRules::TURN_DURATION_MS,
+        ];
+    }
+
+    /**
+     * Aperçu d'un déplacement permis : le navigateur l'affiche sans le recalculer.
+     *
+     * @return array<string, mixed>
+     */
+    private function move(Move $move): array
+    {
+        return [
+            'pawn' => $move->pawn,
+            'to' => $move->to,
+            'bounced' => $move->bounced,
+            'trot' => $move->trot,
+            'captured' => $move->captured,
         ];
     }
 }

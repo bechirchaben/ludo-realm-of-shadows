@@ -1,65 +1,14 @@
 // Phrases de la partie, pour le journal, les annonces et l'écran. Module pur.
 // Elles disent seulement ce que le serveur a écrit dans les événements et l'état.
+// Celles d'un déplacement sont dans moveMessages.js.
 
-import { homeNumber, previewMove } from "../board/pawnPath.js";
-import {
-  CHARACTERS, FINISH_PROGRESS, HOME_FRONT, HOME_PATH_START, MAX_PLAYERS, MIN_PLAYERS,
-} from "../config/constants.js";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../config/constants.js";
 import { describeRoll } from "../dice/rollResponse.js";
 import { rankLabel } from "../players/playerStats.js";
+import { ofName, plural } from "../utils/words.js";
 import { departuresText, gameOverText } from "./departure.js";
-import { activePlayer, canStart, findPlayer, isHost, isMyTurn, pawnOf } from "./gameState.js";
-
-const characterNames = new Map(CHARACTERS.map(({ id, name }) => [id, name]));
-
-/** « de Bob », « d'Alice ». */
-export const ofName = (name) => (/^[aeiouàâäéèêëîïôöùûü]/i.test(name) ? `d'${name}` : `de ${name}`);
-
-const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
-
-/** Recul depuis l'entrée du couloir, ex. « 2 cases ». */
-const stepsBack = (to) => plural(HOME_FRONT - to, "case");
-
-/** Nom du personnage d'un joueur, ex. « Cheval ». */
-export const characterName = (player, pawnNumber) =>
-  characterNames.get(pawnOf(player, pawnNumber)?.character) ?? "personnage";
-
-/** « le Mage de Bob », ou « votre Mage ». */
-function capturedName(game, { playerId, pawn }) {
-  const owner = findPlayer(game, playerId);
-  if (!owner) return "un personnage";
-  const name = characterName(owner, pawn);
-  return owner.id === game.you ? `votre ${name}` : `le ${name} ${ofName(owner.name)}`;
-}
-
-/** Recul, selon son départ : déjà devant le couloir, ou avant. */
-function describeBounce({ from, to }) {
-  if (from === HOME_FRONT) return `est devant le couloir et recule de ${stepsBack(to)}`;
-  const end = to === from ? "revient à sa place" : `recule de ${stepsBack(to)}`;
-  return `va jusqu'à l'entrée du couloir, puis ${end}`;
-}
-
-function describeMove(event, game, player, isYou) {
-  const name = characterName(player, event.pawn);
-  const subject = isYou ? `Votre ${name}` : `Le ${name} ${ofName(player.name)}`;
-  let sentence;
-  if (event.arrived) {
-    sentence = `${subject} est arrivé dans la Zone de Victoire !`;
-  } else if (event.from === null) {
-    sentence = `${subject} sort de l'écurie.`;
-  } else if (event.bounced) {
-    sentence = `${subject} ${describeBounce(event)}.`;
-  } else if (event.to === HOME_PATH_START) {
-    sentence = `${subject} entre dans le couloir, case 1.`;
-  } else if (event.to > HOME_PATH_START) {
-    sentence = `${subject} avance à la case ${homeNumber(event.to)} du couloir.`;
-  } else {
-    sentence = `${subject} avance de ${plural(event.to - event.from, "case")}.`;
-  }
-  if (event.captured.length === 0) return sentence;
-  const captured = event.captured.map((item) => capturedName(game, item)).join(" et ");
-  return `${sentence} Capture : ${captured}, retour à l'écurie.`;
-}
+import { activePlayer, canStart, findPlayer, isHost, isMyTurn } from "./gameState.js";
+import { describeMove } from "./moveMessages.js";
 
 /**
  * Phrase d'un événement.
@@ -81,7 +30,7 @@ export function describeEvent(event, game) {
     case "rolled":
       return describeRoll(event, { name, isYou });
     case "moved":
-      return describeMove(event, game, player, isYou);
+      return describeMove(event, game);
     case "timedOut":
       return isYou ? "Temps écoulé : votre tour est terminé." : `Temps écoulé pour ${name}.`;
     case "finished":
@@ -99,13 +48,14 @@ export function describeEvent(event, game) {
 }
 
 /**
- * Événement marquant, répété près du tour : capture, arrivée, tour arrêté par un
- * troisième 6, temps écoulé, joueur classé, joueur parti en cours de partie.
+ * Événement marquant, répété près du tour : capture, Chevalier qui résiste, arrivée,
+ * tour arrêté par un troisième 6, temps écoulé, joueur classé, joueur parti en cours
+ * de partie.
  */
 export function isHighlight(event) {
   switch (event.type) {
     case "moved":
-      return event.arrived || event.captured.length > 0;
+      return event.arrived || event.captured.length > 0 || event.resisted.length > 0;
     case "rolled":
       return event.turnCancelled;
     case "left":
@@ -181,8 +131,8 @@ export function turnInstruction(game) {
 }
 
 /**
- * Annonce du tour, seulement s'il y a du nouveau : nouveau joueur, ou même
- * joueur qui doit relancer après un déplacement. Pour soi, aussi le choix.
+ * Annonce du tour, seulement s'il y a du nouveau : nouveau joueur ou, pour soi, un
+ * personnage à choisir. Une relance est déjà dite par l'événement qui la donne.
  * @param {object|null} before état précédent
  * @param {object} after
  * @returns {string|null}
@@ -194,28 +144,6 @@ export function turnAnnouncement(before, after) {
   if (!samePlayer) {
     return mine ? `À vous de jouer. ${turnInstruction(after)}` : `${turnTitle(after)}.`;
   }
-  if (before.turn.step === after.turn.step) return null;
-  if (after.turn.step === "move") return mine ? "Choisissez un personnage." : null;
-  return mine ? "Vous relancez le dé." : `${activePlayer(after).name} relance.`;
+  const mustChoose = before.turn.step !== "move" && after.turn.step === "move";
+  return mine && mustChoose ? "Choisissez un personnage." : null;
 }
-
-/** Ce que fera un personnage jouable avec cette face (aperçu). */
-function choiceAction(progress, face) {
-  const move = previewMove(progress, face);
-  if (!move) return "jouer";
-  const { to, bounced } = move;
-  if (progress === null) return "sortir de l'écurie";
-  if (bounced && progress === HOME_FRONT) return `reculer de ${stepsBack(to)}`;
-  if (bounced) {
-    const end = to === progress ? "revenir à sa place" : `reculer de ${stepsBack(to)}`;
-    return `avancer, puis ${end}`;
-  }
-  if (to === FINISH_PROGRESS) return `arriver à la case ${homeNumber(to)}`;
-  if (to === HOME_PATH_START) return "entrer dans le couloir";
-  if (to > HOME_PATH_START) return `aller à la case ${homeNumber(to)} du couloir`;
-  return `avancer de ${plural(face, "case")}`;
-}
-
-/** Action d'un personnage jouable, sur son bouton. */
-export const choiceText = (player, pawnNumber, face) =>
-  `${characterName(player, pawnNumber)}\u00a0: ${choiceAction(pawnOf(player, pawnNumber).progress, face)}`;

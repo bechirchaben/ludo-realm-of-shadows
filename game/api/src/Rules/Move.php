@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ludo\Rules;
+
+/**
+ * Un déplacement permis, avec toutes ses conséquences déjà calculées. Il sert à
+ * la fois à l'aperçu montré au joueur et au coup réellement joué.
+ */
+final class Move
+{
+    /**
+     * @param int|null $from position de départ, null pour une sortie de l'écurie
+     * @param bool $bounced est allé jusque devant le couloir, puis a reculé
+     * @param bool $trot le Cheval avance d'une case de plus que la face
+     * @param list<array{playerId: int, pawn: int}> $captured adversaires renvoyés à l'écurie
+     * @param list<array{playerId: int, pawn: int}> $resisted Chevaliers sauvés par leur armure
+     */
+    public function __construct(
+        public readonly int $pawn,
+        public readonly ?int $from,
+        public readonly int $to,
+        public readonly bool $bounced,
+        public readonly bool $trot,
+        public readonly array $captured,
+        public readonly array $resisted,
+    ) {
+    }
+}

@@ -8,8 +8,10 @@ use Ludo\Rules\GameEngine;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
+use Ludo\Rules\Move;
 use Ludo\Rules\Outcome;
 use Ludo\Rules\PlayerState;
+use Ludo\Rules\RuleException;
 
 /**
  * Une partie d'essai : on choisit les positions et les faces du dé.
@@ -92,6 +94,33 @@ final class Table
     public function pawns(int $seat): array
     {
         return $this->state->players[$seat]->pawns;
+    }
+
+    /**
+     * @return list<int> numéros des personnages que le joueur actif peut déplacer
+     */
+    public function movable(): array
+    {
+        return array_map(fn (Move $move) => $move->pawn, $this->state->moves());
+    }
+
+    /**
+     * Message reçu quand le joueur actif essaie de jouer ce personnage, qui doit
+     * être refusé.
+     */
+    public function refusal(int $pawn): string
+    {
+        try {
+            $this->move($pawn);
+        } catch (RuleException $exception) {
+            if ($exception->ruleCode === RuleException::ILLEGAL_MOVE) {
+                return $exception->getMessage();
+            }
+
+            throw $exception;
+        }
+
+        throw new \RuntimeException("Le personnage $pawn devait être refusé.");
     }
 
     /**

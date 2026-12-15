@@ -47,15 +47,31 @@ function readPlayer(player) {
   return { id, seat, camp, name, rank, left, pawns };
 }
 
+// Personnage désigné dans une liste : { playerId, pawn }.
+const isPawnRef = (item) => isObject(item) && isId(item.playerId) && isPawn(item.pawn);
+const arePawnRefs = (list) => Array.isArray(list) && list.every(isPawnRef);
+const readPawnRefs = (list) => list.map(({ playerId, pawn }) => ({ playerId, pawn }));
+
+/** Déplacement permis : l'écran montre cet aperçu, il ne calcule pas les règles. */
+function readMove(move) {
+  expect(isObject(move) && isPawn(move.pawn) && isInteger(move.to, 0, FINISH_PROGRESS)
+    && isBoolean(move.bounced) && isBoolean(move.trot) && arePawnRefs(move.captured), "déplacement permis");
+  const { pawn, to, bounced, trot, captured } = move;
+  return { pawn, to, bounced, trot, captured: readPawnRefs(captured) };
+}
+
 function readTurn(turn, playerIds) {
   expect(isObject(turn) && playerIds.includes(turn.playerId) && TURN_STEPS.includes(turn.step)
     && isInteger(turn.sixesInARow, 0, MAX_SIXES_IN_A_ROW)
-    && Array.isArray(turn.movablePawns) && turn.movablePawns.every(isPawn)
+    && Array.isArray(turn.moves)
     && isDuration(turn.remainingMs) && isDuration(turn.durationMs) && turn.durationMs > 0, "tour");
+  const moves = turn.moves.map(readMove);
+  expect(areDistinct(moves.map(({ pawn }) => pawn)) && (turn.step === "move" || moves.length === 0),
+    "déplacements permis");
   expect(isInteger(turn.face, 1, DICE_FACES) || (turn.face === null && turn.step !== "move"),
     "face à jouer");
-  const { playerId, step, face, sixesInARow, movablePawns, remainingMs, durationMs } = turn;
-  return { playerId, step, face, sixesInARow, movablePawns: [...movablePawns], remainingMs, durationMs };
+  const { playerId, step, face, sixesInARow, remainingMs, durationMs } = turn;
+  return { playerId, step, face, sixesInARow, moves, remainingMs, durationMs };
 }
 
 /** Lit l'état d'une partie. @throws {Error} si la forme est incorrecte */
@@ -78,8 +94,6 @@ export function readGame(game) {
   };
 }
 
-const isCapture = (item) => isObject(item) && isId(item.playerId) && isPawn(item.pawn);
-
 // Champs propres à chaque type d'événement ; null = événement mal formé.
 const EVENT_READERS = Object.freeze({
   joined: () => ({}),
@@ -92,12 +106,16 @@ const EVENT_READERS = Object.freeze({
   // Le nom est dans l'événement : parti de la salle d'attente, le joueur n'est plus
   // dans `players`, et il n'a pas de rang.
   left: ({ name, rank }) => (isText(name) && (rank === null || isRank(rank)) ? { name, rank } : null),
-  moved: ({ pawn, from, to, bounced, captured, arrived }) => {
+  // Les événements d'avant les traits des héros n'ont ni trot, ni extraRoll, ni resisted.
+  moved: ({ pawn, from, to, bounced, trot = false, captured, resisted = [], arrived, extraRoll = false }) => {
     const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
-      && isBoolean(bounced) && isBoolean(arrived)
-      && Array.isArray(captured) && captured.every(isCapture);
+      && [bounced, trot, arrived, extraRoll].every(isBoolean)
+      && arePawnRefs(captured) && arePawnRefs(resisted);
     if (!valid) return null;
-    return { pawn, from, to, bounced, arrived, captured: captured.map((item) => ({ playerId: item.playerId, pawn: item.pawn })) };
+    return {
+      pawn, from, to, bounced, trot, arrived, extraRoll,
+      captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
+    };
   },
 });
 

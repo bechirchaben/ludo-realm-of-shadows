@@ -1,0 +1,49 @@
+@use "../abstracts" as *;
+
+// Aide repliable « Les traits des héros » : une image, un nom et une phrase.
+.traits {
+  @include panel;
+
+  padding-block: 0;
+
+  &__title {
+    padding-block: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.75rem;
+    // En haut : la place du contour de focus du titre.
+    padding-block: 0.5rem 1rem;
+  }
+
+  &__line {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    margin-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &__picture {
+    --cell: 1.75rem;
+
+    flex: none;
+    box-sizing: border-box;
+    width: var(--cell);
+    height: var(--cell);
+
+    // Une case du plateau, avec ses barrières.
+    &--cell {
+      position: relative;
+      background-color: var(--path);
+    }
+  }
+}

@@ -23,7 +23,7 @@ $playOnce = function (Table $table, Randomizer $random): void {
     } elseif ($table->step() === 'roll') {
         $table->roll($random->getInt(1, 6));
     } else {
-        $movable = $table->state->movablePawns();
+        $movable = $table->movable();
         $table->move($movable[$random->getInt(0, count($movable) - 1)]);
     }
 };

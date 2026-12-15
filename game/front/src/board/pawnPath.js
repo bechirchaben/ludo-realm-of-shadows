@@ -1,13 +1,11 @@
 // Place d'un personnage sur le plateau selon sa progression (docs/api.md) :
 // module pur. Le serveur donne la progression ; ici on la traduit seulement en
-// emplacement à afficher. Aucune règle du jeu n'est décidée dans ce fichier :
-// l'aperçu suit la même règle que le serveur, qui a le dernier mot.
+// emplacement à afficher. Aucune règle du jeu n'est décidée dans ce fichier.
 
 import {
   CAMPS,
   CELLS_PER_CAMP,
   CIRCUIT_LENGTH,
-  DICE_FACES,
   FINISH_PROGRESS,
   HOME_FRONT,
   HOME_PATH_START,
@@ -51,27 +49,6 @@ export function progressSteps(from, to, bounced) {
   if (from === null) return [to];
   if (bounced) return [...forward(from, HOME_FRONT), ...backward(HOME_FRONT, to)];
   return to > from ? forward(from, to) : [to];
-}
-
-/**
- * Déplacement à montrer en aperçu, selon la règle 3 de docs/api.md. Simple
- * affichage pour un personnage déjà déclaré jouable : c'est le serveur qui décide.
- * @param {number|null} progress
- * @param {number} face
- * @returns {{to: number, bounced: boolean}|null} null : ne peut pas bouger
- */
-export function previewMove(progress, face) {
-  if (progress === null) return face === DICE_FACES ? { to: 0, bounced: false } : null;
-  // Dans le couloir : une case à la fois, avec le numéro de la suivante.
-  if (progress >= HOME_PATH_START) {
-    const next = progress + 1;
-    return next <= FINISH_PROGRESS && face === homeNumber(next) ? { to: next, bounced: false } : null;
-  }
-  const target = progress + face;
-  if (target <= HOME_PATH_START) return { to: target, bounced: false };
-  // Trop loin : les points en trop se jouent en reculant (tous, s'il est déjà devant).
-  const extra = target - HOME_FRONT;
-  return { to: HOME_FRONT - extra, bounced: true };
 }
 
 /** Où se trouve le personnage : écurie, parcours (circuit ou finition), arrivée. */

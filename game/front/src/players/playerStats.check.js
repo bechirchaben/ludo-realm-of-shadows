@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
-import { canRoll, canStart, isHost, isMyTurn, playablePawns, ranking, winner } from "../game/gameState.js";
+import { canRoll, canStart, isHost, isMyTurn, playableMoves, ranking, winner } from "../game/gameState.js";
 
 let passed = 0;
 function check(description, test) {
@@ -27,7 +27,7 @@ check("phrase des comptes et rangs", () => {
   assert.deepEqual([1, 2, 4].map(rankLabel), ["1er", "2e", "4e"]);
 });
 
-const turn = (playerId, step, movablePawns = []) => ({ playerId, step, movablePawns });
+const turn = (playerId, step, moves = []) => ({ playerId, step, moves });
 
 check("lancer ou jouer : seulement à mon tour et à la bonne étape", () => {
   assert.equal(canRoll({ you: 3, turn: turn(3, "roll") }), true);
@@ -35,8 +35,9 @@ check("lancer ou jouer : seulement à mon tour et à la bonne étape", () => {
   assert.equal(canRoll({ you: 3, turn: turn(3, "move", [1]) }), false);
   assert.equal(canRoll({ you: 3, turn: null }), false);
   assert.equal(isMyTurn({ you: 3, turn: null }), false);
-  assert.deepEqual(playablePawns({ you: 3, turn: turn(3, "move", [0, 2]) }), [0, 2]);
-  assert.deepEqual(playablePawns({ you: 3, turn: turn(4, "move", [0, 2]) }), []);
+  const moves = [{ pawn: 0, to: 4 }, { pawn: 2, to: 0 }];
+  assert.deepEqual(playableMoves({ you: 3, turn: turn(3, "move", moves) }), moves);
+  assert.deepEqual(playableMoves({ you: 3, turn: turn(4, "move", moves) }), []);
 });
 
 check("lancer la partie : l'hôte seul, en salle d'attente, dès 2 joueurs", () => {

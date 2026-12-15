@@ -25,7 +25,7 @@ const waiting = (version, ...players) => ({
 });
 const playing = (version, lastRoll = null) => ({
   ...waiting(version, alice, bob), status: "playing", lastRoll,
-  turn: { playerId: 2, step: "roll", face: null, movablePawns: [], remainingMs: 60000, durationMs: 60000 },
+  turn: { playerId: 2, step: "roll", face: null, moves: [], remainingMs: 60000, durationMs: 60000 },
 });
 const update = (game, ...events) => ({ game, events, receivedAt: 120 });
 
@@ -95,6 +95,34 @@ await check("événements racontés puis annoncés en une fois, avec le tour", (
   assert.equal(state().rematchNews, "Bob relance une partie.");
   view.settle(update(game), true);
   assert.equal(log[1], "La partie commence à 2 joueurs. Bob relance une partie. Au tour de Bob.");
+});
+
+await check("relance après une capture : dans le journal, et annoncée une seule fois", () => {
+  const { view, log, state } = harness();
+  const choosing = playing(3);
+  choosing.turn = { ...choosing.turn, step: "move", face: 2 };
+  view.settle(update(choosing), true);
+  log.length = 0;
+  const capture = {
+    type: "moved", playerId: 2, pawn: 2, from: 3, to: 5, bounced: false, trot: false,
+    captured: [{ playerId: 1, pawn: 0 }], resisted: [], arrived: false, extraRoll: true,
+  };
+  view.report(capture, update(playing(4)));
+  view.settle(update(playing(4)), true);
+  const sentence = "Le Mage de Bob avance de 2 cases. Capture : votre Cheval, retour à l'écurie. Bob relance.";
+  assert.equal(state().journal[0].text, sentence);
+  assert.deepEqual(log, ["titre Au tour de Bob", sentence, "reprise 4"]);
+});
+
+await check("fait marquant : la capture sans la relance, qui ne vaut plus au tour suivant", () => {
+  const { view, state } = harness();
+  view.report({
+    type: "moved", playerId: 1, pawn: 2, from: 3, to: 5, bounced: false, trot: false,
+    captured: [{ playerId: 2, pawn: 0 }], resisted: [], arrived: false, extraRoll: true,
+  }, update(playing(4)));
+  const fact = "Votre Mage avance de 2 cases. Capture : le Cheval de Bob, retour à l'écurie.";
+  assert.equal(state().highlight, fact);
+  assert.equal(state().journal[0].text, `${fact} Vous relancez le dé.`);
 });
 
 await check("lancer : le dé roule, puis montre la face du serveur", async () => {

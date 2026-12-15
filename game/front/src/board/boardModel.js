@@ -6,6 +6,7 @@
 // chaque arrêt (les personnages présents) change, et son nom avec (stopLabel).
 
 import { CAMPS, CHARACTERS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
+import { blockadeCamps } from "./boardState.js";
 import { basePlace, circuitPlace, homeNumber, homePlace } from "./pawnPath.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
@@ -29,9 +30,13 @@ export function describeContents(pawns) {
     .join(", ");
 }
 
+/** Blocages d'une case, ex. ["blocage du camp bleu"]. Presque toujours un au plus. */
+export const blockadeNames = (stop, pawns) =>
+  blockadeCamps(stop, pawns).map((campId) => `blocage du camp ${campsById.get(campId).name}`);
+
 /**
  * Nom complet d'un arrêt du plateau, avec son contenu actuel.
- * @param {{name: string, emptyName?: string}} stop
+ * @param {{name: string, kind?: string, emptyName?: string}} stop
  * @param {Array<{characterId: string, campId: string, movable?: boolean}>} pawns
  */
 export function stopLabel(stop, pawns) {
@@ -39,7 +44,7 @@ export function stopLabel(stop, pawns) {
   if (stop.emptyName) {
     return pawns.length === 0 ? stop.emptyName : `${describeContents(pawns)}, à l'écurie`;
   }
-  return `${stop.name}, ${describeContents(pawns)}`;
+  return [stop.name, ...blockadeNames(stop, pawns), describeContents(pawns)].join(", ");
 }
 
 /** Côté du centre par lequel arrive un chemin de finition. */

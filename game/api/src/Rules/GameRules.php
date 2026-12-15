@@ -19,8 +19,32 @@ final class GameRules
     /** Camp de chaque place. */
     public const array CAMPS = [1 => 'red', 2 => 'blue', 3 => 'green', 4 => 'pink'];
 
-    /** Personnage de chaque numéro de pion. */
-    public const array CHARACTERS = ['horse', 'knight', 'mage', 'thief'];
+    // Personnages : leur numéro, le même pour chaque joueur
+    public const int HORSE = 0;
+    public const int KNIGHT = 1;
+    public const int MAGE = 2;
+    public const int THIEF = 3;
+
+    /** Nom de chaque personnage dans l'API. */
+    public const array CHARACTERS = [
+        self::HORSE => 'horse',
+        self::KNIGHT => 'knight',
+        self::MAGE => 'mage',
+        self::THIEF => 'thief',
+    ];
+
+    // Trot du Cheval : avec ces faces, il avance de quelques cases de plus
+    public const array TROT_FACES = [1, 3, 5];
+    public const int TROT_BONUS = 1;
+
+    /** Armure du Chevalier : seule face qui permet de le capturer. */
+    public const int ARMOR_PIERCING_FACE = 6;
+
+    /**
+     * Personnages d'un même joueur qui forment un blocage sur une case du circuit.
+     * C'est aussi le maximum qu'il peut y mettre.
+     */
+    public const int BLOCKADE_SIZE = 2;
 
     // Dé
     public const int MIN_FACE = 1;
