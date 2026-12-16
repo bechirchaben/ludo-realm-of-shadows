@@ -5,4 +5,6 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versions : 
 ## [Non publié]
 
 ### Ajouté
--
+- Noyau HTTP : `Request`, `Response`, `AbstractController`, `HttpException` et `ErrorResponder`
+  (toutes les erreurs en JSON, de la même forme ; une erreur imprévue ne révèle jamais son message).
+- Lanceur de tests sans bibliothèque externe : `php framework-php/tests/run.php`.
