@@ -66,6 +66,42 @@ Toutes les erreurs ont la même forme :
 Une exception qui n'est pas une `HttpException` donne un `500 INTERNAL_ERROR` : son message
 part dans le journal du serveur et n'est jamais envoyé au client.
 
+## Routeur
+
+`Http\Router` associe une adresse et une méthode HTTP à un contrôleur. Les routes sont écrites
+en JSON, un fichier par module :
+
+```json
+[
+    { "uri": "/api/items", "method": "POST", "controller": "CreateItemController" },
+    { "uri": "/api/items/{id}", "method": "GET", "controller": "GetItemController" }
+]
+```
+
+```php
+$router = new Router(
+    Router::loadRoutes(...glob(__DIR__ . '/routes/*.json')), // tous les fichiers, bout à bout
+    'MyApp\\Controllers\\',                                   // espace de noms des contrôleurs
+);
+$response = $router->dispatch(new Request());
+```
+
+- `{id}` est un paramètre : dans le contrôleur, `$request->getRouteParam('id')`. Un segment vide
+  (`/api/items/`) ne correspond pas.
+- Adresse inconnue : `HttpException` 404 `NOT_FOUND`. Adresse connue mais autre méthode : 405
+  `METHOD_NOT_ALLOWED`. Avec `ErrorResponder`, ces erreurs partent en JSON.
+- Une route mal écrite (clé manquante) est refusée dès la construction du routeur.
+- Pour donner des dépendances aux contrôleurs, passer une fabrique en troisième argument : elle
+  reçoit le nom complet de la classe et renvoie le contrôleur.
+
+```php
+$factory = fn (string $class): AbstractController => match ($class) {
+    GetItemController::class => new GetItemController($repository),
+    default => new $class(),
+};
+$router = new Router($routes, 'MyApp\\Controllers\\', $factory);
+```
+
 ## Tests
 
 ```bash
