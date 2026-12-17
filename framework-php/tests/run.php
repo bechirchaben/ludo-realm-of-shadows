@@ -26,6 +26,24 @@ function check(bool $condition, string $message): void
     }
 }
 
+/**
+ * Vérifie que $action lance une exception de la classe attendue (et, pour une HttpException, du bon statut).
+ */
+function checkThrows(\Closure $action, string $class, ?int $statusCode = null): void
+{
+    try {
+        $action();
+    } catch (\Throwable $exception) {
+        check($exception instanceof $class, "$class attendue, " . $exception::class . ' reçue');
+        if ($statusCode !== null && $exception instanceof \App\Lib\Http\HttpException) {
+            check($exception->statusCode === $statusCode, "statut attendu : $statusCode");
+        }
+        return;
+    }
+
+    throw new \RuntimeException("$class attendue, aucune exception lancée");
+}
+
 $passed = 0;
 $failed = 0;
 

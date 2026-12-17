@@ -39,24 +39,6 @@ function route(string $method, string $uri, array $routes, ?\Closure $factory = 
     return (new Router($routes, '', $factory))->dispatch(new Request());
 }
 
-/**
- * Vérifie que $action lance une exception de la classe attendue (et, pour une HttpException, du bon statut).
- */
-function checkThrows(\Closure $action, string $class, ?int $statusCode = null): void
-{
-    try {
-        $action();
-    } catch (\Throwable $exception) {
-        check($exception instanceof $class, "$class attendue, " . $exception::class . ' reçue');
-        if ($statusCode !== null && $exception instanceof HttpException) {
-            check($exception->statusCode === $statusCode, "statut attendu : $statusCode");
-        }
-        return;
-    }
-
-    throw new \RuntimeException("$class attendue, aucune exception lancée");
-}
-
 const ITEM_ROUTES = [
     ['uri' => '/items/{id}', 'method' => 'GET', 'controller' => 'RouterTestShowController'],
     ['uri' => '/items/{id}', 'method' => 'PUT', 'controller' => 'RouterTestUpdateController'],
