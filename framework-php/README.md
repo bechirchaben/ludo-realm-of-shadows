@@ -102,6 +102,34 @@ $factory = fn (string $class): AbstractController => match ($class) {
 $router = new Router($routes, 'MyApp\\Controllers\\', $factory);
 ```
 
+## Base de données
+
+`Database\Database` enveloppe PDO. Les requêtes sont de **vraies requêtes préparées** : les valeurs
+passent toujours par le tableau de paramètres, jamais collées dans le texte SQL. Une erreur SQL
+lance une `PDOException`.
+
+```php
+$db = Database::connect('pgsql:host=db;dbname=app', $user, $password);
+
+$item = $db->fetchOne('SELECT * FROM items WHERE id = ?', [12]);      // une ligne, ou null
+$items = $db->fetchAll('SELECT * FROM items WHERE owner = :owner', ['owner' => 'alice']);
+$db->run('UPDATE items SET done = ? WHERE id = ?', [true, 12]);      // renvoie le PDOStatement
+```
+
+`transaction()` enregistre tout, ou rien du tout si une exception est lancée (elle est ensuite
+relancée telle quelle) :
+
+```php
+$id = $db->transaction(function () use ($db): int {
+    $db->run('INSERT INTO items (name) VALUES (?)', ['nouveau']);
+    return (int) $db->fetchOne('SELECT MAX(id) AS id FROM items')['id'];
+});
+```
+
+Une transaction ne s'ouvre pas dans une autre : l'appel intérieur lance une `PDOException` et
+tout est annulé. `runScript()` exécute un fichier de plusieurs instructions (une migration) ;
+il est réservé au SQL écrit par les développeurs, sans aucune valeur reçue de l'extérieur.
+
 ## Tests
 
 ```bash
