@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Ludo\Rules;
 
+use Ludo\Rules\Powers\Power;
+use Ludo\Rules\Powers\PowerEffect;
+use Ludo\Rules\Powers\PowerFinder;
+
 /**
  * L'arbitre : applique les règles du Ludo.
  *
@@ -52,11 +56,13 @@ final class GameEngine
         $isSix = $face === GameRules::EXTRA_ROLL_FACE;
 
         $turn->sixesInARow = $isSix ? $turn->sixesInARow + 1 : 0;
+        $turn->hasRolled = true;
         $next->lastRollSeat = $turn->seat;
         $next->lastRollFace = $face;
 
         $isCancelled = $turn->sixesInARow === GameRules::MAX_SIXES_IN_A_ROW;
-        $canMove = MoveFinder::all($next, $next->activePlayer(), $face) !== [];
+        // Un saut du Cheval compte comme un déplacement possible.
+        $canMove = MoveFinder::all($next, $next->activePlayer(), $face, !$turn->powerUsed) !== [];
 
         $event = new GameEvent(EventType::Rolled, $playerId, [
             'face' => $face,
@@ -89,7 +95,7 @@ final class GameEngine
         $next = $state->copy();
         $turn = $next->turn;
         $player = $next->activePlayer();
-        $move = MoveFinder::one($next, $player, $pawn, $turn->face);
+        $move = MoveFinder::one($next, $player, $pawn, $turn->face, !$turn->powerUsed);
 
         if ($move === null) {
             $reason = MoveRefusal::explain($next, $player, $pawn, $turn->face);
@@ -98,6 +104,8 @@ final class GameEngine
         }
 
         $player->pawns[$pawn] = $move->to;
+        // Le Saut d'obstacle est le pouvoir du tour.
+        $turn->powerUsed = $turn->powerUsed || $move->jump;
 
         foreach ($move->captured as $victim) {
             $next->presentPlayer($victim['playerId'])->pawns[$victim['pawn']] = null;
@@ -115,6 +123,7 @@ final class GameEngine
             'to' => $move->to,
             'bounced' => $move->bounced,
             'trot' => $move->trot,
+            'jump' => $move->jump,
             'captured' => $move->captured,
             'resisted' => $move->resisted,
             'arrived' => $move->to === GameRules::HOME,
@@ -140,6 +149,30 @@ final class GameEngine
         }
 
         return new Outcome($next, $events);
+    }
+
+    /**
+     * Coup de bouclier ou Échange, avant le premier lancer du tour. L'étape et le
+     * minuteur ne changent pas : le joueur lance ensuite le dé, comme d'habitude.
+     */
+    public function power(
+        GameState $state,
+        int $playerId,
+        Power $power,
+        int $pawn,
+        int $targetPlayerId,
+        int $targetPawn,
+    ): Outcome {
+        $this->requireTurnOf($state, $playerId);
+
+        if ($state->turn->step !== TurnStep::Roll || $state->turn->hasRolled) {
+            throw new RuleException(RuleException::WRONG_STEP, 'Un pouvoir se joue avant le premier lancer du tour.');
+        }
+
+        $next = $state->copy();
+        $result = PowerFinder::one($next, $power, $pawn, $targetPlayerId, $targetPawn);
+
+        return new Outcome($next, [PowerEffect::apply($next, $power, $pawn, $result)]);
     }
 
     /**

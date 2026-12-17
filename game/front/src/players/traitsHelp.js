@@ -1,6 +1,6 @@
-// Aide repliable « Les traits des héros » : ce que le Cheval et le Chevalier font
-// tout seuls, et ce qu'est un blocage (docs/regles.md). Seulement les traits déjà en
-// vigueur : le Mage et le Voleur auront les leurs plus tard.
+// Aide repliable « Traits et pouvoirs des héros » (docs/regles.md) : ce que les
+// héros font tout seuls (traits, blocage), puis les pouvoirs, un seul par tour.
+// Seulement ce qui est déjà en vigueur : le Voleur aura les siens plus tard.
 //
 // <details> s'ouvre au clavier et dit son état aux lecteurs d'écran, sans code. Il est
 // fermé au départ ; le framework ne touche pas à `open`, il reste donc comme on l'a laissé.
@@ -15,6 +15,9 @@ const character = (name) => picture("", [{ tag: Icon, props: { name } }], name);
 // Les mêmes barrières que sur le plateau.
 const blockade = picture("traits__picture--cell", [{ tag: "span", props: { class: "blockade" } }]);
 
+// Le même signe que sur un personnage protégé (components/_ward.scss).
+const ward = picture("traits__picture--ward", [{ tag: Icon, props: { name: "mage" } }, { tag: "span", props: { class: "ward" } }], "mage");
+
 const TRAITS = [
   {
     image: character("horse"),
@@ -27,11 +30,56 @@ const TRAITS = [
     text: "seul un 6 peut le capturer ; avec une autre face, l'adversaire partage sa case.",
   },
   {
+    image: ward,
+    name: "Mage, protection arcanique",
+    text: "sur une étoile ou un départ, il protège des pouvoirs adverses ses alliés à 3 cases ou moins, "
+      + "et lui-même. Ils portent cette étincelle. Une capture reste possible.",
+  },
+  {
     image: blockade,
     name: "Blocage",
     text: "les adversaires ne peuvent ni s'arrêter ni passer sur une case du circuit tenue par deux héros du même joueur.",
   },
 ];
+
+const POWERS = [
+  {
+    image: character("horse"),
+    name: "Cheval, saut d'obstacle",
+    text: "en se déplaçant, il passe par-dessus un blocage adverse qui l'arrête, sans s'y arrêter.",
+  },
+  {
+    image: character("knight"),
+    name: "Chevalier, coup de bouclier",
+    text: "avant le lancer, il repousse de 3 cases un adversaire juste devant ou derrière lui. "
+      + "Le repoussé capture qui il rejoint, sauf sur une étoile ou un départ.",
+  },
+  {
+    image: character("mage"),
+    name: "Mage, échange téléporté",
+    text: "avant le lancer, il échange sa place avec un héros à 10 cases ou moins, allié ou adverse, sans capture.",
+  },
+];
+
+const POWERS_NOTE = "Un pouvoir ne vise jamais un adversaire posé sur une étoile, sur un départ, "
+  + "ou protégé par son Mage. Le jeu vous propose seulement ceux qui sont possibles.";
+
+/** Une liste d'images, de noms et de phrases. */
+const list = (items) => ({
+  tag: "ul",
+  props: { class: "traits__list" },
+  children: items.map(({ image, name, text }) => ({
+    tag: "li",
+    key: name,
+    props: { class: "traits__line" },
+    children: [
+      image,
+      { tag: "p", props: { class: "traits__text" }, children: [{ tag: "strong", children: [name] }, `\u00a0: ${text}`] },
+    ],
+  })),
+});
+
+const subtitle = (text) => ({ tag: "h3", props: { class: "traits__subtitle" }, children: [text] });
 
 /** Composant. */
 export function TraitsHelp() {
@@ -39,20 +87,12 @@ export function TraitsHelp() {
     tag: "details",
     props: { id: "traits", class: "traits" },
     children: [
-      { tag: "summary", props: { class: "traits__title" }, children: ["Les traits des héros"] },
-      {
-        tag: "ul",
-        props: { class: "traits__list" },
-        children: TRAITS.map(({ image, name, text }) => ({
-          tag: "li",
-          key: name,
-          props: { class: "traits__line" },
-          children: [
-            image,
-            { tag: "p", props: { class: "traits__text" }, children: [{ tag: "strong", children: [name] }, `\u00a0: ${text}`] },
-          ],
-        })),
-      },
+      { tag: "summary", props: { class: "traits__title" }, children: ["Traits et pouvoirs des héros"] },
+      subtitle("Traits : ils agissent tout seuls"),
+      list(TRAITS),
+      subtitle("Pouvoirs : un seul par tour, au choix"),
+      list(POWERS),
+      { tag: "p", props: { class: "traits__text traits__note" }, children: [POWERS_NOTE] },
     ],
   };
 }

@@ -10,6 +10,7 @@ import {
   MAX_PLAYERS,
   NO_FACE,
   PAWN_CAPTURE_MS,
+  PAWN_POWER_MS,
   PAWN_STEP_MS,
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
@@ -49,6 +50,21 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
     store.setState({ dice: { face, isRolling: false } });
   }
 
+  /** Glissement de plusieurs personnages en même temps ; un joueur inconnu est ignoré. */
+  async function slideAll(moves, game, ms, signal) {
+    const slides = moves
+      .map(({ playerId, pawn, progress }) => ({ owner: findPlayer(game, playerId), pawn, progress }))
+      .filter(({ owner }) => owner)
+      .map(({ owner, pawn, progress }) => ({ campId: owner.camp, pawn, progress, ms }));
+    if (slides.length === 0 || signal.aborted) return;
+    store.setState({ slides });
+    await wait(ms, signal);
+  }
+
+  /** Les personnages capturés retournent à l'écurie. */
+  const animateCaptures = (captured, game, signal) =>
+    slideAll(captured.map((ref) => ({ ...ref, progress: null })), game, PAWN_CAPTURE_MS, signal);
+
   async function animateMove(event, game, signal) {
     const { camp } = findPlayer(game, event.playerId);
     for (const progress of progressSteps(event.from, event.to, event.bounced)) {
@@ -56,13 +72,18 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       store.setState({ slides: [{ campId: camp, pawn: event.pawn, progress, ms: PAWN_STEP_MS }] });
       await wait(PAWN_STEP_MS, signal);
     }
-    if (event.captured.length === 0 || signal.aborted) return;
-    const slides = event.captured
-      .map(({ playerId, pawn }) => ({ owner: findPlayer(game, playerId), pawn }))
-      .filter(({ owner }) => owner)
-      .map(({ owner, pawn }) => ({ campId: owner.camp, pawn, progress: null, ms: PAWN_CAPTURE_MS }));
-    store.setState({ slides });
-    await wait(PAWN_CAPTURE_MS, signal);
+    await animateCaptures(event.captured, game, signal);
+  }
+
+  /**
+   * Pouvoir : la cible glisse d'un seul geste (repoussée ou échangée) ; pour un
+   * échange, le Mage glisse en même temps à sa place. Puis les captures.
+   */
+  async function animatePower(event, game, signal) {
+    const moves = [{ ...event.target, progress: event.targetTo }];
+    if (event.power === "swap") moves.push({ playerId: event.playerId, pawn: event.pawn, progress: event.to });
+    await slideAll(moves, game, PAWN_POWER_MS, signal);
+    await animateCaptures(event.captured, game, signal);
   }
 
   return {
@@ -74,6 +95,7 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       if (event.type === "moved" && findPlayer(game, event.playerId)) {
         await animateMove(event, game, signal);
       }
+      if (event.type === "powerUsed") await animatePower(event, game, signal);
     },
 
     report(event, { game }) {

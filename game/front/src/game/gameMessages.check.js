@@ -21,7 +21,8 @@ const player = (id, name) => ({
 });
 const players = [player(1, "Alice"), player(2, "Bob"), player(3, "Chloé"), player(4, "Driss")];
 const state = (you, playerId, step, face = null) => ({
-  status: "playing", you, players, turn: playerId ? { playerId, step, face, moves: [] } : null,
+  status: "playing", you, players,
+  turn: playerId ? { playerId, step, face, moves: [], powerUsed: false, powers: [] } : null,
 });
 const game = state(1, 1, "roll");
 const moved = {
@@ -125,6 +126,19 @@ check("titre et consigne du tour", () => {
   assert.equal(turnInstruction(state(1, 1, "move", 4)), "Vous avez fait 4 : choisissez un personnage.");
   assert.equal(turnInstruction(state(1, 2, "roll")), "Bob doit lancer le dé.");
   assert.equal(turnInstruction(state(1, null)), "");
+});
+
+check("consigne avant mon lancer : pouvoir proposé, ou déjà utilisé", () => {
+  const withTurn = (base, more) => ({ ...base, turn: { ...base.turn, ...more } });
+  const offered = withTurn(game, { powers: [{ power: "swap", pawn: 2, targets: [] }] });
+  assert.equal(turnInstruction(offered), "Lancez le dé, ou utilisez d'abord un pouvoir.");
+  assert.equal(turnInstruction(withTurn(game, { powerUsed: true })), "Pouvoir du tour utilisé : lancez le dé.");
+  assert.equal(turnInstruction(game), "Lancez le dé.");
+  // Pour les autres, rien ne change.
+  assert.equal(turnInstruction(withTurn(state(1, 2, "roll"), { powerUsed: true })), "Bob doit lancer le dé.");
+  assert.equal(turnAnnouncement(state(1, 2, "roll"), offered), "À vous de jouer. Lancez le dé, ou utilisez d'abord un pouvoir.");
+  // Après le pouvoir, le joueur et l'étape ne changent pas : le récit du pouvoir suffit.
+  assert.equal(turnAnnouncement(offered, withTurn(game, { powerUsed: true })), null);
 });
 
 check("annonce du tour : seulement quand il y a du nouveau", () => {

@@ -3,7 +3,8 @@
 //   node game/front/src/game/gameView.check.js
 
 import assert from "node:assert/strict";
-import { JOURNAL_LENGTH, PAWN_CAPTURE_MS, PAWN_STEP_MS } from "../config/constants.js";
+import { JOURNAL_LENGTH, PAWN_CAPTURE_MS, PAWN_POWER_MS, PAWN_STEP_MS } from "../config/constants.js";
+import { animationDuration } from "./eventPlayer.js";
 import { createGameStore } from "./gameStore.js";
 import { createGameView } from "./gameView.js";
 
@@ -25,7 +26,9 @@ const waiting = (version, ...players) => ({
 });
 const playing = (version, lastRoll = null) => ({
   ...waiting(version, alice, bob), status: "playing", lastRoll,
-  turn: { playerId: 2, step: "roll", face: null, moves: [], remainingMs: 60000, durationMs: 60000 },
+  turn: {
+    playerId: 2, step: "roll", face: null, moves: [], powerUsed: false, powers: [], remainingMs: 60000, durationMs: 60000,
+  },
 });
 const update = (game, ...events) => ({ game, events, receivedAt: 120 });
 
@@ -148,6 +151,25 @@ await check("déplacement : un glissement par case, puis le retour du capturé",
     [{ ...step, progress: 5 }],
     [{ campId: "green", pawn: 0, progress: null, ms: PAWN_CAPTURE_MS }],
   ]);
+});
+
+await check("pouvoir : la cible (et le Mage d'un échange) glisse d'un geste, puis les captures", async () => {
+  const { view, store } = harness();
+  const seen = [];
+  store.subscribe(({ slides }) => seen.push(slides));
+  const bash = {
+    type: "powerUsed", playerId: 1, power: "shieldBash", pawn: 1, target: { playerId: 2, pawn: 2 },
+    from: 13, to: 13, targetFrom: 40, targetTo: 37, captured: [{ playerId: 1, pawn: 3 }], resisted: [],
+  };
+  const swap = { ...bash, power: "swap", pawn: 2, from: 20, to: 24, captured: [] };
+  await view.animate(bash, update(playing(3)), new AbortController().signal);
+  await view.animate(swap, update(playing(3)), new AbortController().signal);
+  assert.deepEqual(seen, [
+    [{ campId: "green", pawn: 2, progress: 37, ms: PAWN_POWER_MS }],
+    [{ campId: "red", pawn: 3, progress: null, ms: PAWN_CAPTURE_MS }],
+    [{ campId: "green", pawn: 2, progress: 37, ms: PAWN_POWER_MS }, { campId: "red", pawn: 2, progress: 24, ms: PAWN_POWER_MS }],
+  ]);
+  assert.equal(animationDuration([bash, swap]), 2 * PAWN_POWER_MS + PAWN_CAPTURE_MS);
 });
 
 await check("déplacement interrompu, ou joueur inconnu : rien ne glisse", async () => {

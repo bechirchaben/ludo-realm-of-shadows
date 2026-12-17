@@ -88,4 +88,32 @@ final class Board
     {
         return in_array($square, GameRules::SAFE_SQUARES, true);
     }
+
+    /**
+     * Le personnage est-il sur le circuit (ni à l'écurie, ni dans le couloir, ni arrivé) ?
+     */
+    public static function isOnCircuit(?int $progress): bool
+    {
+        return $progress !== null && $progress <= GameRules::LAST_CIRCUIT;
+    }
+
+    /**
+     * Chemin le plus court d'une case du circuit commun à une autre, en cases :
+     * positif vers l'avant (sens du jeu), négatif vers l'arrière, de -27 à 28.
+     */
+    public static function offset(int $fromSquare, int $toSquare): int
+    {
+        $half = intdiv(GameRules::CIRCUIT_LENGTH, 2);
+        $forward = ($toSquare - $fromSquare + GameRules::CIRCUIT_LENGTH) % GameRules::CIRCUIT_LENGTH;
+
+        return $forward <= $half ? $forward : $forward - GameRules::CIRCUIT_LENGTH;
+    }
+
+    /**
+     * Distance entre deux cases du circuit commun, dans le sens le plus court (0 à 28).
+     */
+    public static function distance(int $squareA, int $squareB): int
+    {
+        return abs(self::offset($squareA, $squareB));
+    }
 }

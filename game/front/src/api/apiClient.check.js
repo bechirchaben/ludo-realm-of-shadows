@@ -42,7 +42,7 @@ const silence = ({ signal }) => new Promise((resolve, reject) => {
 });
 
 const pawns = ["horse", "knight", "mage", "thief"]
-  .map((character, pawn) => ({ pawn, character, progress: null }));
+  .map((character, pawn) => ({ pawn, character, progress: null, shielded: false }));
 const game = {
   id: 12, code: "K7M2QX", status: "waiting", version: 1, you: 3, hostId: 3, rematch: false,
   players: [{ id: 3, seat: 1, camp: "red", name: "Alice", rank: null, left: false, pawns }],

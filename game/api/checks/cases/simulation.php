@@ -69,7 +69,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
     ): void {
         $invariants = new GameInvariants($check);
         $totals = [
-            'rolled' => 0, 'moved' => 0, 'bounced' => 0, 'trot' => 0, 'captured' => 0, 'resisted' => 0,
+            'rolled' => 0, 'moved' => 0, 'bounced' => 0, 'trot' => 0, 'jump' => 0, 'captured' => 0, 'resisted' => 0,
             'timedOut' => 0, 'turnCancelled' => 0, 'relances après capture' => 0,
         ];
         $winners = [];
@@ -99,6 +99,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $totals['moved']++;
                     $totals['bounced'] += (int) $data['bounced'];
                     $totals['trot'] += (int) $data['trot'];
+                    $totals['jump'] += (int) $data['jump'];
                     $totals['captured'] += count($data['captured']);
                     $totals['resisted'] += count($data['resisted']);
                     $totals['relances après capture'] += (int) ($data['extraRoll'] && $before->turn->face !== 6);

@@ -7,6 +7,7 @@ import {
   ANIMATION_BACKLOG_MAX_MS,
   DICE_ROLL_ANIMATION_MS,
   PAWN_CAPTURE_MS,
+  PAWN_POWER_MS,
   PAWN_STEP_MS,
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
@@ -15,8 +16,9 @@ import { progressSteps } from "../board/pawnPath.js";
 export function animationDuration(events) {
   return events.reduce((total, event) => {
     if (event.type === "rolled") return total + DICE_ROLL_ANIMATION_MS;
+    const captureTime = event.captured?.length > 0 ? PAWN_CAPTURE_MS : 0;
+    if (event.type === "powerUsed") return total + PAWN_POWER_MS + captureTime;
     if (event.type !== "moved") return total;
-    const captureTime = event.captured.length > 0 ? PAWN_CAPTURE_MS : 0;
     return total + progressSteps(event.from, event.to, event.bounced).length * PAWN_STEP_MS
       + captureTime;
   }, 0);

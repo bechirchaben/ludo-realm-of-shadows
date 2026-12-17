@@ -16,7 +16,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress = [null, null, null, null]) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false })),
 });
 
 // Exemple du contrat, complété à 4 joueurs.
@@ -26,9 +26,11 @@ const game = {
   turn: {
     playerId: 3, step: "move", face: 6, sixesInARow: 1,
     moves: [
-      { pawn: 0, to: 18, bounced: false, trot: false, captured: [{ playerId: 5, pawn: 2 }] },
-      { pawn: 1, to: 0, bounced: false, trot: false, captured: [] },
+      { pawn: 0, to: 18, bounced: false, trot: false, jump: false, captured: [{ playerId: 5, pawn: 2 }] },
+      { pawn: 1, to: 0, bounced: false, trot: false, jump: false, captured: [] },
     ],
+    powerUsed: false,
+    powers: [],
     remainingMs: 48200, durationMs: 60000,
   },
   lastRoll: { playerId: 3, face: 6 },
@@ -94,6 +96,10 @@ check("un état hors contrat est refusé", () => {
     change((g) => { delete g.turn.moves[0].bounced; }),
     change((g) => { delete g.turn.moves[0].trot; }),
     change((g) => { g.turn.moves[0].trot = 1; }),
+    change((g) => { delete g.turn.moves[0].jump; }),
+    change((g) => { g.turn.moves[0].jump = null; }),
+    change((g) => { delete g.players[0].pawns[0].shielded; }),
+    change((g) => { g.players[0].pawns[0].shielded = 1; }),
     change((g) => { delete g.turn.moves[0].captured; }),
     change((g) => { g.turn.moves[0].captured = [2]; }),
     change((g) => { g.turn.moves[0].captured[0].pawn = 4; }),
@@ -117,7 +123,7 @@ check("un état hors contrat est refusé", () => {
 });
 
 const moved = {
-  type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, trot: true,
+  type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, trot: true, jump: false,
   captured: [{ playerId: 4, pawn: 2 }], resisted: [{ playerId: 5, pawn: 1 }], arrived: false, extraRoll: true,
 };
 
@@ -148,6 +154,7 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
     { ...moved, bounced: 1 },
     { ...moved, trot: "oui" },
     { ...moved, trot: null },
+    { ...moved, jump: "oui" },
     { ...moved, extraRoll: 1 },
     { ...moved, resisted: null },
     { ...moved, resisted: [{ playerId: 5 }] },
@@ -163,8 +170,14 @@ check("événements inconnus ou mal formés : laissés de côté, sans erreur", 
 });
 
 check("déplacement d'avant les traits des héros : ni trot, ni relance, personne ne résiste", () => {
-  const { trot, resisted, extraRoll, ...old } = moved;
-  assert.deepEqual(readEvents([old]), [{ ...moved, trot: false, resisted: [], extraRoll: false }]);
+  const { trot, jump, resisted, extraRoll, ...old } = moved;
+  assert.deepEqual(readEvents([old]), [{ ...moved, trot: false, jump: false, resisted: [], extraRoll: false }]);
+});
+
+check("déplacement d'avant les pouvoirs : pas de saut", () => {
+  const { jump, ...old } = { ...moved, jump: true };
+  assert.deepEqual(readEvents([old]), [{ ...moved, jump: false }]);
+  assert.deepEqual(readEvents([{ ...moved, jump: true }]), [{ ...moved, jump: true }]);
 });
 
 check("/state : rien de neuf, ou état complet", () => {

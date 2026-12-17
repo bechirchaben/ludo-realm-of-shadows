@@ -24,10 +24,10 @@ return [
             'id' => $game['players'][0], 'seat' => 1, 'camp' => 'red', 'name' => 'Joueur 1', 'rank' => null,
             'left' => false,
             'pawns' => [
-                ['pawn' => 0, 'character' => 'horse', 'progress' => null],
-                ['pawn' => 1, 'character' => 'knight', 'progress' => null],
-                ['pawn' => 2, 'character' => 'mage', 'progress' => null],
-                ['pawn' => 3, 'character' => 'thief', 'progress' => null],
+                ['pawn' => 0, 'character' => 'horse', 'progress' => null, 'shielded' => false],
+                ['pawn' => 1, 'character' => 'knight', 'progress' => null, 'shielded' => false],
+                ['pawn' => 2, 'character' => 'mage', 'progress' => null, 'shielded' => false],
+                ['pawn' => 3, 'character' => 'thief', 'progress' => null, 'shielded' => false],
             ],
         ], $state['players'][0], 'joueur');
     },

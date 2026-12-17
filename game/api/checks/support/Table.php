@@ -11,6 +11,8 @@ use Ludo\Rules\GameStatus;
 use Ludo\Rules\Move;
 use Ludo\Rules\Outcome;
 use Ludo\Rules\PlayerState;
+use Ludo\Rules\Powers\Power;
+use Ludo\Rules\Powers\PowerTarget;
 use Ludo\Rules\RuleException;
 
 /**
@@ -60,6 +62,59 @@ final class Table
         $playerId = ($seat ?? $this->activeSeat()) * 10;
 
         return $this->apply($this->engine->move($this->state, $playerId, $pawn, $this->nowMs));
+    }
+
+    /**
+     * Pouvoir du joueur actif (« shieldBash » ou « swap »), sur le personnage
+     * $targetPawn de la place $targetSeat.
+     */
+    public function power(string $power, int $pawn, int $targetSeat, int $targetPawn): self
+    {
+        $playerId = $this->activeSeat() * 10;
+        $outcome = $this->engine->power($this->state, $playerId, Power::from($power), $pawn, $targetSeat * 10, $targetPawn);
+
+        return $this->apply($outcome);
+    }
+
+    /**
+     * Message reçu quand le joueur actif demande ce pouvoir, qui doit être refusé
+     * (ILLEGAL_POWER). Rien ne doit changer.
+     */
+    public function powerRefusal(string $power, int $pawn, int $targetSeat, int $targetPawn): string
+    {
+        $before = serialize($this->state);
+
+        try {
+            $this->power($power, $pawn, $targetSeat, $targetPawn);
+        } catch (RuleException $exception) {
+            if ($exception->ruleCode === RuleException::ILLEGAL_POWER && serialize($this->state) === $before) {
+                return $exception->getMessage();
+            }
+
+            throw $exception;
+        }
+
+        throw new \RuntimeException("Le pouvoir $power devait être refusé.");
+    }
+
+    /**
+     * Cibles proposées pour ce pouvoir (turn.powers) : [place visée, personnage visé,
+     * position de celui qui l'utilise après l'effet, position du visé après l'effet].
+     *
+     * @return list<array{int, int, int, int}>
+     */
+    public function targets(string $power): array
+    {
+        foreach ($this->state->powers() as $option) {
+            if ($option->power->value === $power) {
+                return array_map(
+                    fn (PowerTarget $target) => [intdiv($target->playerId, 10), $target->pawn, $target->to, $target->targetTo],
+                    $option->targets,
+                );
+            }
+        }
+
+        return [];
     }
 
     public function expire(): self

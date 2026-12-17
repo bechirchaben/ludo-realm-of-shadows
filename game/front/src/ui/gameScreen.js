@@ -55,6 +55,8 @@ export class GameScreen extends Component {
       roll: controls.roll,
       play: controls.play,
       preview: controls.preview,
+      usePower: controls.usePower,
+      previewPower: controls.previewPower,
       start: this.sync.launch,
       askRematch: this.sync.rematch,
       onRematch: props.onRematch,

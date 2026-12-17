@@ -85,7 +85,7 @@ check("relance : la même phrase après un 6 et après une capture, une seule fo
 function choice(pawn, from, to, more) {
   const me = player(1, "Alice");
   me.pawns[pawn].progress = from;
-  const move = { pawn, to, bounced: false, trot: false, captured: [], ...more };
+  const move = { pawn, to, bounced: false, trot: false, jump: false, captured: [], ...more };
   return choiceText({ ...game, players: [me, ...game.players.slice(1)] }, move);
 }
 
@@ -117,6 +117,18 @@ check("boutons : trot, et captures du plus simple au recul", () => {
     "Voleur\u00a0: avancer de 2 cases et capturer le Mage de Bob et le Voleur de Driss");
   assert.equal(choice(3, 51, 52, { bounced: true, captured: [mage] }),
     "Voleur\u00a0: avancer, puis reculer de 2 cases et capturer le Mage de Bob");
+});
+
+check("Saut d'obstacle : bouton et récit disent que le pouvoir du tour est utilisé", () => {
+  const jump = { jump: true };
+  assert.equal(choice(0, 12, 17, jump), "Cheval\u00a0: avancer de 5 cases en sautant le blocage (pouvoir du tour)");
+  assert.equal(choice(0, 12, 18, { jump: true, trot: true, captured: [{ playerId: 2, pawn: 2 }] }),
+    "Cheval\u00a0: avancer de 6 cases (trot) en sautant le blocage et capturer le Mage de Bob (pouvoir du tour)");
+  assert.equal(describeMove({ ...moved, to: 17, jump: true }, game),
+    "Le Cheval de Bob avance de 5 cases. Il saute par-dessus un blocage (Saut d'obstacle).");
+  assert.equal(describeMove({ ...moved, playerId: 1, jump: true, trot: true, captured: [{ playerId: 2, pawn: 2 }], extraRoll: true }, game),
+    "Votre Cheval avance de 4 cases au trot. Il saute par-dessus un blocage (Saut d'obstacle). "
+    + "Capture : le Mage de Bob, retour à l'écurie. Vous relancez le dé.");
 });
 
 console.log(`\n${passed} vérifications réussies.`);

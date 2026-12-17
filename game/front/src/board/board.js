@@ -20,11 +20,11 @@ import { slideFrom } from "./pawnSlide.js";
 const NO_CHOICES = [];
 
 /** Ce que le plateau montre et qui vient tel quel du store. */
-const readStore = ({ game, controls, target }) => ({
+const readStore = ({ game, controls, targets }) => ({
   activeCampId: (game && activePlayer(game)?.camp) ?? null,
   isMyTurn: game !== null && isMyTurn(game),
   choices: controls.isBusy ? NO_CHOICES : controls.choices, // personnages jouables
-  target, // case d'arrivée en aperçu
+  targets, // cases d'arrivée en aperçu
 });
 
 const isUnderPointer = ({ left, right, top, bottom }, { clientX, clientY }) =>
@@ -32,7 +32,7 @@ const isUnderPointer = ({ left, right, top, bottom }, { clientX, clientY }) =>
 
 export class Board extends Component {
   static propTypes = {
-    store: "object", // game/gameStore.js : game, controls, target et slides
+    store: "object", // game/gameStore.js : game, controls, targets et slides
     onPlay: "function", // (numéro du personnage)
     onPreview: "function", // (numéro du personnage, ou null)
     onAmbiguous: "function", // (numéros) : plusieurs personnages jouables sur la case
@@ -208,10 +208,10 @@ export class Board extends Component {
   };
 
   render() {
-    const { pawns, choices, current, target, activeCampId, isTooltipClosed } = this.state;
+    const { pawns, choices, current, targets, activeCampId, isTooltipClosed } = this.state;
     const view = {
       pawns: markMovable(pawns, choices),
-      current, target, activeCampId, isMyTurn: this.state.isMyTurn, keepElement: this.keepElement,
+      current, targets, activeCampId, isMyTurn: this.state.isMyTurn, keepElement: this.keepElement,
     };
     return {
       tag: "div",

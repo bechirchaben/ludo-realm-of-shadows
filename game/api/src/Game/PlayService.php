@@ -120,6 +120,14 @@ final class PlayService
         return match ($action->type) {
             ActionInput::ROLL => $this->engine->roll($game->state, $playerId, $this->dice->roll(), $nowMs),
             ActionInput::MOVE => $this->engine->move($game->state, $playerId, $action->pawn, $nowMs),
+            ActionInput::POWER => $this->engine->power(
+                $game->state,
+                $playerId,
+                $action->power,
+                $action->pawn,
+                $action->target['playerId'],
+                $action->target['pawn'],
+            ),
         };
     }
 

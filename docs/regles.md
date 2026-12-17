@@ -8,7 +8,7 @@ proposées dans le document « Règles du jeu : décisions à trancher » (numé
 |---|---|---|
 | 0 | Petits chevaux classiques | Fait |
 | 1 | Traits des héros, blocage, relance après une capture | Fait (15/12/2026) |
-| 2 | Pouvoirs des héros (un par tour) | À faire |
+| 2 | Pouvoirs des héros (un par tour) | Fait (17/12/2026) |
 | 3 | Cartes Jour | À faire |
 | 4 | Pièges | À faire |
 | 5 | Tour Nocturne et cartes Nuit | À faire |
@@ -45,8 +45,24 @@ Un trait agit tout seul, sans rien faire.
 |---|---|
 | **Cheval** | *Trot* : avec un 1, un 3 ou un 5, il avance d'une case de plus sur le circuit. Si cette case de plus est impossible (blocage adverse, deux de vos héros déjà dessus, ou entrée du couloir), il avance normalement |
 | **Chevalier** | *Armure lourde* : il n'est capturé que par un déplacement fait avec un **6**. Avec une autre face, l'adversaire s'arrête à côté de lui, sur la même case, et le Chevalier n'est pas capturé |
-| **Mage** | *Protection arcanique* : arrive avec les pouvoirs et les cartes (étape 2) |
+| **Mage** | *Protection arcanique* : posé sur une étoile ou un départ, il protège ses héros à 3 cases ou moins (lui compris) contre les pouvoirs adverses. Pas contre une capture normale |
 | **Voleur** | *Marche ombragée* : arrive avec les pièges et le Tour Nocturne (étapes 4 et 5) |
+
+## Pouvoirs des héros
+
+On choisit quand l'utiliser. **Un seul pouvoir par tour**, et seulement avec un héros qui est sur le circuit (ni à l'écurie,
+ni dans le couloir). La distance se compte en cases du circuit, dans le sens le plus court.
+
+| Héros | Pouvoir | Quand |
+|---|---|---|
+| **Cheval** | *Saut d'obstacle* : il passe par-dessus le premier blocage adverse de son chemin. Il ne peut pas s'arrêter dessus | En le déplaçant, seulement si un blocage l'empêche de jouer |
+| **Chevalier** | *Coup de bouclier* : il repousse de 3 cases un adversaire juste à côté de lui (devant ou derrière). Si le repoussé tombe sur quelqu'un, il le capture, comme s'il y était arrivé normalement (sauf sur une étoile ou un départ, et sauf un Chevalier, protégé par son armure) | Avant de lancer le dé |
+| **Mage** | *Échange téléporté* : il échange sa place avec un héros (allié ou adverse) à 10 cases ou moins, pas sur sa propre case. Personne n'est capturé | Avant de lancer le dé |
+| **Voleur** | *Vol à la tire* : arrive avec les cartes (étape 3) | — |
+
+On ne peut pas viser un adversaire posé sur une étoile ou un départ, ni un adversaire protégé par son Mage. Un héros repoussé
+ne recule jamais derrière sa case de départ. Un échange est impossible s'il ferait passer l'un des deux derrière sa case
+de départ ou plus loin que la case devant son couloir, ou s'il mettait un troisième héros d'un même joueur sur une case.
 
 ## Arrivée
 

@@ -1,0 +1,225 @@
+<?php
+
+// Parties complètes jouées au hasard AVEC les pouvoirs : Coup de bouclier et
+// Échange choisis au hasard parmi ceux proposés, demandes de pouvoir au hasard
+// (souvent illégales), Saut du Cheval quand il est proposé. Les pouvoirs sont
+// recalculés à part (PowerInvariants), les déplacements aussi (GameInvariants).
+//
+// Un Échange peut laisser deux camps sur une case non protégée (il ne capture
+// personne) : cette règle n'est donc vérifiée ici qu'à l'arrivée d'un déplacement.
+
+declare(strict_types=1);
+
+use Ludo\Checks\Checker;
+use Ludo\Checks\GameInvariants;
+use Ludo\Checks\PowerInvariants;
+use Ludo\Checks\Table;
+use Ludo\Rules\GameState;
+use Ludo\Rules\GameStatus;
+use Ludo\Rules\RuleException;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
+
+$gameCount = 200; // pour chaque nombre de joueurs
+$maxActions = 20_000;
+
+/**
+ * Joue ce pouvoir et vérifie tout ce qu'il a changé.
+ *
+ * @return array{int, int}|null [place, case] où une pile de plus de 2 est permise
+ */
+$playPower = function (Checker $check, PowerInvariants $powers, Table $table, array $request): ?array {
+    [$power, $pawn, $targetSeat, $targetPawn] = $request;
+    $before = $table->state;
+    $seat = $before->turn->seat;
+    [$to, $targetTo] = $powers->expectedResult($before, $power, $pawn, $targetSeat, $targetPawn);
+    [$captured, $resisted] = $power === 'shieldBash'
+        ? $powers->expectedEncounters($before, $targetSeat, $targetTo)
+        : [[], []];
+
+    $table->power($power, $pawn, $targetSeat, $targetPawn);
+    $check->same([['powerUsed', $seat * 10]], [[$table->eventTypes()[0], $table->events[0]->playerId]], 'événement');
+    $check->same(1, count($table->events), "un seul événement");
+    $check->same([
+        'power' => $power, 'pawn' => $pawn, 'target' => ['playerId' => $targetSeat * 10, 'pawn' => $targetPawn],
+        'from' => $before->players[$seat]->pawns[$pawn], 'to' => $to,
+        'targetFrom' => $before->players[$targetSeat]->pawns[$targetPawn], 'targetTo' => $targetTo,
+        'captured' => $captured, 'resisted' => $resisted,
+    ], $table->events[0]->data, 'données du pouvoir');
+
+    // Positions : seuls changent les deux personnages et ceux qui sont capturés.
+    $expected = array_map(fn ($player) => $player->pawns, $before->players);
+    $expected[$seat][$pawn] = $to;
+    $expected[$targetSeat][$targetPawn] = $targetTo;
+    foreach ($captured as $victim) {
+        $expected[intdiv($victim['playerId'], 10)][$victim['pawn']] = null;
+    }
+    $check->same($expected, array_map(fn ($player) => $player->pawns, $table->state->players), 'positions');
+
+    // Le tour ne change pas, sauf le pouvoir utilisé : pas de relance, même minuteur.
+    $turn = $table->state->turn;
+    $check->same(
+        [$seat, 'roll', $before->turn->deadlineMs, $before->turn->sixesInARow, false, true],
+        [$turn->seat, $turn->step->value, $turn->deadlineMs, $turn->sixesInARow, $turn->hasRolled, $turn->powerUsed],
+        'tour après le pouvoir',
+    );
+
+    return $power === 'shieldBash' ? [$targetSeat, (14 * ($targetSeat - 1) + $targetTo) % 56] : null;
+};
+
+/** Demande de pouvoir tirée au hasard : [pouvoir, personnage, place visée, personnage visé]. */
+$randomRequest = fn (Randomizer $random): array => [
+    ['shieldBash', 'swap'][$random->getInt(0, 1)],
+    $random->getInt(0, 3),
+    $random->getInt(1, 4),
+    $random->getInt(0, 3),
+];
+
+/**
+ * Choisit au hasard un pouvoir proposé et une de ses cibles. Le Coup de bouclier,
+ * plus rarement possible que l'Échange, est préféré trois fois sur quatre.
+ */
+$proposedRequest = function (GameState $state, Randomizer $random): array {
+    $options = $state->powers();
+    $option = $options[$random->getInt(0, count($options) - 1)];
+    if ($options[0]->power->value === 'shieldBash' && $random->getInt(1, 4) > 1) {
+        $option = $options[0];
+    }
+    $target = $option->targets[$random->getInt(0, count($option->targets) - 1)];
+
+    return [$option->power->value, $option->pawn, intdiv($target->playerId, 10), $target->pawn];
+};
+
+/**
+ * Départ groupé au hasard : chaque personnage à l'écurie, ou sur une des cases
+ * communes 28 à 40, que tous les camps parcourent. Les personnages se croisent alors
+ * souvent : blocages, cibles et piles de 3 apparaissent bien plus qu'en partant
+ * tous de l'écurie.
+ */
+$clustered = function (Randomizer $random, array $seats): array {
+    $positions = [];
+
+    foreach ($seats as $seat) {
+        for ($pawn = 0; $pawn < 4; $pawn++) {
+            $square = $random->getInt(28, 40);
+            $progress = ($square - 14 * ($seat - 1) + 56) % 56;
+            $positions[$seat][] = $random->getInt(1, 5) === 1 ? null : $progress;
+        }
+
+        // Une fois sur deux, le Voleur rejoint le Cheval : un blocage de plus.
+        if ($random->getInt(0, 1) === 1) {
+            $positions[$seat][3] = $positions[$seat][0];
+        }
+    }
+
+    return $positions;
+};
+
+$cases = [];
+
+foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
+    $playerCount = count($seats);
+    $cases["$gameCount parties avec des pouvoirs au hasard, à $playerCount joueurs"] = function (Checker $check) use (
+        $gameCount,
+        $maxActions,
+        $seats,
+        $playerCount,
+        $playPower,
+        $randomRequest,
+        $proposedRequest,
+        $clustered,
+    ): void {
+        $moves = new GameInvariants($check);
+        $powers = new PowerInvariants($check);
+        $totals = [
+            'shieldBash' => 0, 'swap' => 0, 'échange entre alliés' => 0, 'captures par le bouclier' => 0,
+            'armures contre le bouclier' => 0, 'piles de 3' => 0, 'sauts' => 0, 'demandes au hasard acceptées' => 0,
+            'ILLEGAL_POWER' => 0, 'WRONG_STEP' => 0,
+        ];
+
+        for ($seed = 1; $seed <= $gameCount; $seed++) {
+            $random = new Randomizer(new Mt19937($seed));
+            // Une partie sur deux part de l'écurie, l'autre d'un départ groupé.
+            $table = new Table($seed % 2 === 0 ? $clustered($random, $seats) : [], $seats);
+            $actions = 0;
+
+            while ($table->state->status === GameStatus::Playing) {
+                $check->true(++$actions < $maxActions, "la partie $seed se termine");
+                $before = $table->state;
+                $turn = $before->turn;
+                $powers->sameOptions($before);
+                $allowedPile = null;
+                $canUsePower = $turn->step->value === 'roll' && !$turn->hasRolled;
+
+                if ($canUsePower && $before->powers() !== [] && $random->getInt(1, 2) === 1) {
+                    $request = $proposedRequest($before, $random);
+                    $allowedPile = $playPower($check, $powers, $table, $request);
+                    $totals[$request[0]]++;
+                    $totals['échange entre alliés'] += (int) ($request[0] === 'swap' && $request[2] === $turn->seat);
+                    $totals['captures par le bouclier'] += count($table->events[0]->data['captured']);
+                    $totals['armures contre le bouclier'] += count($table->events[0]->data['resisted']);
+                } elseif ($random->getInt(1, 15) === 1) {
+                    // Demande au hasard : jouée si les règles la permettent, sinon refusée sans rien changer.
+                    $request = $randomRequest($random);
+                    $isLegal = $canUsePower && $powers->expectedResult($before, ...$request) !== null;
+
+                    if ($isLegal) {
+                        $allowedPile = $playPower($check, $powers, $table, $request);
+                        $totals['demandes au hasard acceptées']++;
+                    } else {
+                        $code = !$canUsePower ? 'WRONG_STEP' : 'ILLEGAL_POWER';
+                        $snapshot = serialize($before);
+                        $check->refused($code, fn () => $table->power(...$request));
+                        $check->same($snapshot, serialize($table->state), 'refus : rien ne change');
+                        $totals[$code]++;
+                    }
+                } elseif ($random->getInt(1, 50) === 1) {
+                    $table->nowMs = $turn->deadlineMs;
+                    $table->expire();
+                } elseif ($turn->step->value === 'roll') {
+                    $table->roll($random->getInt(1, 6));
+                } else {
+                    $movable = $table->movable();
+                    $table->move($movable[$random->getInt(0, count($movable) - 1)]);
+                    $moves->validMove($before, $table);
+                    $totals['sauts'] += (int) $table->events[0]->data['jump'];
+                }
+
+                $powers->noPileGrows($before, $table->state, $allowedPile);
+                $moves->someoneCanMove($table->state);
+
+                if ($allowedPile !== null) {
+                    [$pileSeat, $pileSquare] = $allowedPile;
+                    $totals['piles de 3'] += (int) (count($table->state->players[$pileSeat]->pawnsOnSquare($pileSquare)) >= 3);
+                }
+
+                foreach ($table->state->players as $player) {
+                    $check->same([0, 1, 2, 3], array_keys($player->pawns), 'numéros des personnages');
+                    foreach ($player->pawns as $progress) {
+                        $check->true($progress === null || ($progress >= 0 && $progress <= 60), 'progress valide');
+                    }
+                }
+
+                if ($table->state->status === GameStatus::Playing) {
+                    $check->same($table->step() === 'move', $table->movable() !== [], 'choix possible pendant « move »');
+                }
+            }
+
+            $ranks = $table->ranks();
+            sort($ranks);
+            $check->same(range(1, $playerCount), $ranks, "classement de la partie $seed");
+        }
+
+        echo '          ', json_encode($totals, JSON_UNESCAPED_UNICODE), PHP_EOL;
+
+        // La simulation n'a de valeur que si elle passe par tous les cas. À deux, le
+        // repoussé ne peut rencontrer que les personnages du joueur qui l'a repoussé,
+        // dont le Chevalier n'est jamais sur la case d'arrivée : aucune armure.
+        foreach ($totals as $name => $count) {
+            $isImpossible = $playerCount === 2 && $name === 'armures contre le bouclier';
+            $check->same(!$isImpossible, $count > 0, "au moins un cas « $name »");
+        }
+    };
+}
+
+return $cases;

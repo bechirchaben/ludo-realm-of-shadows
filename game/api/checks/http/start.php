@@ -33,7 +33,7 @@ return [
             unset($state['turn']['remainingMs']);
             $check->same([
                 'playerId' => $game['players'][0], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
-                'moves' => [], 'durationMs' => 60_000,
+                'moves' => [], 'powerUsed' => false, 'powers' => [], 'durationMs' => 60_000,
             ], $state['turn'], 'tour');
         }
     },

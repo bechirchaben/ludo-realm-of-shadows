@@ -49,6 +49,7 @@ const MESSAGES = Object.freeze({
   NOT_YOUR_TURN: "Ce n'est plus votre tour.",
   WRONG_STEP: "Ce n'est pas le moment pour cette action.",
   ILLEGAL_MOVE: "Ce personnage ne peut pas jouer cette face.",
+  ILLEGAL_POWER: "Ce pouvoir ne peut pas être utilisé maintenant.",
   GAME_NOT_PLAYING: "La partie n'est pas en cours.",
   NOT_HOST: "Seule la personne arrivée la première peut lancer la partie.",
   NOT_ENOUGH_PLAYERS: `Il faut au moins ${MIN_PLAYERS} joueurs pour lancer la partie.`,

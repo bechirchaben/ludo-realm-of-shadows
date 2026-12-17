@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ludo\Rules;
 
+use Ludo\Rules\Powers\PowerFinder;
+use Ludo\Rules\Powers\PowerOption;
+
 /**
  * Photo complète d'une partie, sans rien savoir de la base ni du réseau.
  */
@@ -96,6 +99,15 @@ final class GameState
             return [];
         }
 
-        return MoveFinder::all($this, $this->activePlayer(), $this->turn->face);
+        // Le Cheval peut sauter tant que le pouvoir du tour est libre.
+        return MoveFinder::all($this, $this->activePlayer(), $this->turn->face, !$this->turn->powerUsed);
+    }
+
+    /**
+     * @return list<PowerOption> pouvoirs que le joueur actif peut utiliser maintenant
+     */
+    public function powers(): array
+    {
+        return PowerFinder::available($this);
     }
 }

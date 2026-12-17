@@ -139,6 +139,8 @@ final class GameRepository
             TurnStep::from($game['turn_step']),
             $game['turn_face'],
             $game['turn_sixes'],
+            $game['turn_rolled'],
+            $game['turn_power_used'],
         );
 
         return new GameRecord($game['id'], $game['code'], $game['version'], new GameState(
@@ -178,7 +180,8 @@ final class GameRepository
         $updated = $this->db->run(
             'UPDATE games
              SET version = version + 1, status = ?, turn_seat = ?, turn_step = ?, turn_face = ?, turn_sixes = ?,
-                 turn_deadline_ms = ?, last_roll_seat = ?, last_roll_face = ?, updated_at = now()
+                 turn_rolled = ?, turn_power_used = ?, turn_deadline_ms = ?, last_roll_seat = ?,
+                 last_roll_face = ?, updated_at = now()
              WHERE id = ? AND version = ?',
             [
                 $after->status->value,
@@ -186,6 +189,8 @@ final class GameRepository
                 $turn?->step->value,
                 $turn?->face,
                 $turn?->sixesInARow ?? 0,
+                $turn?->hasRolled ?? false,
+                $turn?->powerUsed ?? false,
                 $turn?->deadlineMs,
                 $after->lastRollSeat,
                 $after->lastRollFace,

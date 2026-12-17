@@ -76,14 +76,17 @@ final class GameInvariants
 
         $path = $this->walk($data['from'], $face + (int) $data['trot']);
         $this->check->same(end($path), $data['to'], 'case atteinte');
+        $blocked = $this->blockedSteps($before, $seat, $path);
 
-        foreach ($path as $progress) {
-            $square = Board::circuitSquare($seat, $progress);
-
-            foreach (array_keys($before->players) as $other) {
-                $count = $square === null ? 0 : $this->countBySquare($before, $other)[$square] ?? 0;
-                $this->check->true($other === $seat || $count < 2, 'aucun blocage traversé');
-            }
+        if ($data['jump']) {
+            // Saut d'obstacle : le Cheval, pouvoir libre, un seul blocage passé, pas
+            // d'arrêt dessus, et aucun autre moyen de jouer ce personnage.
+            $this->check->same([0, false], [$data['pawn'], $before->turn->powerUsed], 'saut : Cheval, pouvoir libre');
+            $this->check->true(count($blocked) === 1 && $blocked[0] < count($path) - 1, 'saut : un seul blocage passé');
+            $this->check->true($this->isStuckWithoutJump($before, $data['from'], $face), 'saut : seul moyen de jouer');
+            $this->check->true($table->state->turn?->seat !== $seat || $table->state->turn->powerUsed, 'saut : pouvoir utilisé');
+        } else {
+            $this->check->same([], $blocked, 'aucun blocage traversé');
         }
 
         $this->check->same(
@@ -103,6 +106,63 @@ final class GameInvariants
             'relance annoncée',
         );
         $this->check->same($data['extraRoll'], $table->activeSeat() === $seat, 'relance donnée');
+    }
+
+    /**
+     * Le Cheval (personnage 0) du joueur actif ne peut pas jouer sans sauter : son
+     * trajet normal, et celui du trot s'il y a droit, passent par un blocage adverse
+     * ou finissent sur une case où il a déjà deux alliés.
+     */
+    private function isStuckWithoutJump(GameState $before, int $from, int $face): bool
+    {
+        $seat = $before->turn->seat;
+        $paths = [$this->walk($from, $face)];
+
+        if ($face % 2 === 1 && $from + $face + 1 <= 54) {
+            $paths[] = $this->walk($from, $face + 1);
+        }
+
+        foreach ($paths as $path) {
+            $square = Board::circuitSquare($seat, end($path));
+            // Le Cheval lui-même ne compte pas : après un recul, il peut revenir d'où il vient.
+            $allies = $square === null ? 0 : count(array_filter(
+                $before->players[$seat]->pawns,
+                fn (?int $progress, int $pawn) => $pawn !== 0 && Board::circuitSquare($seat, $progress) === $square,
+                ARRAY_FILTER_USE_BOTH,
+            ));
+
+            if ($this->blockedSteps($before, $seat, $path) === [] && $allies < 2) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Rang des étapes du trajet qui tombent sur un blocage d'un autre joueur.
+     *
+     * @param list<int> $path
+     * @return list<int>
+     */
+    private function blockedSteps(GameState $state, int $seat, array $path): array
+    {
+        $blocked = [];
+
+        foreach ($path as $step => $progress) {
+            $square = Board::circuitSquare($seat, $progress);
+
+            foreach (array_keys($state->players) as $other) {
+                $count = $square === null ? 0 : $this->countBySquare($state, $other)[$square] ?? 0;
+
+                if ($other !== $seat && $count >= 2) {
+                    $blocked[] = $step;
+                    break;
+                }
+            }
+        }
+
+        return $blocked;
     }
 
     /**

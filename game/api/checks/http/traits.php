@@ -34,7 +34,7 @@ return [
         $victim = ['playerId' => $game['players'][1], 'pawn' => 0];
         $turn = $world->state($game)['turn'];
         $check->same([
-            ['pawn' => 0, 'to' => 34, 'bounced' => false, 'trot' => true, 'captured' => [$victim]],
+            ['pawn' => 0, 'to' => 34, 'bounced' => false, 'trot' => true, 'jump' => false, 'captured' => [$victim]],
         ], $turn['moves'], 'déplacements permis');
 
         $check->same(200, $move($world, $game, 0)['status'], 'déplacement');
@@ -42,8 +42,8 @@ return [
         $read = $world->api->call('GET', $path, $game['tokens'][1])['json'];
         $check->sameJson([
             'arrived' => false, 'bounced' => false, 'captured' => [$victim], 'extraRoll' => true, 'from' => 30,
-            'pawn' => 0, 'playerId' => $game['players'][0], 'resisted' => [], 'to' => 34, 'trot' => true,
-            'type' => 'moved', 'version' => 4,
+            'jump' => false, 'pawn' => 0, 'playerId' => $game['players'][0], 'resisted' => [], 'to' => 34,
+            'trot' => true, 'type' => 'moved', 'version' => 4,
         ], $read['events'][0], 'événement');
         $next = $read['game']['turn'];
         $check->same([$game['players'][0], 'roll', []], [$next['playerId'], $next['step'], $next['moves']], 'relance');

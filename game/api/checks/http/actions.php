@@ -66,7 +66,7 @@ return [
         $check->same(200, $rolled['status'], 'lancer');
         $face = $rolled['json']['game']['turn']['face'];
         $check->same([
-            ['pawn' => 2, 'to' => 10 + $face, 'bounced' => false, 'trot' => false, 'captured' => []],
+            ['pawn' => 2, 'to' => 10 + $face, 'bounced' => false, 'trot' => false, 'jump' => false, 'captured' => []],
         ], $rolled['json']['game']['turn']['moves'], 'déplacements permis');
         $world->expectError(422, 'WRONG_STEP', $world->act($game, 0, ['type' => 'roll', 'version' => 6]));
         $world->expectError(422, 'ILLEGAL_MOVE', $move(6, 1));
@@ -79,6 +79,7 @@ return [
         ksort($event);
         $check->same([
             'arrived' => false, 'bounced' => false, 'captured' => [], 'extraRoll' => $face === 6, 'from' => 10,
+            'jump' => false,
             'pawn' => 2, 'playerId' => $game['players'][0], 'resisted' => [], 'to' => 10 + $face, 'trot' => false,
             'type' => 'moved', 'version' => 7,
         ], $event, 'événement');

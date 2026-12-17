@@ -1,0 +1,34 @@
+@use "../abstracts" as *;
+
+// Protection arcanique (docs/regles.md) : une petite étincelle à quatre branches,
+// posée sur le coin haut-droit d'un personnage protégé par un Mage. C'est une forme,
+// qui ne ressemble ni à l'étoile à cinq branches des cases sécurisées, ni à un motif
+// de camp, ni à la flèche d'un personnage jouable, ni aux barrières d'un blocage
+// (en haut et en bas de la case : l'étincelle reste près du personnage). Couleur du
+// texte, bordée de la couleur des surfaces : lisible sur toutes les cases et sur
+// tous les camps, dans les deux thèmes.
+// Son parent est positionné et donne --pawn-size (components/_pawn.scss).
+.ward {
+  --ward-size: max(7px, calc(var(--pawn-size) * 0.5));
+  // Posée sur l'anneau du camp (--ring-width, --ring-gap du pion), pas sur le
+  // pictogramme : sur un petit écran, elle le cacherait.
+  --ward-shift: calc(-1 * (var(--ring-width, 0px) + var(--ring-gap, 0px)) - var(--ward-size) * 0.3);
+
+  position: absolute;
+  top: var(--ward-shift);
+  right: var(--ward-shift);
+  width: var(--ward-size);
+  height: var(--ward-size);
+  // Le contour est posé sur le parent de la forme découpée : sur la forme elle-même,
+  // la découpe l'effacerait.
+  filter: thicken(1px, var(--surface));
+  pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--text);
+    clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+  }
+}

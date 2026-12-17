@@ -171,6 +171,24 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-17 — Pouvoirs des héros (étape 2)
+
+- **Besoin** (Florian) : ajouter les pouvoirs actifs des héros (règles officielles de l'équipe, section 2).
+- **Décisions de Florian** (17/12/2026, **à valider par Bach et @OTCHO00**) :
+  - un pouvoir par tour ; Coup de bouclier et Échange **avant le premier lancer** ; le Saut du Cheval se choisit en le
+    déplaçant, quand un blocage adverse le gêne (on sait alors s'il sert) ;
+  - Protection arcanique **seulement quand le Mage est sur une case protégée** (texte officiel) ;
+  - Coup de bouclier : le repoussé **capture** ceux qui sont sur sa case d'arrivée, comme par un déplacement ; sur une case
+    protégée, personne n'est capturé. Le texte officiel renvoyait les deux personnages à l'écurie.
+- **Précisions de l'agent principal** : le repoussé ne recule jamais derrière sa case de départ (D35) ; l'Échange ne peut
+  faire passer personne derrière sa case de départ (sinon un Mage qui recule de 4 cases se retrouverait près de
+  l'arrivée) ; pas de relance après une capture par un Coup de bouclier. Le serveur envoie les pouvoirs permis avec leurs
+  cibles et leur résultat (`turn.powers`), comme pour les déplacements.
+- **Reporté** : Vol à la tire du Voleur (étape 3, il faut des cartes) ; saut des pièges (étape 4).
+- **Changement** (Florian, 17/12/2026, après essai) : portée de l'Échange **10 cases au lieu de 6** (D27 et le texte
+  officiel disaient 6). Pourquoi : à 6, un adversaire qui fait 6 juste derrière rattrape trop souvent le Mage ; à 10, le Mage
+  peut se mettre hors de portée. Les règles officielles (PDF) seront à corriger.
+
 ## 2026-12-14 — Règles du jeu en 5 étapes, d'abord les traits des héros
 
 - **Besoin** (Florian) : le Ludo classique fonctionne, on ajoute maintenant les règles de l'équipe.

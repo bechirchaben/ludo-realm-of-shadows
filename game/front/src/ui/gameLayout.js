@@ -54,6 +54,8 @@ export function GameLayout({ store, campId, actions }) {
     onRoll: actions.roll,
     onPlay: actions.play,
     onPreview: actions.preview,
+    onUsePower: actions.usePower,
+    onPreviewPower: actions.previewPower,
     onGameOver: () => requestFocus("result"),
   };
   return {

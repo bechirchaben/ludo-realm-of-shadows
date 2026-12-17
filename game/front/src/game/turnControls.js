@@ -1,13 +1,18 @@
-// Commandes du joueur : lancer le dé et choisir un personnage, depuis le
-// panneau ou depuis le plateau. Elles ne répondent que si l'écran montre le
-// dernier état connu, si aucun envoi n'est en cours et si le serveur attend
-// cette action de ce joueur. Ce qui est possible est écrit dans le store
-// (champs `controls` et `target`). Vérifié par turnControls.check.js.
+// Commandes du joueur : lancer le dé, utiliser un pouvoir avant le lancer et
+// choisir un personnage, depuis le panneau ou depuis le plateau. Elles ne
+// répondent que si l'écran montre le dernier état connu, si aucun envoi n'est en
+// cours et si le serveur attend cette action de ce joueur. Ce qui est possible est
+// écrit dans le store (champs `controls` et `targets`). Vérifié par
+// turnControls.check.js.
 
 import { placeOf } from "../board/pawnPath.js";
+import { powerOptions } from "../powers/powerOptions.js";
 import { errorMessage } from "../ui/panelMessage.js";
 import { canRoll, me, pawnOf, playableMoves } from "./gameState.js";
 import { choiceText } from "./moveMessages.js";
+
+// Aucun aperçu. Toujours la même liste : le plateau n'est redessiné que si l'aperçu change.
+const NO_TARGETS = Object.freeze([]);
 
 /**
  * @param {{
@@ -25,6 +30,8 @@ export function createTurnControls({ store, send, announce }) {
   /** Déplacement que ce personnage peut faire maintenant, ou undefined. */
   const moveOf = (pawn) =>
     (isReady() ? playableMoves(game).find((move) => move.pawn === pawn) : undefined);
+  /** Pouvoir proposé sous ce nom (voir powers/powerOptions.js), ou undefined. */
+  const powerOf = (key) => (isReady() ? powerOptions(game).find((option) => option.key === key) : undefined);
 
   const setControls = (change) =>
     store.setState(({ controls }) => ({ controls: { ...controls, ...change } }));
@@ -47,6 +54,7 @@ export function createTurnControls({ store, send, announce }) {
         characterId: pawnOf(player, move.pawn).character,
         text: choiceText(game, move),
       })),
+      powers: powerOptions(game).map(({ key, campId, characterId, text }) => ({ key, campId, characterId, text })),
     });
   }
 
@@ -75,16 +83,28 @@ export function createTurnControls({ store, send, announce }) {
     if (moveOf(pawn)) act({ type: "move", pawn });
   }
 
+  function usePower(key) {
+    const option = powerOf(key);
+    if (option) act({ type: "power", power: option.power, pawn: option.pawn, target: option.target });
+  }
+
   /** Aperçu de la case d'arrivée, donnée par le serveur (null : aucun personnage). */
   function preview(pawn) {
     const move = moveOf(pawn);
-    store.setState({ target: move ? placeOf(me(game).camp, pawn, move.to) : null });
+    store.setState({ targets: move ? [placeOf(me(game).camp, pawn, move.to)] : NO_TARGETS });
+  }
+
+  /** Aperçu d'un pouvoir : où arrivent la cible et, pour un échange, le Mage (null : aucun). */
+  function previewPower(key) {
+    store.setState({ targets: powerOf(key)?.places ?? NO_TARGETS });
   }
 
   return {
     roll,
     play,
     preview,
+    usePower,
+    previewPower,
     /** Des événements se jouent : commandes en attente. */
     pause() {
       playing = true;

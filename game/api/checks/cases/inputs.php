@@ -8,6 +8,7 @@ use Ludo\Checks\Checker;
 use Ludo\Game\GameCode;
 use Ludo\Http\ActionInput;
 use Ludo\Http\LobbyInput;
+use Ludo\Rules\Powers\Power;
 
 return [
     'Actions valides acceptées' => function (Checker $check): void {
@@ -36,6 +37,44 @@ return [
         foreach ($cases as [$body, $fields]) {
             $check->refused('INVALID_ACTION', fn () => ActionInput::fromBody($body), $fields);
         }
+    },
+    'Action « power » valide acceptée' => function (Checker $check): void {
+        $body = ['type' => 'power', 'version' => 4, 'power' => 'swap', 'pawn' => 2, 'target' => ['pawn' => 0, 'playerId' => 5]];
+        $power = ActionInput::fromBody($body);
+        $check->same([Power::Swap, 2, 5, 0], [$power->power, $power->pawn, $power->target['playerId'], $power->target['pawn']], 'pouvoir');
+        $check->same(null, ActionInput::fromBody(['type' => 'roll', 'version' => 4])->target, 'pas de cible pour un lancer');
+    },
+    'Action « power » invalide refusée, avec les champs en cause' => function (Checker $check): void {
+        $valid = ['type' => 'power', 'version' => 1, 'power' => 'shieldBash', 'pawn' => 1, 'target' => ['playerId' => 5, 'pawn' => 0]];
+        $cases = [
+            [['power' => null], ['power']],
+            [['power' => 'jump'], ['power']],
+            [['power' => 'SWAP'], ['power']],
+            [['power' => 1], ['power']],
+            [['pawn' => 4], ['pawn']],
+            [['pawn' => '1'], ['pawn']],
+            [['target' => null], ['target']],
+            [['target' => 'x'], ['target']],
+            [['target' => []], ['target']],
+            [['target' => [5, 0]], ['target']],
+            [['target' => ['playerId' => 5]], ['target']],
+            [['target' => ['pawn' => 0]], ['target']],
+            [['target' => ['playerId' => 5, 'pawn' => 0, 'seat' => 1]], ['target']],
+            [['target' => ['playerId' => '5', 'pawn' => 0]], ['target']],
+            [['target' => ['playerId' => 5.0, 'pawn' => 0]], ['target']],
+            [['target' => ['playerId' => 5, 'pawn' => 4]], ['target']],
+            [['target' => ['playerId' => 5, 'pawn' => -1]], ['target']],
+            [['face' => 6], ['face']],
+        ];
+        foreach ($cases as [$change, $fields]) {
+            $body = array_merge($valid, $change);
+            $check->refused('INVALID_ACTION', fn () => ActionInput::fromBody($body), $fields);
+        }
+        $missing = ['type' => 'power', 'version' => null, 'x' => 1];
+        $check->refused('INVALID_ACTION', fn () => ActionInput::fromBody($missing), ['x', 'version', 'pawn', 'power', 'target']);
+        $check->refused('INVALID_ACTION', fn () => ActionInput::fromBody(['type' => 'roll', 'version' => 1, 'power' => 'swap']), ['power']);
+        $move = ['type' => 'move', 'version' => 1, 'pawn' => 0, 'target' => ['playerId' => 5, 'pawn' => 0]];
+        $check->refused('INVALID_ACTION', fn () => ActionInput::fromBody($move), ['target']);
     },
     'Noms acceptés, espaces retirés autour' => function (Checker $check): void {
         $check->same('Zoé', LobbyInput::name(['name' => "  Zoé \u{00A0}"]), 'nom');

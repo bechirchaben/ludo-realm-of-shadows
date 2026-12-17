@@ -2,8 +2,9 @@
 // boardState.check.js. Pendant un déplacement, l'écran est en retard sur l'état du
 // serveur : c'est pour cela que le plateau garde ses propres places.
 //
-// Un personnage : { key, campId, pawn, characterId, place, arrival, isMoving }.
+// Un personnage : { key, campId, pawn, characterId, place, arrival, isMoving, shielded }.
 //   place     sa case, ex. "circuit-12" (board/pawnPath.js)
+//   shielded  protégé par un Mage, dit par le serveur (docs/api.md, règle 15)
 //   arrival   numéro d'arrivée sur sa case : le dernier arrivé est affiché en dernier
 //   isMoving  il se déplace : affiché au-dessus des autres
 // Aucune fonction ne modifie la liste reçue : elle en rend une autre.
@@ -32,12 +33,13 @@ export function syncPawns(pawns, players) {
     .filter((pawn) => camps.includes(pawn.campId))
     .map((pawn) => ({ ...pawn, isMoving: false }));
   for (const { camp, pawns: states } of players) {
-    for (const { pawn, character, progress } of states) {
+    for (const { pawn, character, progress, shielded } of states) {
       const key = pawnKey(camp, pawn);
       if (!next.some((other) => other.key === key)) {
         next.push({ key, campId: camp, pawn, characterId: character, place: null, arrival: 0, isMoving: false });
       }
-      next = put(next, key, placeOf(camp, pawn, progress));
+      next = put(next, key, placeOf(camp, pawn, progress))
+        .map((other) => (other.key === key ? { ...other, shielded } : other));
     }
   }
   return next;

@@ -3,16 +3,20 @@
 
 import assert from "node:assert/strict";
 import { buildBoardGeometry } from "./boardGeometry.js";
-import { buildBoardModel, stopLabel } from "./boardModel.js";
+import { buildBoardModel, pawnLabel, stopLabel } from "./boardModel.js";
 import { blockadeCamps, byArrival, markMovable, movePawns, pawnsAt, syncPawns } from "./boardState.js";
 
 const CHARACTERS = ["horse", "knight", "mage", "thief"];
+const N = null;
 
 /** Joueur comme dans docs/api.md, avec la progression de ses 4 personnages. */
 const player = (camp, ...progress) => ({
   camp,
-  pawns: CHARACTERS.map((character, pawn) => ({ pawn, character, progress: progress[pawn] ?? null })),
+  pawns: CHARACTERS.map((character, pawn) => ({ pawn, character, progress: progress[pawn] ?? null, shielded: false })),
 });
+/** Le même, avec des personnages protégés par un Mage (numéros). */
+const shielding = (base, ...shielded) =>
+  ({ ...base, pawns: base.pawns.map((pawn) => ({ ...pawn, shielded: shielded.includes(pawn.pawn) })) });
 const keys = (pawns) => pawns.map((pawn) => pawn.key).join(" ");
 const placeOf = (pawns, key) => pawns.find((pawn) => pawn.key === key).place;
 
@@ -108,6 +112,19 @@ check("pas de blocage : personnage seul, camps différents, écurie, couloir, ar
     assert.deepEqual(blockadeAt(pawns, place), [], place);
     assert.ok(!labelAt(pawns, place).includes("blocage"), place);
   }
+});
+
+check("protection d'un Mage : dans le nom de la case et l'infobulle, suivie à chaque état", () => {
+  // Rouge : Mage sur l'étoile (9), Voleur à côté (10), tous deux protégés.
+  let pawns = syncPawns([], [shielding(player("red", N, N, 9, 10), 2, 3)]);
+  assert.equal(labelAt(pawns, "circuit-9"), "Case 10, case sécurisée, Mage, camp rouge (protégé par un Mage)");
+  assert.equal(labelAt(markMovable(pawns, [{ campId: "red", pawn: 3 }]), "circuit-10"),
+    "Case 11, Voleur, camp rouge (protégé par un Mage, jouable)");
+  assert.equal(pawnLabel(pawns.find((pawn) => pawn.key === "red:3")), "Voleur, camp rouge (protégé par un Mage)");
+  // Le Mage part : plus de protection au prochain état du serveur.
+  pawns = syncPawns(pawns, [player("red", N, N, 12, 10)]);
+  assert.equal(labelAt(pawns, "circuit-10"), "Case 11, Voleur, camp rouge");
+  assert.equal(pawns.some((pawn) => pawn.shielded), false);
 });
 
 check("blocage : se fait à l'arrivée, pas au passage, et se défait dès le départ", () => {

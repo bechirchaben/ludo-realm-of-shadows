@@ -3,7 +3,8 @@
 // Il est décoratif pour les lecteurs d'écran : son nom est porté par la case qui
 // le contient, seul élément atteignable au clavier. À l'écran, trois indices le
 // distinguent sans la couleur : le motif de son anneau (camp), son pictogramme
-// (personnage) et l'infobulle de la case.
+// (personnage) et l'infobulle de la case. Protégé par un Mage, il porte en plus un
+// petit signe en forme d'étincelle (components/_ward.scss).
 
 import { Icon } from "./icons.js";
 
@@ -24,6 +25,7 @@ export function Pawn({ pawn, elementRef }) {
         props: { class: "pawn__icon", dataIcon: pawn.characterId },
         children: [{ tag: Icon, props: { name: pawn.characterId } }],
       },
+      pawn.shielded && { tag: "span", props: { class: "ward" } },
     ],
   };
 }

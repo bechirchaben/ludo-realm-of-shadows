@@ -12,14 +12,15 @@ namespace Ludo\Rules;
 final class MoveFinder
 {
     /**
+     * @param bool $canJump le pouvoir du tour est encore libre : le Cheval peut sauter
      * @return list<Move> au plus un par personnage, dans l'ordre de leurs numéros
      */
-    public static function all(GameState $state, PlayerState $player, int $face): array
+    public static function all(GameState $state, PlayerState $player, int $face, bool $canJump = false): array
     {
         $moves = [];
 
         foreach (array_keys($player->pawns) as $pawn) {
-            $move = self::one($state, $player, $pawn, $face);
+            $move = self::one($state, $player, $pawn, $face, $canJump);
 
             if ($move !== null) {
                 $moves[] = $move;
@@ -31,13 +32,36 @@ final class MoveFinder
 
     /**
      * Déplacement de ce personnage, ou null s'il ne peut pas jouer cette face.
+     *
+     * Saut d'obstacle : seulement pour le Cheval, déjà sorti de l'écurie, et
+     * seulement s'il ne peut pas jouer sans sauter.
      */
-    public static function one(GameState $state, PlayerState $player, int $pawn, int $face): ?Move
-    {
+    public static function one(
+        GameState $state,
+        PlayerState $player,
+        int $pawn,
+        int $face,
+        bool $canJump = false,
+    ): ?Move {
         if (!array_key_exists($pawn, $player->pawns)) {
             return null;
         }
 
+        $move = self::find($state, $player, $pawn, $face, false);
+
+        if ($move === null && $canJump && $pawn === GameRules::HORSE && $player->pawns[$pawn] !== null) {
+            $move = self::find($state, $player, $pawn, $face, true);
+        }
+
+        return $move;
+    }
+
+    /**
+     * Même calcul avec ou sans saut : le saut change seulement ce qu'un trajet
+     * a le droit de traverser (voir isAllowed).
+     */
+    private static function find(GameState $state, PlayerState $player, int $pawn, int $face, bool $jump): ?Move
+    {
         $from = $player->pawns[$pawn];
         $path = Board::path($from, $face);
         $trot = false;
@@ -45,18 +69,18 @@ final class MoveFinder
         // Trot : le trajet plus long remplace le trajet normal, s'il est permis.
         if (self::canTrot($pawn, $from, $face)) {
             $longerPath = Board::path($from, $face + GameRules::TROT_BONUS);
-            $trot = self::isFree($state, $player, $pawn, $longerPath);
+            $trot = self::isAllowed($state, $player, $pawn, $longerPath, $jump);
             $path = $trot ? $longerPath : $path;
         }
 
-        if ($path === [] || !self::isFree($state, $player, $pawn, $path)) {
+        if ($path === [] || !self::isAllowed($state, $player, $pawn, $path, $jump)) {
             return null;
         }
 
         $to = end($path);
-        [$captured, $resisted] = self::meetOpponents($state, $player, $to, $face);
+        [$captured, $resisted] = Capture::at($state, $player, $to, $face === GameRules::ARMOR_PIERCING_FACE);
 
-        return new Move($pawn, $from, $to, Board::bounces($from, $face), $trot, $captured, $resisted);
+        return new Move($pawn, $from, $to, Board::bounces($from, $face), $trot, $jump, $captured, $resisted);
     }
 
     /**
@@ -71,44 +95,26 @@ final class MoveFinder
     }
 
     /**
-     * @param non-empty-list<int> $path
-     */
-    private static function isFree(GameState $state, PlayerState $player, int $pawn, array $path): bool
-    {
-        return !Blockade::isOnPath($state, $player, $path)
-            && !Blockade::isFull($player, $pawn, end($path));
-    }
-
-    /**
-     * Adversaires de la case d'arrivée : ceux qui sont capturés, et les Chevaliers
-     * que leur armure protège. Sur une case protégée, il ne se passe rien.
+     * Sans saut : aucun blocage adverse sur le trajet. Avec le saut : exactement
+     * un passage sur un blocage adverse, et pas sur la case d'arrivée (le Cheval
+     * ne peut pas s'y arrêter). Un second passage, même sur le même blocage
+     * pendant un recul, l'arrête. Dans les deux cas, pas de troisième personnage
+     * du joueur sur la case d'arrivée.
      *
-     * @return array{list<array{playerId: int, pawn: int}>, list<array{playerId: int, pawn: int}>}
+     * @param list<int> $path
      */
-    private static function meetOpponents(GameState $state, PlayerState $player, int $to, int $face): array
+    private static function isAllowed(GameState $state, PlayerState $player, int $pawn, array $path, bool $jump): bool
     {
-        $captured = [];
-        $resisted = [];
-        $square = Board::circuitSquare($player->seat, $to);
-
-        if ($square === null || Board::isSafeSquare($square)) {
-            return [$captured, $resisted];
+        if ($path === [] || Blockade::isFull($player, $pawn, end($path))) {
+            return false;
         }
 
-        foreach ($state->players as $opponent) {
-            if ($opponent->seat === $player->seat) {
-                continue;
-            }
+        $blockedSteps = Blockade::blockedSteps($state, $player, $path);
 
-            foreach ($opponent->pawnsOnSquare($square) as $pawn) {
-                if ($pawn === GameRules::KNIGHT && $face !== GameRules::ARMOR_PIERCING_FACE) {
-                    $resisted[] = ['playerId' => $opponent->id, 'pawn' => $pawn];
-                } else {
-                    $captured[] = ['playerId' => $opponent->id, 'pawn' => $pawn];
-                }
-            }
+        if (!$jump) {
+            return $blockedSteps === [];
         }
 
-        return [$captured, $resisted];
+        return count($blockedSteps) === 1 && $blockedSteps[0] !== count($path) - 1;
     }
 }

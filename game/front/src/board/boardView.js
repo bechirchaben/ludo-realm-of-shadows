@@ -3,7 +3,7 @@
 // (boardModel.js) et de `view`, préparé par board/board.js :
 //   pawns                    personnages affichés (boardState.js), avec `movable`
 //   current                  case atteinte avec la touche Tab
-//   target                   case d'arrivée montrée en aperçu, ou null
+//   targets                  cases d'arrivée montrées en aperçu (déplacement ou pouvoir)
 //   activeCampId, isMyTurn   camp qui joue (null : aucun), et si c'est le mien
 //   keepElement              retient un élément de la page sous un nom
 // Aucune règle du jeu ici.
@@ -13,7 +13,7 @@
 
 import { GRID_SIZE } from "../config/constants.js";
 import { capitalize } from "../utils/words.js";
-import { blockadeNames, pawnName, stopLabel } from "./boardModel.js";
+import { blockadeNames, pawnLabel, stopLabel } from "./boardModel.js";
 import { byArrival, pawnsAt } from "./boardState.js";
 import { Icon } from "./icons.js";
 import { Pawn } from "./pawnView.js";
@@ -54,13 +54,13 @@ function Stop({ stop, classes, position, campId, view, children }) {
   const pawns = pawnsAt(view.pawns, stop.place);
   const isShared = pawns.length > 1;
   const blockades = blockadeNames(stop, pawns).map(capitalize);
-  const names = pawns.map((pawn) => pawnName(pawn.characterId, pawn.campId));
+  const names = pawns.map(pawnLabel);
   const allClasses = [
     "board__stop",
     ...classes,
     isShared && "board__stop--shared",
     pawns.some((pawn) => pawn.movable) && "board__stop--playable",
-    stop.place === view.target && "board__stop--target",
+    view.targets.includes(stop.place) && "board__stop--target",
   ];
   return {
     tag: "button",

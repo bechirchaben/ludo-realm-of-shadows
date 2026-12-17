@@ -66,6 +66,7 @@ return [
                     'to' => $to,
                     'bounced' => in_array($face, $bouncingFaces[$from] ?? [], true),
                     'trot' => false,
+                    'jump' => false,
                     'captured' => [],
                     'resisted' => [],
                     'arrived' => $from === 59,

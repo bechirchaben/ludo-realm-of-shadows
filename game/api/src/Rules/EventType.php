@@ -10,6 +10,7 @@ enum EventType: string
     case Started = 'started';
     case Rolled = 'rolled';
     case Moved = 'moved';
+    case PowerUsed = 'powerUsed';
     case TimedOut = 'timedOut';
     case Finished = 'finished';
     case Left = 'left';

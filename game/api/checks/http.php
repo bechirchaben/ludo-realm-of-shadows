@@ -26,7 +26,7 @@ $world = new HttpWorld(
 try {
     $groups = [
         'lobby', 'start', 'state', 'actions', 'arrival', 'traits', 'leave-waiting', 'leave-playing', 'rematch',
-        'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
+        'powers', 'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
     ];
 
     foreach ($groups as $group) {

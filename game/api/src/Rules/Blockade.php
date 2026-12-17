@@ -6,7 +6,8 @@ namespace Ludo\Rules;
 
 /**
  * Les blocages : deux personnages d'un même joueur (ou plus, dans une partie
- * commencée avant cette règle) sur une case du circuit, protégée ou non.
+ * commencée avant cette règle, ou après un Coup de bouclier) sur une case du
+ * circuit, protégée ou non.
  */
 final class Blockade
 {
@@ -17,21 +18,27 @@ final class Blockade
      */
     public static function isOnPath(GameState $state, PlayerState $player, array $path): bool
     {
-        foreach ($path as $progress) {
-            $square = Board::circuitSquare($player->seat, $progress);
+        return self::blockedSteps($state, $player, $path) !== [];
+    }
 
-            foreach ($state->players as $opponent) {
-                if (
-                    $square !== null
-                    && $opponent->seat !== $player->seat
-                    && count($opponent->pawnsOnSquare($square)) >= GameRules::BLOCKADE_SIZE
-                ) {
-                    return true;
-                }
+    /**
+     * Étapes du trajet (leur rang dans $path, à partir de 0) qui tombent sur un
+     * blocage adverse. Une case traversée deux fois (aller, puis recul) compte deux fois.
+     *
+     * @param list<int> $path cases du trajet, vues par ce joueur
+     * @return list<int>
+     */
+    public static function blockedSteps(GameState $state, PlayerState $player, array $path): array
+    {
+        $blocked = [];
+
+        foreach ($path as $step => $progress) {
+            if (self::isOpponentBlockade($state, $player, $progress)) {
+                $blocked[] = $step;
             }
         }
 
-        return false;
+        return $blocked;
     }
 
     /**
@@ -50,5 +57,30 @@ final class Blockade
         $others = array_diff($player->pawnsOnSquare($square), [$movingPawn]);
 
         return count($others) >= GameRules::BLOCKADE_SIZE;
+    }
+
+    /**
+     * Un adversaire de ce joueur a-t-il un blocage sur cette case ?
+     *
+     * @param int $progress case vue par ce joueur
+     */
+    private static function isOpponentBlockade(GameState $state, PlayerState $player, int $progress): bool
+    {
+        $square = Board::circuitSquare($player->seat, $progress);
+
+        if ($square === null) {
+            return false;
+        }
+
+        foreach ($state->players as $opponent) {
+            if (
+                $opponent->seat !== $player->seat
+                && count($opponent->pawnsOnSquare($square)) >= GameRules::BLOCKADE_SIZE
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

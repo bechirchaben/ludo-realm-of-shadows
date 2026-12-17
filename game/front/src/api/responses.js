@@ -15,25 +15,21 @@ import {
   TURN_STEPS,
 } from "../config/constants.js";
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
+import { readPowerEvent, readPowers } from "../powers/powerResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
+import { areDistinct, arePawnRefs, expect, isPawn, readPawnRefs } from "./readHelpers.js";
 
-const LAST_PAWN = CHARACTERS.length - 1;
-const isPawn = (value) => isInteger(value, 0, LAST_PAWN);
 const isProgress = (value) => value === null || isInteger(value, 0, FINISH_PROGRESS);
 const isRank = (value) => isInteger(value, 1, MAX_PLAYERS);
 const isText = (value) => typeof value === "string" && value.length > 0;
 const isDuration = (value) => Number.isFinite(value) && value >= 0;
 const isKnown = (list, id) => list.some((item) => item.id === id);
-const areDistinct = (values) => new Set(values).size === values.length;
 
-function expect(condition, what) {
-  if (!condition) throw new Error(`Réponse hors contrat (docs/api.md) : ${what}.`);
-}
-
+/** Personnage ; `shielded` : protégé par la Protection arcanique d'un Mage (règle 15). */
 function readPawn(pawn) {
   expect(isObject(pawn) && isPawn(pawn.pawn) && isKnown(CHARACTERS, pawn.character)
-    && isProgress(pawn.progress), "personnage");
-  return { pawn: pawn.pawn, character: pawn.character, progress: pawn.progress };
+    && isProgress(pawn.progress) && isBoolean(pawn.shielded), "personnage");
+  return { pawn: pawn.pawn, character: pawn.character, progress: pawn.progress, shielded: pawn.shielded };
 }
 
 function readPlayer(player) {
@@ -47,31 +43,33 @@ function readPlayer(player) {
   return { id, seat, camp, name, rank, left, pawns };
 }
 
-// Personnage désigné dans une liste : { playerId, pawn }.
-const isPawnRef = (item) => isObject(item) && isId(item.playerId) && isPawn(item.pawn);
-const arePawnRefs = (list) => Array.isArray(list) && list.every(isPawnRef);
-const readPawnRefs = (list) => list.map(({ playerId, pawn }) => ({ playerId, pawn }));
-
-/** Déplacement permis : l'écran montre cet aperçu, il ne calcule pas les règles. */
+/**
+ * Déplacement permis : l'écran montre cet aperçu, il ne calcule pas les règles.
+ * `jump` : le Cheval utilise son Saut d'obstacle, donc le pouvoir du tour.
+ */
 function readMove(move) {
   expect(isObject(move) && isPawn(move.pawn) && isInteger(move.to, 0, FINISH_PROGRESS)
-    && isBoolean(move.bounced) && isBoolean(move.trot) && arePawnRefs(move.captured), "déplacement permis");
-  const { pawn, to, bounced, trot, captured } = move;
-  return { pawn, to, bounced, trot, captured: readPawnRefs(captured) };
+    && isBoolean(move.bounced) && isBoolean(move.trot) && isBoolean(move.jump)
+    && arePawnRefs(move.captured), "déplacement permis");
+  const { pawn, to, bounced, trot, jump, captured } = move;
+  return { pawn, to, bounced, trot, jump, captured: readPawnRefs(captured) };
 }
 
 function readTurn(turn, playerIds) {
   expect(isObject(turn) && playerIds.includes(turn.playerId) && TURN_STEPS.includes(turn.step)
     && isInteger(turn.sixesInARow, 0, MAX_SIXES_IN_A_ROW)
-    && Array.isArray(turn.moves)
+    && Array.isArray(turn.moves) && isBoolean(turn.powerUsed)
     && isDuration(turn.remainingMs) && isDuration(turn.durationMs) && turn.durationMs > 0, "tour");
   const moves = turn.moves.map(readMove);
   expect(areDistinct(moves.map(({ pawn }) => pawn)) && (turn.step === "move" || moves.length === 0),
     "déplacements permis");
   expect(isInteger(turn.face, 1, DICE_FACES) || (turn.face === null && turn.step !== "move"),
     "face à jouer");
-  const { playerId, step, face, sixesInARow, remainingMs, durationMs } = turn;
-  return { playerId, step, face, sixesInARow, moves, remainingMs, durationMs };
+  // Pouvoirs proposés seulement avant le lancer, et si celui du tour est libre.
+  const powers = readPowers(turn.powers, playerIds);
+  expect(powers.length === 0 || (turn.step === "roll" && !turn.powerUsed), "pouvoirs du tour");
+  const { playerId, step, face, sixesInARow, powerUsed, remainingMs, durationMs } = turn;
+  return { playerId, step, face, sixesInARow, moves, powerUsed, powers, remainingMs, durationMs };
 }
 
 /** Lit l'état d'une partie. @throws {Error} si la forme est incorrecte */
@@ -106,17 +104,21 @@ const EVENT_READERS = Object.freeze({
   // Le nom est dans l'événement : parti de la salle d'attente, le joueur n'est plus
   // dans `players`, et il n'a pas de rang.
   left: ({ name, rank }) => (isText(name) && (rank === null || isRank(rank)) ? { name, rank } : null),
-  // Les événements d'avant les traits des héros n'ont ni trot, ni extraRoll, ni resisted.
-  moved: ({ pawn, from, to, bounced, trot = false, captured, resisted = [], arrived, extraRoll = false }) => {
+  // Les événements d'avant les traits des héros n'ont ni trot, ni extraRoll, ni resisted ;
+  // ceux d'avant les pouvoirs n'ont pas jump.
+  moved: ({
+    pawn, from, to, bounced, trot = false, jump = false, captured, resisted = [], arrived, extraRoll = false,
+  }) => {
     const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
-      && [bounced, trot, arrived, extraRoll].every(isBoolean)
+      && [bounced, trot, jump, arrived, extraRoll].every(isBoolean)
       && arePawnRefs(captured) && arePawnRefs(resisted);
     if (!valid) return null;
     return {
-      pawn, from, to, bounced, trot, arrived, extraRoll,
+      pawn, from, to, bounced, trot, jump, arrived, extraRoll,
       captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
     };
   },
+  powerUsed: readPowerEvent,
 });
 
 /**

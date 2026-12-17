@@ -43,8 +43,10 @@ return [
     ): void {
         $check->same([19, true], $horse(1, $noAlly, $blockade21), 'un 1 : le trot ne va pas si loin');
         $check->same([20, false], $horse(3, $noAlly, $blockade21), 'un 3 : avance normale');
-        $check->same(null, $horse(4, $noAlly, $blockade21), 'un 4 : refusé');
-        $check->same(null, $horse(5, $noAlly, $blockade21), "un 5 : l'avance normale est bloquée aussi");
+        $check->same(null, $horse(4, $noAlly, $blockade21), "un 4 : refusé, même avec le saut (arrêt sur le blocage)");
+        // Un 5 : l'avance normale est bloquée aussi. Seul le Saut d'obstacle passe le
+        // blocage, et le trot reste prioritaire (voir powers-jump.php).
+        $check->same([23, true], $horse(5, $noAlly, $blockade21), 'un 5 : saut avec trot');
     },
     'Deux alliés sur la case en plus : il avance sans trotter' => function (Checker $check) use (
         $horse,

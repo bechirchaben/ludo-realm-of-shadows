@@ -22,10 +22,11 @@ export const createGameStore = () => createStore({
     canRoll: false,
     isBusy: false, // envoi ou animation en cours : les choix ne répondent plus
     choices: [], // personnages à jouer : [{ pawn, campId, characterId, text }]
+    powers: [], // pouvoirs avant le lancer, un par cible : [{ key, campId, characterId, text }]
     message: null, // refus ou panne (ui/panelMessage.js)
     version: null, // version de la partie à laquelle correspondent ces commandes
   },
-  target: null, // case d'arrivée montrée en aperçu, ex. "circuit-12"
+  targets: [], // cases d'arrivée montrées en aperçu, ex. ["circuit-12"]
   selection: null, // phrase « Case sélectionnée », sous le plateau
   journal: [], // [{ id, text }], la ligne la plus récente d'abord
   highlight: null, // dernier fait marquant, répété près du tour

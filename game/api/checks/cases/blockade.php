@@ -115,7 +115,8 @@ return [
         $check->same([0, 1, 2, 3], $alone->movable(), "un adversaire seul n'empêche rien");
     },
     'Tous ses personnages sont bloqués, sans 6 : la main passe' => function (Checker $check): void {
-        $table = (new Table([1 => [18, 18, 60, 60], 2 => [5, 5, null, null]]))->roll(4);
+        // Le Cheval est déjà arrivé : sinon, son Saut d'obstacle passerait ce blocage.
+        $table = (new Table([1 => [60, 18, 18, 60], 2 => [5, 5, null, null]]))->roll(4);
         $check->true($table->events[0]->data['noMovePossible'], 'aucun déplacement');
         $check->same(2, $table->activeSeat(), 'place active');
     },

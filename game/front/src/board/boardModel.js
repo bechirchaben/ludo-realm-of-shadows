@@ -18,16 +18,27 @@ export function pawnName(characterId, campId) {
 }
 
 /**
- * Contenu d'une case en toutes lettres.
- * @param {Array<{characterId: string, campId: string, movable?: boolean}>} pawns
+ * Nom d'un personnage du plateau, avec sa protection, ex. « Voleur, camp bleu
+ * (protégé par un Mage) ». Pour l'infobulle de sa case.
+ * @param {{characterId: string, campId: string, shielded?: boolean}} pawn
+ */
+export const pawnLabel = (pawn) =>
+  pawnName(pawn.characterId, pawn.campId) + (pawn.shielded ? " (protégé par un Mage)" : "");
+
+/**
+ * Contenu d'une case en toutes lettres, ex. « Voleur, camp bleu (protégé par un
+ * Mage, jouable) ».
+ * @param {Array<{characterId: string, campId: string, shielded?: boolean, movable?: boolean}>} pawns
  */
 export function describeContents(pawns) {
   if (pawns.length === 0) {
     return "vide";
   }
-  return pawns
-    .map((pawn) => pawnName(pawn.characterId, pawn.campId) + (pawn.movable ? " (jouable)" : ""))
-    .join(", ");
+  return pawns.map((pawn) => {
+    const notes = [pawn.shielded && "protégé par un Mage", pawn.movable && "jouable"].filter(Boolean);
+    const name = pawnName(pawn.characterId, pawn.campId);
+    return notes.length > 0 ? `${name} (${notes.join(", ")})` : name;
+  }).join(", ");
 }
 
 /** Blocages d'une case, ex. ["blocage du camp bleu"]. Presque toujours un au plus. */

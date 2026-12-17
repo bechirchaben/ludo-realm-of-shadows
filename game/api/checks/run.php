@@ -16,7 +16,8 @@ $checker = new Checker();
 $groups = [
     'turns', 'player-count', 'moves', 'arrival', 'captures', 'endings', 'inputs', 'departures',
     'trot', 'armor', 'blockade', 'blockade-limits', 'extra-roll', 'trait-combos',
-    'simulation', 'legacy-simulation', 'departure-simulation',
+    'powers-turn', 'powers-jump', 'powers-bash', 'powers-swap', 'powers-arcane',
+    'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation',
 ];
 
 foreach ($groups as $group) {

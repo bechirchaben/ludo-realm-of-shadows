@@ -1,6 +1,6 @@
 # Suivi du projet
 
-Dernière mise à jour : 15 décembre 2026 (sprint 1).
+Dernière mise à jour : 17 décembre 2026 (sprint 1).
 
 ## Avancement du plan
 
@@ -14,7 +14,7 @@ Dernière mise à jour : 15 décembre 2026 (sprint 1).
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
-| 8 | Cartes, capacités, Tour Nocturne | En cours — 5 étapes (`docs/regles.md`) ; étape 1 (traits du Cheval et du Chevalier, blocage) faite le 15/12/2026, à valider en équipe |
+| 8 | Cartes, capacités, Tour Nocturne | En cours — 5 étapes (`docs/regles.md`) ; étapes 1 (traits, blocage) et 2 (pouvoirs des héros) faites, à valider en équipe |
 | 9 | Fin de partie, rejeu, classement, profil | À faire |
 | 10 | Chat, modération no code, IA | À faire |
 | 11 | Accessibilité et finitions, demo-app | À faire |
@@ -31,6 +31,14 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Règles maison, étape 2 : pouvoirs des héros** (17/12/2026, demande de Florian, à valider par Bach et @OTCHO00) :
+  Saut d'obstacle du Cheval, Coup de bouclier du Chevalier, Échange téléporté (portée 10 cases) et Protection arcanique du Mage, un pouvoir
+  par tour (`docs/regles.md`). Le serveur envoie les pouvoirs permis avec leurs cibles (`turn.powers`) ; l'écran propose
+  un bouton par cible, montre l'aperçu, et une étincelle sur les héros protégés. Nouvelle migration
+  `20261217_1200_turn_powers.sql`. Vérifié : règles (168 contrôles, dont 600 parties simulées avec pouvoirs), API (82),
+  écran (`npm test`, essais dans Edge), relecture avec 150 000 positions tirées au hasard sans écart, vraies parties
+  complètes à 3 (952 actions) et à 4 joueurs (1 749 actions ; 12 Coups de bouclier, 88 Échanges, 1 Saut), écrans toujours
+  d'accord, consoles vides. Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
 - **Règles maison, étape 1 : traits des héros et blocage** (15/12/2026, demande de Florian, à valider par Bach et
   @OTCHO00) : trot du Cheval (+1 case avec 1, 3 ou 5), armure du Chevalier (capturé seulement par un 6), relance après une
   capture, blocage de deux héros d'un même joueur. Règles en français simple dans `docs/regles.md`. Le serveur envoie

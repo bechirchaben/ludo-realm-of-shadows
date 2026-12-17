@@ -61,8 +61,8 @@
 
 ## Partie de Ludo (détaillée)
 
-> Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage (`docs/regles.md`).
-> **Sans** cartes, pouvoirs ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
+> Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage, et le 17/12/2026 par les pouvoirs des héros
+> (`docs/regles.md`). **Sans** cartes ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
 
@@ -164,19 +164,21 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
     {
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
       "pawns": [
-        { "pawn": 0, "character": "horse", "progress": 12 },
-        { "pawn": 1, "character": "knight", "progress": null },
-        { "pawn": 2, "character": "mage", "progress": 57 },
-        { "pawn": 3, "character": "thief", "progress": 60 }
+        { "pawn": 0, "character": "horse", "progress": 12, "shielded": false },
+        { "pawn": 1, "character": "knight", "progress": null, "shielded": false },
+        { "pawn": 2, "character": "mage", "progress": 57, "shielded": false },
+        { "pawn": 3, "character": "thief", "progress": 60, "shielded": false }
       ]
     }
   ],
   "turn": {
     "playerId": 3, "step": "move", "face": 6, "sixesInARow": 1,
     "moves": [
-      { "pawn": 0, "to": 18, "bounced": false, "trot": false, "captured": [{ "playerId": 5, "pawn": 2 }] },
-      { "pawn": 1, "to": 0, "bounced": false, "trot": false, "captured": [] }
+      { "pawn": 0, "to": 18, "bounced": false, "trot": false, "jump": false, "captured": [{ "playerId": 5, "pawn": 2 }] },
+      { "pawn": 1, "to": 0, "bounced": false, "trot": false, "jump": false, "captured": [] }
     ],
+    "powerUsed": false,
+    "powers": [],
     "remainingMs": 48200, "durationMs": 60000
   },
   "lastRoll": { "playerId": 3, "face": 6 }
@@ -192,13 +194,39 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `players` | Dans l'ordre des places ; 1 à 4 éléments pendant `waiting`, 2 à 4 ensuite. Des places peuvent manquer (1 et 3 à deux joueurs) |
 | `rank` | Classement (1 = vainqueur), `null` tant que le joueur n'a ni fini ni quitté |
 | `left` | Vrai si ce joueur a quitté la partie, en cours ou finie. Toujours faux pendant `waiting` |
+| `shielded` | Vrai si ce personnage est protégé par la Protection arcanique d'un Mage de son camp (règle 15) : les pouvoirs adverses ne peuvent pas le viser |
 | `progress` | `null` : à l'écurie · 0 à 54 : sur le circuit, en cases depuis **sa** case de départ · 55 à 59 : couloir, cases 1 à 5 · 60 : arrivé (case 6, au bout du couloir) |
 | `turn` | `null` si la partie n'est pas en cours |
 | `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
 | `turn.face` | Face à jouer pendant `move`, `null` pendant `roll` |
-| `turn.moves` | Déplacements permis avec cette face, un par personnage jouable, dans l'ordre des `pawn` ; vide pendant `roll`. `to`, `bounced`, `trot` et `captured` : même sens que dans l'événement `moved`. Le navigateur **affiche** ces aperçus, il ne les recalcule pas |
+| `turn.moves` | Déplacements permis avec cette face, un par personnage jouable, dans l'ordre des `pawn` ; vide pendant `roll`. `to`, `bounced`, `trot` et `captured` : même sens que dans l'événement `moved`. `jump` vrai : ce déplacement du Cheval utilise son Saut d'obstacle, donc le pouvoir du tour (règle 12). Le navigateur **affiche** ces aperçus, il ne les recalcule pas |
+| `turn.powerUsed` | Vrai si le joueur a déjà utilisé son pouvoir pendant ce tour (Saut compris) |
+| `turn.powers` | Pouvoirs utilisables **maintenant** (voir ci-dessous) ; vide sauf pendant `roll`, avant le premier lancer du tour, si `powerUsed` est faux. Seulement les personnages qui ont au moins une cible |
 | `turn.remainingMs` | Temps restant **calculé par le serveur** au moment de la réponse. Le navigateur fait défiler ce temps sans se fier à son horloge |
 | `lastRoll` | Dernier lancer de la partie, `null` avant le premier |
+
+**`turn.powers`** : un élément par personnage qui peut utiliser son pouvoir, dans l'ordre des `pawn`, avec toutes ses
+cibles permises et leur résultat déjà calculé. Comme `moves`, le navigateur les **affiche** sans les recalculer.
+
+```json
+"powers": [
+  { "power": "shieldBash", "pawn": 1, "targets": [
+    { "playerId": 5, "pawn": 2, "to": 13, "targetTo": 10, "captured": [{ "playerId": 7, "pawn": 0 }], "resisted": [] }
+  ] },
+  { "power": "swap", "pawn": 2, "targets": [
+    { "playerId": 5, "pawn": 0, "to": 26, "targetTo": 18, "captured": [], "resisted": [] }
+  ] }
+]
+```
+
+| Champ | Sens |
+|---|---|
+| `power` | `shieldBash` (Coup de bouclier, Chevalier, règle 13) ou `swap` (Échange téléporté, Mage, règle 14) |
+| `pawn` | Le personnage du joueur qui utilise le pouvoir |
+| `targets[].playerId`, `targets[].pawn` | Rangés par place, puis par personnage. Le personnage visé (un adversaire pour `shieldBash`, n'importe quel autre personnage pour `swap`) |
+| `targets[].to` | Position (`progress`) **du personnage qui utilise le pouvoir** après l'effet : inchangée pour `shieldBash` |
+| `targets[].targetTo` | Position du personnage visé après l'effet, comptée depuis **sa** case de départ |
+| `targets[].captured`, `targets[].resisted` | Pour `shieldBash` : personnages capturés par le repoussé, ou Chevaliers qui lui résistent (règle 13). Toujours vides pour `swap` |
 
 **`events`** : ce qui s'est passé après `since`, du plus ancien au plus récent (au plus les 50 derniers) ; liste vide
 sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujours la vérité**. Chaque événement porte
@@ -209,7 +237,8 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
 | `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible` | Un lancer |
-| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
+| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
+| `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash` ou `swap`). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
 | `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
 | `left` | `name`, `rank` | Un joueur quitte la partie. `rank` : sa place, ou `null` pendant `waiting`, où il n'est plus dans `players` (d'où `name`) |
@@ -219,6 +248,7 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 Un navigateur ignore les champs et les types qu'il ne connaît pas. Les `moved` enregistrés avant le 13/12/2026 au soir
 n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien plateau de 52 cases. Ceux d'avant les
 traits des héros (14/12/2026) n'ont ni `trot`, ni `extraRoll` (absents : faux), ni `resisted` (absent : liste vide).
+Ceux d'avant les pouvoirs (17/12/2026) n'ont pas `jump` (absent : faux).
 
 ### Jouer : `POST /api/games/{id}/actions`
 
@@ -226,6 +256,9 @@ traits des héros (14/12/2026) n'ont ni `trot`, ni `extraRoll` (absents : faux),
   (`random_int(1, 6)`).
 - Déplacer : `{ "type": "move", "version": 42, "pawn": 0 }`, avec `pawn` de 0 à 3 (toujours un de ses propres
   personnages : l'identité vient du jeton).
+- Pouvoir : `{ "type": "power", "version": 42, "power": "swap", "pawn": 2, "target": { "playerId": 5, "pawn": 0 } }`.
+  `power` : `shieldBash` ou `swap` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). Le Saut du Cheval
+  n'a pas d'action à lui : c'est un `move` dont l'élément de `turn.moves` a `jump` vrai.
 - `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
   valeur de dé, par exemple) est refusé.
 - Réponse 200 : `{ "changed": true, "game", "events" }`, événements postérieurs à la `version` envoyée.
@@ -292,6 +325,30 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
     si l'arrivée est au plus à 54 et si le trajet est permis (blocage, limite de 2). Sinon il avance de la face, comme les
     autres. Le joueur ne choisit pas. Pas de trot à la sortie de l'écurie ni dans le couloir. La face reste celle du dé : un
     5 qui avance de 6 cases ne perce pas l'armure du Chevalier et ne donne pas de relance.
+11. **Pouvoirs** : **un seul par tour**, tous personnages confondus (`turn.powerUsed`), et seulement par un personnage du
+    circuit (`progress` 0 à 54). Le Coup de bouclier et l'Échange se jouent pendant `roll`, **avant le premier lancer du
+    tour** (pas après une relance) ; ils ne changent ni l'étape ni le minuteur. Le Saut se choisit en déplaçant le Cheval.
+    **Distance** entre deux personnages du circuit : nombre de cases du circuit commun qui les séparent, dans le sens le
+    plus court (0 à 28). Un personnage à l'écurie, dans un couloir ou arrivé n'est jamais à portée.
+12. **Saut d'obstacle** (Cheval) : quand son déplacement (trot compris) est interdit **seulement** à cause de blocages
+    adverses, et que le pouvoir du tour est libre, il peut **passer par-dessus le premier blocage adverse** de son
+    trajet (`jump` vrai dans `turn.moves`). Il ne peut pas s'arrêter dessus ; un deuxième blocage l'arrête comme avant.
+    Le saut n'est jamais proposé quand le Cheval peut jouer sans lui. Pas de saut pour sortir de l'écurie. Un recul qui
+    repasse sur le blocage déjà sauté compte comme un deuxième blocage ; deux blocages sur une même case comptent pour un.
+13. **Coup de bouclier** (Chevalier, `shieldBash`) : vise un **adversaire à distance 1** (devant ou derrière), qui n'est
+    ni sur une case protégée ni `shielded`. Il recule de **3 cases** sur son propre parcours (`targetTo` =
+    `progress` − 3, jamais moins que 0 : il s'arrête sur sa case de départ), en passant par-dessus tout. Sur la case
+    d'arrivée : si elle est protégée, rien de plus ; sinon le repoussé **capture** les personnages des autres joueurs qui
+    s'y trouvent, comme s'il y arrivait par un déplacement **sans 6** (les Chevaliers résistent, `resisted`). Ses propres
+    alliés restent (une pile de 3 est alors possible, ou de 4 dans une partie ancienne). Aucune relance, pour personne.
+14. **Échange téléporté** (Mage, `swap`) : échange sa place avec **n'importe quel autre personnage du circuit de 1 à 10
+    cases** (pas sur sa propre case : rien ne bougerait), allié ou adverse. Un adversaire ne peut pas être visé s'il est sur une case protégée ou `shielded`.
+    L'échange est refusé s'il ferait passer l'un des deux derrière sa case de départ ou au-delà de 54 (pour chacun,
+    nouvelle position entre 0 et 54, à 10 cases au plus de l'ancienne sur son propre parcours), ou s'il mettait un
+    troisième personnage d'un même joueur sur une case. Il passe par-dessus les blocages et ne capture personne.
+15. **Protection arcanique** (Mage, automatique) : un Mage posé sur une **case protégée** protège les personnages de
+    **son** joueur à 3 cases ou moins, lui compris (`shielded` vrai). Ils ne peuvent pas être visés par les pouvoirs
+    adverses (plus tard aussi par les cartes d'attaque). Elle ne protège pas d'une capture par déplacement.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
 
@@ -303,8 +360,9 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
 | 4 | 422 | `INVALID_ACTION` | Corps invalide, type inconnu, champ manquant, mal typé ou en trop (`details.fields` : noms des champs en cause) |
 | 5 | 403 | `NOT_YOUR_TURN` | Ce n'est pas le tour de ce joueur |
 | 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
-| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, ou déplacer pendant `roll` |
+| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, déplacer pendant `roll`, ou pouvoir après le premier lancer du tour |
 | 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face (face, couloir, blocage ou case pleine) |
+| 8 | 422 | `ILLEGAL_POWER` | Pouvoir refusé (déjà utilisé ce tour, mauvais personnage, personnage hors du circuit, cible inconnue, hors de portée, protégée ou interdite) ; `message` dit pourquoi. `target.pawn` hors de 0 à 3 : 422 `INVALID_ACTION` |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
 (déjà 4 joueurs, partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405
@@ -320,8 +378,8 @@ Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FO
 
 ### Prévu pour la suite
 
-Les cartes ajouteront les étapes `draw` et `action` avant `roll` ; les cartes, les capacités et le Tour Nocturne
-ajouteront des types d'action et d'événement.
+Les cartes ajouteront les étapes `draw` et `action` avant `roll` ; les cartes, le Vol à la tire du Voleur et le Tour
+Nocturne ajouteront des types d'action et d'événement.
 
 ## Administration (outils no code)
 

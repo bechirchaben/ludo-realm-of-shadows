@@ -46,6 +46,18 @@ final class GameRules
      */
     public const int BLOCKADE_SIZE = 2;
 
+    // Pouvoirs des héros (un seul par tour). Distances en cases du circuit commun.
+    /** Coup de bouclier : distance exacte entre le Chevalier et l'adversaire visé. */
+    public const int SHIELD_BASH_DISTANCE = 1;
+    /** Coup de bouclier : nombre de cases dont l'adversaire recule. */
+    public const int SHIELD_BASH_PUSH = 3;
+    /** Échange téléporté : distance minimale entre le Mage et le personnage visé (sur sa case, rien ne bougerait). */
+    public const int SWAP_MIN_DISTANCE = 1;
+    /** Échange téléporté : distance maximale entre le Mage et le personnage visé. */
+    public const int SWAP_RANGE = 10;
+    /** Protection arcanique : distance maximale entre le Mage et les personnages qu'il protège. */
+    public const int ARCANE_SHIELD_RANGE = 3;
+
     // Dé
     public const int MIN_FACE = 1;
     public const int MAX_FACE = 6;

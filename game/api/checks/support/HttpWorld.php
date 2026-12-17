@@ -226,7 +226,19 @@ final class HttpWorld
     /** Comme si le joueur actif venait de lancer cette face : il doit choisir un personnage. */
     public function setFaceToPlay(int $gameId, int $face): void
     {
-        $this->db->run("UPDATE games SET turn_step = 'move', turn_face = ? WHERE id = ?", [$face, $gameId]);
+        $this->db->run(
+            "UPDATE games SET turn_step = 'move', turn_face = ?, turn_rolled = true WHERE id = ?",
+            [$face, $gameId],
+        );
+    }
+
+    /** Comme si le joueur actif avait déjà lancé le dé, ou utilisé son pouvoir, pendant ce tour. */
+    public function setTurnFlags(int $gameId, bool $rolled, bool $powerUsed = false): void
+    {
+        $this->db->run(
+            'UPDATE games SET turn_rolled = ?, turn_power_used = ? WHERE id = ?',
+            [$rolled, $powerUsed, $gameId],
+        );
     }
 
     /** Change la fin du tour en cours : dans $delayMs millisecondes (négatif = déjà passée). */

@@ -8,6 +8,9 @@ use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
 use Ludo\Rules\Move;
 use Ludo\Rules\PlayerState;
+use Ludo\Rules\Powers\ArcaneShield;
+use Ludo\Rules\Powers\PowerOption;
+use Ludo\Rules\Powers\PowerTarget;
 
 /**
  * Prépare ce que voit UN joueur (champ « game » du contrat). C'est ici que les
@@ -47,7 +50,12 @@ final class GameView
         $pawns = [];
 
         foreach ($player->pawns as $pawn => $progress) {
-            $pawns[] = ['pawn' => $pawn, 'character' => GameRules::CHARACTERS[$pawn], 'progress' => $progress];
+            $pawns[] = [
+                'pawn' => $pawn,
+                'character' => GameRules::CHARACTERS[$pawn],
+                'progress' => $progress,
+                'shielded' => ArcaneShield::covers($player, $pawn),
+            ];
         }
 
         return [
@@ -78,6 +86,8 @@ final class GameView
             'face' => $state->turn->face,
             'sixesInARow' => $state->turn->sixesInARow,
             'moves' => array_map($this->move(...), $state->moves()),
+            'powerUsed' => $state->turn->powerUsed,
+            'powers' => array_map($this->power(...), $state->powers()),
             'remainingMs' => max(0, min($remainingMs, GameRules::TURN_DURATION_MS)),
             'durationMs' => GameRules::TURN_DURATION_MS,
         ];
@@ -95,7 +105,29 @@ final class GameView
             'to' => $move->to,
             'bounced' => $move->bounced,
             'trot' => $move->trot,
+            'jump' => $move->jump,
             'captured' => $move->captured,
+        ];
+    }
+
+    /**
+     * Aperçu d'un pouvoir permis, avec le résultat de chaque cible.
+     *
+     * @return array<string, mixed>
+     */
+    private function power(PowerOption $option): array
+    {
+        return [
+            'power' => $option->power->value,
+            'pawn' => $option->pawn,
+            'targets' => array_map(fn (PowerTarget $target) => [
+                'playerId' => $target->playerId,
+                'pawn' => $target->pawn,
+                'to' => $target->to,
+                'targetTo' => $target->targetTo,
+                'captured' => $target->captured,
+                'resisted' => $target->resisted,
+            ], $option->targets),
         ];
     }
 }

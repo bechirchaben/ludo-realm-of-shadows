@@ -88,6 +88,15 @@ export const MAX_SIXES_IN_A_ROW = 3;
 // contrat. Les cartes en ajouteront, avec les écrans qui vont avec.
 export const TURN_STEPS = Object.freeze(["roll", "move"]);
 
+// Pouvoirs des héros que l'écran sait montrer (docs/api.md, règles 11 à 14) :
+// `id` est la valeur de `power` dans le contrat. Le Saut d'obstacle du Cheval n'en
+// fait pas partie : c'est un déplacement (`jump` dans `turn.moves`). Un pouvoir
+// inconnu, ajouté plus tard par le serveur, est ignoré.
+export const POWERS = Object.freeze([
+  Object.freeze({ id: "shieldBash", name: "Coup de bouclier" }),
+  Object.freeze({ id: "swap", name: "Échange téléporté" }),
+]);
+
 // Animation du lancer : durée totale (au plus 600 ms) et intervalle entre
 // deux changements de face affichés. Supprimée si l'utilisateur a demandé de
 // réduire les animations.
@@ -140,6 +149,9 @@ export const TIMER_LOW_MS = 10000;
 // Durée d'un pas (une case) et du retour à l'écurie d'un personnage capturé.
 export const PAWN_STEP_MS = 160;
 export const PAWN_CAPTURE_MS = 450;
+// Durée du déplacement d'un personnage repoussé ou échangé par un pouvoir : il
+// glisse d'un seul geste, sans passer case par case.
+export const PAWN_POWER_MS = 450;
 
 // Au-delà de cette durée d'animations en attente, on affiche directement
 // l'état du serveur : le retard ne s'accumule jamais.
