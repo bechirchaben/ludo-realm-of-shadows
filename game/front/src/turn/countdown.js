@@ -20,5 +20,8 @@ export const secondsLeft = (ms) => Math.ceil(ms / MS_PER_SECOND);
 
 export const isLow = (ms) => ms <= TIMER_LOW_MS;
 
+/** Alerte lue quand il reste peu de temps (annonceur de l'écran, fenêtre des attaques). */
+export const lowTimeText = (seconds) => `Plus que ${seconds} secondes.`;
+
 /** Part du temps restant, de 0 à 1, pour la barre. */
 export const remainingRatio = (ms, durationMs) => Math.min(1, ms / durationMs);

@@ -8,11 +8,12 @@ use Ludo\Rules\Board;
 use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
 use Ludo\Rules\PlayerState;
+use Ludo\Rules\Protection;
 use Ludo\Rules\RuleException;
 use Ludo\Rules\TurnStep;
 
 /**
- * Trouve les pouvoirs permis (Coup de bouclier, Échange) et leurs cibles. C'est le
+ * Trouve les pouvoirs permis (Coup de bouclier, Échange, Vol) et leurs cibles. C'est le
  * seul endroit où ils sont calculés : l'aperçu envoyé au joueur (turn.powers), le
  * contrôle de sa demande et le pouvoir joué viennent tous d'ici, comme MoveFinder
  * pour les déplacements.
@@ -48,6 +49,12 @@ final class PowerFinder
                         $targets[] = $result;
                     }
                 }
+            }
+
+            // Vol à la tire : on vole un joueur, pas un personnage. Un seul élément
+            // par adversaire volable, son premier personnage à portée.
+            if ($power === Power::Steal) {
+                $targets = self::firstPerPlayer($targets);
             }
 
             if ($targets !== []) {
@@ -117,8 +124,9 @@ final class PowerFinder
             return "Le personnage visé n'est pas sur le circuit (écurie, couloir ou arrivée).";
         }
 
-        if ($power === Power::ShieldBash && !$isOpponent) {
-            return 'Le Coup de bouclier vise seulement un adversaire.';
+        // Seul l'Échange peut viser un allié.
+        if ($power !== Power::Swap && !$isOpponent) {
+            return ucfirst("{$power->label()} vise seulement un adversaire.");
         }
 
         $distance = Board::distance(
@@ -131,17 +139,16 @@ final class PowerFinder
             return $outOfRange;
         }
 
-        if ($isOpponent && Board::isSafeSquare(Board::circuitSquare($target->seat, $targetFrom))) {
-            return 'Le personnage visé est sur une case protégée : les pouvoirs adverses ne peuvent pas le viser.';
-        }
+        $protection = $isOpponent ? Protection::reason($target, $targetPawn, 'les pouvoirs adverses') : null;
 
-        if ($isOpponent && ArcaneShield::covers($target, $targetPawn)) {
-            return 'Le personnage visé est protégé par la Protection arcanique de son Mage.';
+        if ($protection !== null) {
+            return $protection;
         }
 
         return match ($power) {
             Power::ShieldBash => ShieldBash::effect($state, $player, $target, $targetPawn),
             Power::Swap => Swap::effect($player, $target, $targetPawn),
+            Power::Steal => Steal::effect($player, $target, $targetPawn),
         };
     }
 
@@ -171,6 +178,27 @@ final class PowerFinder
                 ),
                 default => null,
             },
+            Power::Steal => $distance <= GameRules::STEAL_RANGE ? null : sprintf(
+                'Hors de portée : le Vol à la tire vise un adversaire à %d cases ou moins.',
+                GameRules::STEAL_RANGE,
+            ),
         };
+    }
+
+    /**
+     * Garde la première cible de chaque joueur visé.
+     *
+     * @param list<PowerTarget> $targets
+     * @return list<PowerTarget>
+     */
+    private static function firstPerPlayer(array $targets): array
+    {
+        $first = [];
+
+        foreach ($targets as $target) {
+            $first[$target->playerId] ??= $target;
+        }
+
+        return array_values($first);
     }
 }

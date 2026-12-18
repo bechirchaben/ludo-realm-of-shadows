@@ -77,7 +77,7 @@ final class GameEntry
             'token' => $entry['token'],
             'playerId' => $entry['playerId'],
             'game' => $this->view->build($game, $entry['playerId'], Clock::nowMs()),
-            'events' => $this->actions->findBetween($game->id, $since, $game->version),
+            'events' => $this->actions->findBetween($game->id, $since, $game->version, $entry['playerId']),
         ];
     }
 }

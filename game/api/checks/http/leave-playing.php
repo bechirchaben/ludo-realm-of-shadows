@@ -57,8 +57,9 @@ return [
             $state = $world->state($game, 1);
             $check->same([
                 'playerId' => $game['players'][1], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
-                'moves' => [], 'powerUsed' => false, 'powers' => [], 'durationMs' => 60_000,
-            ], array_diff_key($state['turn'], ['remainingMs' => 0]), 'tour');
+                'moves' => [], 'powerUsed' => false, 'powers' => [], 'cardPlayed' => false,
+                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'durationMs' => 60_000,
+            ], array_diff_key($state['turn'], ['remainingMs' => 0, 'cards' => []]), 'tour');
             $check->true($state['turn']['remainingMs'] > 55_000, 'minuteur neuf');
             $left = $state['players'][0];
             $check->same([true, $playerCount, 'Joueur 1'], [$left['left'], $left['rank'], $left['name']], 'joueur parti');
@@ -96,7 +97,10 @@ return [
         $check->same(204, $world->leave($game, 0)['status'], 'départ');
         $after = $world->state($game, 1);
         $check->same($before['version'] + 1, $after['version'], 'version');
+        // Ses cartes vont à la défausse.
+        $check->same($before['deck']['discarded'] + $before['players'][0]['handCount'], $after['deck']['discarded'], 'défausse');
         $before['players'][0]['left'] = true;
+        $before['players'][0]['handCount'] = 0;
         $check->same($before['players'], $after['players'], 'joueurs');
         unset($before['turn']['remainingMs'], $after['turn']['remainingMs']);
         $check->same($before['turn'], $after['turn'], 'tour');
@@ -127,7 +131,10 @@ return [
         )['json'];
         $check->same(['left'], array_column($synced['events'], 'type'), 'événements');
         $check->same(1, $synced['events'][0]['rank'], 'rang annoncé');
+        // Partie finie : le paquet n'est plus montré ; la main du partant va à la défausse.
+        $check->same([null, null], [$before['deck'], $synced['game']['deck']], 'paquet caché');
         $before['players'][0]['left'] = true;
+        $before['players'][0]['handCount'] = 0;
         $check->same($before['players'], $synced['game']['players'], 'joueurs');
         $check->same('finished', $synced['game']['status'], 'statut');
         $check->same(204, $world->leave($game, 1)['status'], 'dernier départ');

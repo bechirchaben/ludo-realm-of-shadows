@@ -3,22 +3,23 @@
 // Espace entre les colonnes.
 $gap: 1rem;
 
-// Largeur d'un panneau de côté : la place que le plateau laisse à chacun, entre le
-// minimum et le maximum.
-@function side-width($panels) {
-  @return clamp(
-    #{$side-panel-min-width},
-    (100% - #{$board-width}) / #{$panels} - #{$gap},
-    #{$side-panel-max-width}
-  );
+// Largeur d'une colonne de côté : sa part de la place que le plateau laisse, entre
+// son minimum et son maximum.
+@function side-width($share, $min, $max) {
+  @return clamp(#{$min}, (100% - #{$board-width}) * #{$share} - #{$gap}, #{$max});
 }
+
+// Colonne d'action (seule colonne de côté, ou à droite) et colonne d'information.
+$action-width-alone: side-width(1, $action-panel-min-width, $action-panel-max-width);
+$action-width: side-width($action-panel-share, $action-panel-min-width, $action-panel-max-width);
+$info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-panel-max-width);
 
 // Mise en page des écrans : en-tête en haut ; dessous, le plateau et ses panneaux.
 //
-// Écran de partie large : la colonne de droite s'arrête en bas de l'écran, pas en bas
-// du plateau. « Quitter la partie » y est donc visible sans défiler, sous les
-// panneaux, qui défilent dans leur colonne s'ils manquent de place. Le plateau et la
-// colonne des joueurs, eux, peuvent dépasser et faire défiler la page.
+// Écran de partie large : les colonnes de côté s'arrêtent en bas de l'écran, pas en
+// bas du plateau. « Quitter la partie » est donc visible sans défiler, sous les
+// panneaux, qui défilent dans leur colonne s'ils manquent de place. Le plateau, lui,
+// peut dépasser et faire défiler la page.
 .app {
   display: flex;
   flex-direction: column;
@@ -65,8 +66,10 @@ $gap: 1rem;
     font-size: 1.5rem;
   }
 
-  // Mobile : bandeaux, plateau, tour et dé, joueurs et journal, aide, quitter, l'un
-  // sous l'autre. Puis panneaux à droite ; puis joueurs à gauche, tour à droite.
+  // Mobile et tablette : bandeaux, plateau, colonne d'action (tour, dé, cartes,
+  // pouvoirs), colonne d'information (joueurs, journal, aides), aide du plateau,
+  // quitter, l'un sous l'autre. Écran large : les panneaux à droite du plateau. Grand
+  // écran : l'information à gauche, l'action à droite.
   &__main {
     flex: 1;
     display: grid;
@@ -90,14 +93,14 @@ $gap: 1rem;
         "top top" auto
         "center panels" #{$view}
         "center leave" auto
-        / minmax(0, #{$board-width}) #{side-width(1)};
+        / minmax(0, #{$board-width}) #{$action-width-alone};
 
       @media (min-width: $layout-three-columns-min) {
         grid-template:
           "top top top" auto
-          "players center turn" #{$view}
-          "players center leave" auto
-          / #{side-width(2)} minmax(0, #{$board-width}) #{side-width(2)};
+          "info center actions" #{$view}
+          "info center leave" auto
+          / #{$info-width} minmax(0, #{$board-width}) #{$action-width};
       }
     }
   }
@@ -202,14 +205,18 @@ $gap: 1rem;
   }
 
   @media (min-width: $layout-three-columns-min) {
-    &__side--turn {
+    &__side--actions {
       @include side-column;
 
-      grid-area: turn;
+      grid-area: actions;
     }
 
-    &__side--players {
-      grid-area: players;
+    // Va jusqu'en bas de l'écran : la marge du bas est la sienne. « Quitter la partie »
+    // est sous la colonne d'action, au bord droit de l'écran.
+    &__side--info {
+      @include side-column;
+
+      grid-area: info;
       padding-block-end: 0.5rem;
     }
   }

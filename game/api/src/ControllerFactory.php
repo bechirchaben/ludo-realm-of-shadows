@@ -15,6 +15,7 @@ use Ludo\Controllers\RematchGameController;
 use Ludo\Controllers\StartGameController;
 use Ludo\Database\ConnectionFactory;
 use Ludo\Dice\RandomDiceRoller;
+use Ludo\Dice\SecureRandomness;
 use Ludo\Game\ActionRepository;
 use Ludo\Game\GameEntry;
 use Ludo\Game\GameRepository;
@@ -65,13 +66,13 @@ final class ControllerFactory
             new GameRepository($db),
             $this->lockedGames($db),
             $this->entry($db),
-            new GameEngine(),
+            $this->engine(),
         );
     }
 
     private function leaving(Database $db): LeaveService
     {
-        return new LeaveService($db, new GameRepository($db), $this->lockedGames($db), new GameEngine());
+        return new LeaveService($db, new GameRepository($db), $this->lockedGames($db), $this->engine());
     }
 
     private function rematches(Database $db): RematchService
@@ -101,9 +102,17 @@ final class ControllerFactory
             $db,
             new GameRepository($db),
             new ActionRepository($db),
-            new GameEngine(),
+            $this->engine(),
             new GameView(),
             new RandomDiceRoller(),
         );
+    }
+
+    /**
+     * L'arbitre, avec le vrai hasard pour les cartes.
+     */
+    private function engine(): GameEngine
+    {
+        return new GameEngine(new SecureRandomness());
     }
 }

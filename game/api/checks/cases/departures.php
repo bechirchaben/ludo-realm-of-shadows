@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\SeededRandomness;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\GameState;
@@ -32,7 +33,7 @@ $leftSeats = fn (Table $table): array => array_keys(
 
 return [
     'En attente : le joueur disparaît et sa place redevient libre' => function (Checker $check) use ($waiting): void {
-        $outcome = (new GameEngine())->leave($waiting([1 => 10, 2 => 12, 3 => 11]), 11, 0);
+        $outcome = (new GameEngine(new SeededRandomness()))->leave($waiting([1 => 10, 2 => 12, 3 => 11]), 11, 0);
         $check->same([1, 2], array_keys($outcome->state->players), 'places restantes');
         $check->same(3, $outcome->state->nextFreeSeat(), 'place à redonner');
         $check->same(GameStatus::Waiting, $outcome->state->status, 'statut');
@@ -45,7 +46,7 @@ return [
     "En attente : l'hôte suivant est le plus ancien arrivé, pas la plus petite place" => function (
         Checker $check,
     ) use ($waiting): void {
-        $engine = new GameEngine();
+        $engine = new GameEngine(new SeededRandomness());
         // Arrivés dans l'ordre : places 1, 3, 2.
         $state = $waiting([1 => 10, 2 => 12, 3 => 11]);
         $check->same(10, $state->host()->id, 'créateur');
@@ -58,7 +59,7 @@ return [
         $check->same([3, 11], [$outcome->state->turn->seat, $outcome->events[0]->playerId], "l'hôte joue en premier");
     },
     'En attente : plus personne après le départ du dernier' => function (Checker $check) use ($waiting): void {
-        $check->same([], (new GameEngine())->leave($waiting([1 => 10]), 10, 0)->state->players, 'joueurs');
+        $check->same([], (new GameEngine(new SeededRandomness()))->leave($waiting([1 => 10]), 10, 0)->state->players, 'joueurs');
     },
     'À 2 : celui qui reste gagne, pendant son tour ou non' => function (Checker $check) use ($stable): void {
         foreach ([1 => 3, 3 => 1] as $leaver => $winner) {
@@ -83,7 +84,8 @@ return [
             $table = new Table([], $seats);
             $table->nowMs += 20_000;
             $table->leave(1);
-            $check->same(['left'], $table->eventTypes(), 'événements');
+            // Le joueur suivant commence son tour par la pioche.
+            $check->same(['left', 'cardDrawn'], $table->eventTypes(), 'événements');
             $check->same([2, 'roll'], [$table->activeSeat(), $table->step()], 'tour');
             $check->same($table->nowMs + 60_000, $table->state->turn->deadlineMs, 'échéance');
             $check->same([1], $leftSeats($table), 'joueurs partis');

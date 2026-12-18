@@ -24,17 +24,32 @@ return [
             $check->same(['playing', $version], [$state['status'], $state['version']], 'statut et version');
             $check->same($seats, array_column($state['players'], 'seat'), 'places');
             $check->same($game['players'][0], $state['hostId'], 'hôte');
-            $check->same([
-                ['type' => 'started', 'version' => $version, 'playerId' => $game['players'][0]],
-            ], $synced['events'], 'événements');
+            // 2 cartes pour chacun, puis 1 pour l'hôte qui commence. Le joueur qui lit
+            // (le joueur 1) ne voit que les noms de ses propres cartes.
+            $drawn = [];
+            foreach ($game['players'] as $index => $playerId) {
+                $drawn[] = ['cardDrawn', $playerId, 2, 'start', $index === 1];
+            }
+            $drawn[] = ['cardDrawn', $game['players'][0], 1, 'turn', false];
+            $check->same(
+                [['type' => 'started', 'version' => $version, 'playerId' => $game['players'][0]]],
+                array_slice($synced['events'], 0, 1),
+                'lancement',
+            );
+            $check->same($drawn, array_map(
+                fn (array $e) => [$e['type'], $e['playerId'], $e['count'], $e['reason'], $e['cards'] !== null],
+                array_slice($synced['events'], 1),
+            ), 'cartes distribuées');
+            $check->same(['remaining' => 11 - 2 * $playerCount - 1, 'discarded' => 0], $state['deck'], 'paquet');
 
             $remaining = $state['turn']['remainingMs'];
             $check->true($remaining > 55_000 && $remaining <= 60_000, "temps restant ($remaining)");
             unset($state['turn']['remainingMs']);
             $check->same([
                 'playerId' => $game['players'][0], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
-                'moves' => [], 'powerUsed' => false, 'powers' => [], 'durationMs' => 60_000,
-            ], $state['turn'], 'tour');
+                'moves' => [], 'powerUsed' => false, 'powers' => [], 'cardPlayed' => false, 'cards' => [],
+                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'durationMs' => 60_000,
+            ], $state['turn'], 'tour (vu par un joueur qui attend : aucune carte jouable)');
         }
     },
     "La réponse 204 n'annonce aucun type de contenu" => function (HttpWorld $world, Checker $check): void {

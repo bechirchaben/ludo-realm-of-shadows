@@ -25,6 +25,19 @@
     overflow-wrap: anywhere;
   }
 
+  // Effets des cartes sur ce tour (Dé pipé, tour en plus) : texte en gras, discret.
+  &__effects {
+    margin-block: 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    &:empty {
+      display: none;
+    }
+  }
+
   // Répète le journal, trop bas sur mobile ; inutile quand il est à côté.
   &__highlight {
     margin-block: 0.5rem 0;

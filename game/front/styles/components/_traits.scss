@@ -1,7 +1,8 @@
 @use "../abstracts" as *;
 
-// Aide repliable « Traits et pouvoirs des héros » : deux listes (une image, un nom
-// et une phrase), chacune sous un petit titre, puis une remarque.
+// Aides repliables « Traits et pouvoirs des héros » et « Les cartes Jour »
+// (src/players/traitsHelp.js, src/cards/cardsHelp.js) : des listes (une image, un nom
+// et une phrase), sous un petit titre, puis une remarque.
 .traits {
   @include panel;
 
@@ -58,6 +59,20 @@
     &--cell {
       position: relative;
       background-color: var(--path);
+    }
+
+    // Une carte : son image sur la couleur de sa sorte, comme dans la main
+    // (components/_day-card.scss).
+    &--card {
+      padding: 0.25rem;
+      border-radius: 0.25rem;
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    &--attack {
+      background-color: var(--text);
+      color: var(--surface);
     }
 
     // Un personnage protégé : son étincelle, comme sur le plateau.

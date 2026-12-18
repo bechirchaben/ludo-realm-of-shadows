@@ -9,7 +9,7 @@ proposées dans le document « Règles du jeu : décisions à trancher » (numé
 | 0 | Petits chevaux classiques | Fait |
 | 1 | Traits des héros, blocage, relance après une capture | Fait (15/12/2026) |
 | 2 | Pouvoirs des héros (un par tour) | Fait (17/12/2026) |
-| 3 | Cartes Jour | À faire |
+| 3 | Cartes Jour, Vol à la tire du Voleur | Fait (18/12/2026) |
 | 4 | Pièges | À faire |
 | 5 | Tour Nocturne et cartes Nuit | À faire |
 
@@ -58,11 +58,30 @@ ni dans le couloir). La distance se compte en cases du circuit, dans le sens le 
 | **Cheval** | *Saut d'obstacle* : il passe par-dessus le premier blocage adverse de son chemin. Il ne peut pas s'arrêter dessus | En le déplaçant, seulement si un blocage l'empêche de jouer |
 | **Chevalier** | *Coup de bouclier* : il repousse de 3 cases un adversaire juste à côté de lui (devant ou derrière). Si le repoussé tombe sur quelqu'un, il le capture, comme s'il y était arrivé normalement (sauf sur une étoile ou un départ, et sauf un Chevalier, protégé par son armure) | Avant de lancer le dé |
 | **Mage** | *Échange téléporté* : il échange sa place avec un héros (allié ou adverse) à 10 cases ou moins, pas sur sa propre case. Personne n'est capturé | Avant de lancer le dé |
-| **Voleur** | *Vol à la tire* : arrive avec les cartes (étape 3) | — |
+| **Voleur** | *Vol à la tire* : il prend une carte au hasard à un adversaire dont un héros est à 4 cases ou moins de lui (hors étoile ou départ, hors protection du Mage). Impossible si votre main est pleine | Avant de lancer le dé |
 
 On ne peut pas viser un adversaire posé sur une étoile ou un départ, ni un adversaire protégé par son Mage. Un héros repoussé
 ne recule jamais derrière sa case de départ. Un échange est impossible s'il ferait passer l'un des deux derrière sa case
 de départ ou plus loin que la case devant son couloir, ou s'il mettait un troisième héros d'un même joueur sur une case.
+
+## Cartes Jour
+
+- Au début de la partie, chacun reçoit **2 cartes**. Au début de **chacun de vos tours**, vous piochez **1 carte**
+  automatiquement. **Capturer** un héros adverse en le déplaçant fait piocher **1 carte en plus**.
+- **4 cartes au plus** en main : avec 4 cartes, on ne pioche pas.
+- Quand un joueur a rentré ses 4 héros (ou quitte la partie), ses cartes vont dans la défausse : elles reviennent en jeu.
+- Vos cartes sont **secrètes** : les autres voient seulement combien vous en avez.
+- **Une carte par tour**, avant de lancer le dé (en plus de votre pouvoir). Elle part ensuite à la défausse ; quand le
+  paquet est vide, la défausse est mélangée.
+
+| Carte | Effet |
+|---|---|
+| **Dé pipé** (×3) | Vous choisissez le résultat de votre prochain lancer (1 à 6). Un 6 choisi ne donne pas de relance. Il annule un Lancer maudit |
+| **Sprint double** (×2) | À la fin de ce tour, vous rejouez un tour complet (pioche comprise, 60 s neuves). Pas pendant ce tour en plus |
+| **Lancer maudit** (×3) | Le prochain lancer d'un adversaire est divisé par 2 (arrondi en dessous, au moins 1 : un 6 devient 3) |
+| **Poussée de force** (×3) | Un héros adverse, n'importe où, recule de 2 cases. Comme le Coup de bouclier : s'il tombe sur quelqu'un, il le capture (sauf étoile ou départ, sauf Chevalier) |
+
+Pas de Poussée de force sur un héros posé sur une étoile ou un départ, ni sur un héros protégé par son Mage.
 
 ## Arrivée
 

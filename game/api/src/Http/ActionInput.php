@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ludo\Http;
 
+use Ludo\Rules\Cards\Card;
 use Ludo\Rules\GameRules;
 use Ludo\Rules\Powers\Power;
 
@@ -15,20 +16,32 @@ final class ActionInput
     public const string ROLL = 'roll';
     public const string MOVE = 'move';
     public const string POWER = 'power';
+    public const string CARD = 'card';
 
     /** Champs attendus pour chaque type d'action, ni plus ni moins. */
     private const array FIELDS = [
         self::ROLL => ['type', 'version'],
         self::MOVE => ['type', 'version', 'pawn'],
         self::POWER => ['type', 'version', 'power', 'pawn', 'target'],
+        self::CARD => ['type', 'version', 'card'],
     ];
 
-    /** Champs attendus dans « target », ni plus ni moins. */
-    private const array TARGET_FIELDS = ['playerId', 'pawn'];
+    /** Champs en plus pour chaque carte, ni plus ni moins. */
+    private const array CARD_FIELDS = [
+        'loadedDice' => ['face'],
+        'doubleSprint' => [],
+        'cursedRoll' => ['target'],
+        'forcePush' => ['target'],
+    ];
+
+    /** Champs attendus dans « target », ni plus ni moins : un personnage, ou un joueur (Lancer maudit). */
+    private const array PAWN_TARGET = ['pawn', 'playerId'];
+    private const array PLAYER_TARGET = ['playerId'];
 
     /**
-     * @param Power|null $power seulement pour l'action « power », comme $target
-     * @param array{playerId: int, pawn: int}|null $target personnage visé
+     * @param Power|null $power seulement pour l'action « power »
+     * @param array{playerId: int, pawn?: int}|null $target personnage visé, ou joueur visé
+     * @param Card|null $card seulement pour l'action « card », comme $face
      */
     private function __construct(
         public readonly string $type,
@@ -36,6 +49,8 @@ final class ActionInput
         public readonly ?int $pawn,
         public readonly ?Power $power = null,
         public readonly ?array $target = null,
+        public readonly ?Card $card = null,
+        public readonly ?int $face = null,
     ) {
     }
 
@@ -51,9 +66,21 @@ final class ActionInput
             throw ApiError::invalidAction(['type']);
         }
 
+        $card = is_string($body['card'] ?? null) ? Card::tryFrom($body['card']) : null;
         $expected = self::FIELDS[$type];
+        $allowed = $expected;
+
+        if ($type === self::CARD && $card !== null) {
+            $expected = [...$expected, ...self::CARD_FIELDS[$card->value]];
+            $allowed = $expected;
+        } elseif ($type === self::CARD) {
+            // Carte inconnue : on ne sait pas quels champs elle demande. Seuls « card »
+            // et les champs qu'aucune carte ne demande sont en cause.
+            $allowed = [...$expected, ...array_merge(...array_values(self::CARD_FIELDS))];
+        }
+
         // Un champ en trop (une valeur de dé, par exemple) est refusé.
-        $invalid = array_map('strval', array_keys(array_diff_key($body, array_flip($expected))));
+        $invalid = array_map('strval', array_keys(array_diff_key($body, array_flip($allowed))));
 
         // is_int et non is_numeric : "41" et 41.5 doivent être refusés.
         $version = $body['version'] ?? null;
@@ -72,15 +99,29 @@ final class ActionInput
         }
 
         $target = $body['target'] ?? null;
-        if (in_array('target', $expected, true) && !self::isTarget($target)) {
+        $isCurse = $type === self::CARD && $card === Card::CursedRoll;
+        $targetFields = $isCurse ? self::PLAYER_TARGET : self::PAWN_TARGET;
+        if (in_array('target', $expected, true) && !self::isTarget($target, $targetFields)) {
             $invalid[] = 'target';
+        }
+
+        if ($type === self::CARD && $card === null) {
+            $invalid[] = 'card';
+        }
+
+        // Un entier : une face hors de 1 à 6 est refusée par la règle (ILLEGAL_CARD).
+        $face = $body['face'] ?? null;
+        if (in_array('face', $expected, true) && !is_int($face)) {
+            $invalid[] = 'face';
         }
 
         if ($invalid !== []) {
             throw ApiError::invalidAction($invalid);
         }
 
-        return new self($type, $version, $pawn, $power, $type === self::POWER ? $target : null);
+        $hasTarget = in_array('target', $expected, true);
+
+        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face);
     }
 
     /**
@@ -92,10 +133,12 @@ final class ActionInput
     }
 
     /**
-     * Un objet avec exactement « playerId » (entier) et « pawn » (numéro de
-     * personnage), dans n'importe quel ordre.
+     * Un objet avec exactement ces champs, dans n'importe quel ordre : « playerId »
+     * (entier) et, s'il est demandé, « pawn » (numéro de personnage).
+     *
+     * @param list<string> $fields champs attendus, rangés par ordre alphabétique
      */
-    private static function isTarget(mixed $target): bool
+    private static function isTarget(mixed $target, array $fields): bool
     {
         if (!is_array($target)) {
             return false;
@@ -103,11 +146,9 @@ final class ActionInput
 
         $keys = array_map('strval', array_keys($target));
         sort($keys);
-        $expected = self::TARGET_FIELDS;
-        sort($expected);
 
-        return $keys === $expected
+        return $keys === $fields
             && is_int($target['playerId'])
-            && self::isPawnNumber($target['pawn']);
+            && (!in_array('pawn', $fields, true) || self::isPawnNumber($target['pawn']));
     }
 }

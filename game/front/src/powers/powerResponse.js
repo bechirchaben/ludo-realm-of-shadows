@@ -50,17 +50,24 @@ export function readPowers(powers, playerIds) {
   return known;
 }
 
+// `stolen` (Vol à la tire seulement) : la carte volée, pour le voleur et le volé ;
+// null pour les autres joueurs, et pour les autres pouvoirs.
+const isStolen = (power, stolen) =>
+  stolen === null || (power === "steal" && typeof stolen === "string" && stolen.length > 0);
+
 /**
  * Champs propres à un événement `powerUsed`.
  * @returns {object|null} null si mal formé ou si le pouvoir est inconnu
  */
-export function readPowerEvent({ power, pawn, target, from, to, targetFrom, targetTo, captured, resisted }) {
+export function readPowerEvent({
+  power, pawn, target, from, to, targetFrom, targetTo, captured, resisted, stolen = null,
+}) {
   const valid = isKnownPower(power) && isPawn(pawn) && isPawnRef(target)
     && [from, to, targetFrom, targetTo].every(isOnCircuit)
-    && arePawnRefs(captured) && arePawnRefs(resisted);
+    && arePawnRefs(captured) && arePawnRefs(resisted) && isStolen(power, stolen);
   if (!valid) return null;
   return {
     power, pawn, target: readPawnRef(target), from, to, targetFrom, targetTo,
-    captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
+    captured: readPawnRefs(captured), resisted: readPawnRefs(resisted), stolen,
   };
 }

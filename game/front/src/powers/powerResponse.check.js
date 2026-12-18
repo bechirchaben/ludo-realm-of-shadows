@@ -14,7 +14,7 @@ function check(description, test) {
 
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, shielded = [false, false, false, false]) => ({
-  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false,
+  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount: 0, cursed: false,
   pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: shielded[pawn] })),
 });
 
@@ -36,9 +36,12 @@ const game = {
   ],
   turn: {
     playerId: 3, step: "roll", face: null, sixesInARow: 0, moves: [], powerUsed: false, powers,
+    cardPlayed: false, cards: [], loadedFace: null, bonus: false, sprintPending: false,
     remainingMs: 48200, durationMs: 60000,
   },
   lastRoll: null,
+  hand: [],
+  deck: { remaining: 5, discarded: 0 },
 };
 const change = (edit) => {
   const copy = structuredClone(game);
@@ -106,13 +109,22 @@ const bash = {
   type: "powerUsed", version: 42, playerId: 3, power: "shieldBash", pawn: 1, target: { playerId: 5, pawn: 2 },
   from: 13, to: 13, targetFrom: 12, targetTo: 9, captured: [{ playerId: 7, pawn: 0 }], resisted: [],
 };
+// Lu : `stolen` vaut null pour tout autre pouvoir que le Vol à la tire.
+const read = (event) => ({ ...event, stolen: null });
 
 check("événement powerUsed : lu, champs inconnus ignorés", () => {
   const swap = { ...bash, power: "swap", pawn: 2, target: { playerId: 5, pawn: 0 }, from: 20, to: 26,
     targetFrom: 12, targetTo: 18, captured: [] };
-  assert.deepEqual(readEvents([bash, swap]), [bash, swap]);
+  assert.deepEqual(readEvents([bash, swap]), [read(bash), read(swap)]);
   const extended = { ...bash, label: "x", target: { ...bash.target, name: "Bob" } };
-  assert.deepEqual(readEvents([extended]), [bash]);
+  assert.deepEqual(readEvents([extended]), [read(bash)]);
+});
+
+check("Vol à la tire : carte volée pour le voleur et le volé, null pour les autres", () => {
+  const steal = { ...bash, power: "steal", pawn: 3, from: 20, to: 20, targetFrom: 12, targetTo: 12, captured: [] };
+  assert.deepEqual(readEvents([{ ...steal, stolen: "loadedDice" }]), [{ ...steal, stolen: "loadedDice" }]);
+  assert.deepEqual(readEvents([{ ...steal, stolen: null }]), [{ ...steal, stolen: null }]);
+  assert.deepEqual(readEvents([{ ...steal, stolen: "" }, { ...steal, stolen: 3 }, { ...bash, stolen: "loadedDice" }]), []);
 });
 
 check("événement powerUsed mal formé ou pouvoir inconnu : laissé de côté", () => {
@@ -129,7 +141,7 @@ check("événement powerUsed mal formé ou pouvoir inconnu : laissé de côté",
     { ...bash, captured: null },
     { ...bash, resisted: [3] },
     bash,
-  ]), [bash]);
+  ]), [read(bash)]);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

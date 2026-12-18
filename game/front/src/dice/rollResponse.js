@@ -9,20 +9,20 @@ import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 const isFace = (value) => isInteger(value, 1, DICE_FACES);
 
 /**
- * Champs propres à un événement `rolled`.
+ * Champs propres à un événement `rolled`. `loaded` : face choisie par un Dé pipé ;
+ * `cursed` : face divisée par un Lancer maudit (absents avant les cartes : faux).
  * @returns {{face: number, extraRoll: boolean, sixesInARow: number,
- *   turnCancelled: boolean, noMovePossible: boolean}|null} null si mal formé
+ *   turnCancelled: boolean, noMovePossible: boolean, loaded: boolean, cursed: boolean}|null}
+ *   null si mal formé
  */
 export function readRoll(event) {
-  const valid = isObject(event)
-    && isFace(event.face)
-    && isBoolean(event.extraRoll)
-    && isInteger(event.sixesInARow, 0, MAX_SIXES_IN_A_ROW)
-    && isBoolean(event.turnCancelled)
-    && isBoolean(event.noMovePossible);
+  if (!isObject(event)) return null;
+  const { face, extraRoll, sixesInARow, turnCancelled, noMovePossible, loaded = false, cursed = false } = event;
+  const valid = isFace(face)
+    && isInteger(sixesInARow, 0, MAX_SIXES_IN_A_ROW)
+    && [extraRoll, turnCancelled, noMovePossible, loaded, cursed].every(isBoolean);
   if (!valid) return null;
-  const { face, extraRoll, sixesInARow, turnCancelled, noMovePossible } = event;
-  return { face, extraRoll, sixesInARow, turnCancelled, noMovePossible };
+  return { face, extraRoll, sixesInARow, turnCancelled, noMovePossible, loaded, cursed };
 }
 
 /**
@@ -37,6 +37,12 @@ export function readLastRoll(lastRoll) {
   return { playerId: lastRoll.playerId, face: lastRoll.face };
 }
 
+// Carte qui a décidé ou changé la face (« Vous avez fait 6, grâce au Dé pipé. »).
+const rollCause = ({ loaded, cursed }) => {
+  if (loaded) return ", grâce au Dé pipé";
+  return cursed ? ", divisé par 2 par le Lancer maudit" : "";
+};
+
 /**
  * Phrase d'un lancer, dite à celui qui joue (« Vous… ») ou aux autres. Le tour
  * arrêté est cité seul ; sinon « aucun déplacement », puis la relance, mais
@@ -45,7 +51,8 @@ export function readLastRoll(lastRoll) {
  * @param {{name: string, isYou: boolean}} player
  */
 export function describeRoll(roll, { name, isYou }) {
-  const sentences = [isYou ? `Vous avez fait ${roll.face}.` : `${name} a fait ${roll.face}.`];
+  const face = `${roll.face}${rollCause(roll)}.`;
+  const sentences = [isYou ? `Vous avez fait ${face}` : `${name} a fait ${face}`];
   if (roll.turnCancelled) {
     sentences.push("Troisième 6 de suite : le tour s'arrête.");
   } else if (roll.noMovePossible) {

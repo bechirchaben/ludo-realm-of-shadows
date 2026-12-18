@@ -1,10 +1,12 @@
-// Pouvoirs que je peux utiliser maintenant, un bouton par cible. Module pur,
-// vérifié par powerOptions.check.js. Tout vient de `turn.powers` (docs/api.md) :
-// le serveur a déjà choisi les cibles permises et calculé leur résultat.
+// Pouvoirs que je peux utiliser maintenant : un bloc par héros (un élément de
+// `turn.powers`), titré une fois, avec un bouton court par cible. Module pur, vérifié
+// par game/turnControls.check.js. Tout vient de `turn.powers` (docs/api.md) : le serveur
+// a déjà choisi les cibles permises et calculé leur résultat. Même forme que les blocs
+// des cartes (cards/cardOptions.js).
 
 import { placeOf } from "../board/pawnPath.js";
 import { canRoll, findPlayer, me, pawnOf } from "../game/gameState.js";
-import { powerChoiceText } from "./powerMessages.js";
+import { powerBlockName, powerBlockTitle, powerChoiceText } from "./powerMessages.js";
 
 /**
  * Cases à montrer en aperçu : l'arrivée de la cible et, pour un échange, celle
@@ -18,22 +20,25 @@ function previewPlaces(game, { power, pawn }, target) {
 
 /**
  * @param {object} game état lu par api/responses.js
- * @returns {Array<{key: string, power: string, pawn: number,
- *   target: {playerId: number, pawn: number}, campId: string, characterId: string,
- *   text: string, places: string[]}>} vide si le serveur n'attend pas mon lancer
+ * @returns {Array<{key: string, name: string, title: string, icon: string, compact: boolean,
+ *   options: Array<{key: string, text: string, action: object, places: string[]}>}>} vide si
+ *   le serveur n'attend pas mon lancer ; action : champs de l'action `power`
  */
 export function powerOptions(game) {
   if (!canRoll(game)) return [];
   const player = me(game);
-  return game.turn.powers.flatMap((power) => power.targets.map((target) => ({
-    // Nom unique du bouton, ex. « swap:2:5:0 » (pouvoir, personnage, cible).
-    key: `${power.power}:${power.pawn}:${target.playerId}:${target.pawn}`,
-    power: power.power,
-    pawn: power.pawn,
-    target: { playerId: target.playerId, pawn: target.pawn },
-    campId: player.camp,
-    characterId: pawnOf(player, power.pawn).character,
-    text: powerChoiceText(game, power, target),
-    places: previewPlaces(game, power, target),
-  })));
+  return game.turn.powers.map((power) => ({
+    key: `${power.power}:${power.pawn}`,
+    name: powerBlockName(game, power),
+    title: powerBlockTitle(game, power),
+    icon: pawnOf(player, power.pawn).character,
+    compact: false,
+    options: power.targets.map((target) => ({
+      // Nom unique du bouton, ex. « swap:2:5:0 » (pouvoir, personnage, cible).
+      key: `${power.power}:${power.pawn}:${target.playerId}:${target.pawn}`,
+      text: powerChoiceText(game, power, target),
+      action: { power: power.power, pawn: power.pawn, target: { playerId: target.playerId, pawn: target.pawn } },
+      places: previewPlaces(game, power, target),
+    })),
+  }));
 }

@@ -171,6 +171,41 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-18 — Présentation des cartes et des pouvoirs
+
+- **Besoin** (Florian, zone styles) : comprendre d'un coup d'œil ses cartes, ses pouvoirs disponibles, et les cartes
+  qu'un adversaire lui a jouées pendant son attente.
+- **Décision** : sans changer aucune règle ni le contrat d'API. Colonne d'action à droite du plateau (tour et dé, puis
+  paquet et main, puis « Pouvoirs des héros ») ; joueurs, journal et aides à gauche (Florian a préféré ce sens après
+  l'essai, le 18/12/2026). Les cartes en main deviennent de vraies cartes
+  jouables d'un clic ; les pouvoirs, une tuile par héros, en couleur si disponibles, en gris avec la raison écrite sinon.
+  Les **cartes d'attaque** (Lancer maudit, Poussée de force, et le Vol à la tire du Voleur) sont résumées dans une
+  fenêtre au début du tour du joueur visé, une seule fois ; le journal les annonce toujours tout de suite. Le minuteur
+  de 60 s continue pendant la fenêtre.
+- **Pourquoi** : en jouant, Florian a pris 5 boutons pour 5 cartes et n'a pas compris pourquoi un pouvoir manquait.
+- **Écarté** : le nom « cartes pièges », pour ne pas confondre avec les pièges du plateau (étape 4) ; cacher les
+  pouvoirs indisponibles (on ne saurait plus pourquoi ils manquent).
+
+## 2026-12-17 — Cartes Jour (étape 3)
+
+- **Besoin** (Florian) : ajouter les cartes Jour et le Vol à la tire du Voleur.
+- **Décisions de Florian** (17/12/2026, **à valider par Bach et @OTCHO00**) : pioche **automatique** au début du tour ; la
+  Poussée de force suit la règle du Coup de bouclier (le repoussé capture) au lieu de D35 ; le Dé pipé **annule** un Lancer
+  maudit. Rangement : un fichier PHP par carte (nom anglais, nom français et effet en commentaire au début), une seule
+  liste `cardList.js` côté écran.
+- **Repris des propositions** : 2 cartes au départ, main de 4 (D11), défausse mélangée (D12), carte avant le lancer (D7),
+  Dé pipé sans relance (D32), Sprint double (D33), Lancer maudit arrondi en dessous (D34), vol au hasard à 4 cases (D29),
+  carte en plus après une capture (texte officiel).
+- **Précisions du backend** (validées par l'agent principal) : l'hôte reçoit ses 2 cartes de départ puis pioche pour son
+  premier tour, comme chacun ; une malédiction reste tant que le joueur n'a pas lancé ; le vol est permis sur la case du
+  Voleur (« 4 cases ou moins ») ; aucun événement quand rien n'est pioché.
+- **Changement** (Florian, 18/12/2026, après essai) : un joueur classé met sa main dans la défausse, comme un joueur qui
+  part ; sinon ses cartes sortent du jeu et le paquet peut se vider. Et les boutons des cartes et des pouvoirs sont
+  regroupés par carte ou par héros (titre, puis les cibles), car un bouton par cible faisait croire à des cartes en trop.
+- **Paquet de l'étape 3** : 11 cartes (D31 sans les pièges ni Éclipse, qui arrivent aux étapes 4 et 5).
+- **Information cachée** (règle d'équipe 4) : la main et les cartes piochées ou volées ne sont envoyées qu'au joueur
+  concerné, y compris dans les événements.
+
 ## 2026-12-17 — Pouvoirs des héros (étape 2)
 
 - **Besoin** (Florian) : ajouter les pouvoirs actifs des héros (règles officielles de l'équipe, section 2).

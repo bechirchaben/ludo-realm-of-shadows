@@ -1,7 +1,8 @@
-// Panneau « Tour » : à qui de jouer, ce qui est attendu, le temps restant et le
-// dernier fait marquant, les mêmes pour tous les joueurs.
+// Panneau « Tour » : à qui de jouer, ce qui est attendu, les effets des cartes sur
+// ce tour, le temps restant et le dernier fait marquant, les mêmes pour tous les joueurs.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
+import { turnEffects } from "../cards/cardMessages.js";
 import { activePlayer, isMyTurn } from "../game/gameState.js";
 import { turnInstruction, turnTitle } from "../game/gameMessages.js";
 import { TurnTimer } from "./turnTimer.js";
@@ -44,6 +45,13 @@ export class TurnPanel extends Component {
           children: [game && turnTitle(game)],
         },
         { tag: "p", props: { class: "turn-panel__instruction" }, children: [game && turnInstruction(game)] },
+        // Dé pipé, tour en plus… : en toutes lettres. Pas de région aria-live : la carte
+        // jouée est déjà annoncée.
+        {
+          tag: "p",
+          props: { class: "turn-panel__effects" },
+          children: [game ? turnEffects(game).join(" · ") : ""],
+        },
         { tag: TurnTimer, props: { store, onLow } },
         // Sur mobile, le journal est plus bas. Pas de région aria-live : l'annonceur
         // l'a déjà lu.

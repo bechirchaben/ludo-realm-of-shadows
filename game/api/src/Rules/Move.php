@@ -30,4 +30,26 @@ final class Move
         public readonly array $resisted,
     ) {
     }
+
+    /**
+     * Champs de l'événement « moved » qui raconte ce déplacement.
+     *
+     * @param bool $extraRoll le même joueur relance ensuite
+     * @return array<string, mixed>
+     */
+    public function eventData(bool $extraRoll): array
+    {
+        return [
+            'pawn' => $this->pawn,
+            'from' => $this->from,
+            'to' => $this->to,
+            'bounced' => $this->bounced,
+            'trot' => $this->trot,
+            'jump' => $this->jump,
+            'captured' => $this->captured,
+            'resisted' => $this->resisted,
+            'arrived' => $this->to === GameRules::HOME,
+            'extraRoll' => $extraRoll,
+        ];
+    }
 }

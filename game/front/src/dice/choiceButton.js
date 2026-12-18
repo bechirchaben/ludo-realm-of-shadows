@@ -1,6 +1,7 @@
-// Bouton d'un choix du panneau « Dé » : un personnage à déplacer ou un pouvoir à
-// utiliser. Pictogramme du personnage sur la couleur du camp, puis l'action en
-// toutes lettres, qui sert aussi de nom accessible (components/_dice-panel.scss).
+// Bouton d'un personnage à déplacer, dans le panneau « Dé ». Pictogramme sur la couleur
+// du camp, puis l'action en toutes lettres, qui sert aussi de nom accessible
+// (components/_dice-panel.scss). Les cartes et les pouvoirs ont leurs choix
+// (ui/choiceList.js).
 
 import { Icon } from "../board/icons.js";
 
@@ -10,15 +11,16 @@ import { Icon } from "../board/icons.js";
  * @param {{
  *   data: object,
  *   campId: string,
- *   characterId: string,
+ *   icon: string,
  *   text: string,
  *   isBusy: boolean,
  *   onChoose: () => void,
  *   onPreview: (isShown: boolean) => void
  * }} props data : attributs data-* qui retrouvent le bouton, ex. { dataPawn: "1" } ;
+ *   icon : nom du pictogramme (board/icons.js), ex. « horse » ;
  *   onPreview : survol ou focus (vrai), puis leur fin (faux)
  */
-export function ChoiceButton({ data, campId, characterId, text, isBusy, onChoose, onPreview }) {
+export function ChoiceButton({ data, campId, icon, text, isBusy, onChoose, onPreview }) {
   return {
     tag: "button",
     props: {
@@ -36,8 +38,8 @@ export function ChoiceButton({ data, campId, characterId, text, isBusy, onChoose
     children: [
       {
         tag: "span",
-        props: { class: "choice__icon", dataIcon: characterId, "aria-hidden": "true" },
-        children: [{ tag: Icon, props: { name: characterId } }],
+        props: { class: "choice__icon", dataIcon: icon, "aria-hidden": "true" },
+        children: [{ tag: Icon, props: { name: icon } }],
       },
       { tag: "span", props: { class: "choice__text" }, children: [text] },
     ],

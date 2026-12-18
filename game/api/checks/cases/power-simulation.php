@@ -1,7 +1,7 @@
 <?php
 
-// Parties complètes jouées au hasard AVEC les pouvoirs : Coup de bouclier et
-// Échange choisis au hasard parmi ceux proposés, demandes de pouvoir au hasard
+// Parties complètes jouées au hasard AVEC les pouvoirs : Coup de bouclier, Échange
+// et Vol à la tire choisis au hasard parmi ceux proposés, demandes de pouvoir au hasard
 // (souvent illégales), Saut du Cheval quand il est proposé. Les pouvoirs sont
 // recalculés à part (PowerInvariants), les déplacements aussi (GameInvariants).
 //
@@ -13,6 +13,7 @@ declare(strict_types=1);
 use Ludo\Checks\Checker;
 use Ludo\Checks\GameInvariants;
 use Ludo\Checks\PowerInvariants;
+use Ludo\Checks\RandomStarts;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
@@ -56,6 +57,19 @@ $playPower = function (Checker $check, PowerInvariants $powers, Table $table, ar
     }
     $check->same($expected, array_map(fn ($player) => $player->pawns, $table->state->players), 'positions');
 
+    // Vol : une carte de la main du volé passe à la fin de celle du Voleur, et son
+    // nom n'est donné qu'à eux deux.
+    if ($power === 'steal') {
+        $event = $table->events[0];
+        $thiefHand = $table->state->players[$seat]->hand;
+        $victimBefore = $before->players[$targetSeat]->hand;
+        $check->same([$seat * 10, $targetSeat * 10], $event->readers, 'lecteurs du vol');
+        $check->same($event->secret['stolen'], end($thiefHand)->value, 'carte volée');
+        $check->same([...$before->players[$seat]->hand, end($thiefHand)], $thiefHand, 'main du Voleur');
+        $check->same(count($victimBefore) - 1, count($table->state->players[$targetSeat]->hand), 'main du volé');
+        $check->true(in_array(end($thiefHand), $victimBefore, true), 'carte prise au volé');
+    }
+
     // Le tour ne change pas, sauf le pouvoir utilisé : pas de relance, même minuteur.
     $turn = $table->state->turn;
     $check->same(
@@ -69,7 +83,7 @@ $playPower = function (Checker $check, PowerInvariants $powers, Table $table, ar
 
 /** Demande de pouvoir tirée au hasard : [pouvoir, personnage, place visée, personnage visé]. */
 $randomRequest = fn (Randomizer $random): array => [
-    ['shieldBash', 'swap'][$random->getInt(0, 1)],
+    ['shieldBash', 'swap', 'steal'][$random->getInt(0, 2)],
     $random->getInt(0, 3),
     $random->getInt(1, 4),
     $random->getInt(0, 3),
@@ -90,31 +104,6 @@ $proposedRequest = function (GameState $state, Randomizer $random): array {
     return [$option->power->value, $option->pawn, intdiv($target->playerId, 10), $target->pawn];
 };
 
-/**
- * Départ groupé au hasard : chaque personnage à l'écurie, ou sur une des cases
- * communes 28 à 40, que tous les camps parcourent. Les personnages se croisent alors
- * souvent : blocages, cibles et piles de 3 apparaissent bien plus qu'en partant
- * tous de l'écurie.
- */
-$clustered = function (Randomizer $random, array $seats): array {
-    $positions = [];
-
-    foreach ($seats as $seat) {
-        for ($pawn = 0; $pawn < 4; $pawn++) {
-            $square = $random->getInt(28, 40);
-            $progress = ($square - 14 * ($seat - 1) + 56) % 56;
-            $positions[$seat][] = $random->getInt(1, 5) === 1 ? null : $progress;
-        }
-
-        // Une fois sur deux, le Voleur rejoint le Cheval : un blocage de plus.
-        if ($random->getInt(0, 1) === 1) {
-            $positions[$seat][3] = $positions[$seat][0];
-        }
-    }
-
-    return $positions;
-};
-
 $cases = [];
 
 foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
@@ -127,12 +116,11 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $playPower,
         $randomRequest,
         $proposedRequest,
-        $clustered,
     ): void {
         $moves = new GameInvariants($check);
         $powers = new PowerInvariants($check);
         $totals = [
-            'shieldBash' => 0, 'swap' => 0, 'échange entre alliés' => 0, 'captures par le bouclier' => 0,
+            'shieldBash' => 0, 'swap' => 0, 'steal' => 0, 'échange entre alliés' => 0, 'captures par le bouclier' => 0,
             'armures contre le bouclier' => 0, 'piles de 3' => 0, 'sauts' => 0, 'demandes au hasard acceptées' => 0,
             'ILLEGAL_POWER' => 0, 'WRONG_STEP' => 0,
         ];
@@ -140,7 +128,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         for ($seed = 1; $seed <= $gameCount; $seed++) {
             $random = new Randomizer(new Mt19937($seed));
             // Une partie sur deux part de l'écurie, l'autre d'un départ groupé.
-            $table = new Table($seed % 2 === 0 ? $clustered($random, $seats) : [], $seats);
+            $table = new Table($seed % 2 === 0 ? RandomStarts::clustered($random, $seats) : [], $seats);
             $actions = 0;
 
             while ($table->state->status === GameStatus::Playing) {

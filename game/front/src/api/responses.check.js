@@ -15,14 +15,17 @@ function check(description, test) {
 
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress = [null, null, null, null]) => ({
-  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false,
+  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount: 0, cursed: false,
   pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false })),
 });
 
 // Exemple du contrat, complété à 4 joueurs.
 const game = {
   id: 12, code: "K7M2QX", status: "playing", version: 41, you: 3, hostId: 3, rematch: false,
-  players: [player(3, 1, "red", [12, null, 57, 60]), player(4, 2, "blue"), player(5, 3, "green"), player(6, 4, "pink")],
+  players: [
+    { ...player(3, 1, "red", [12, null, 57, 60]), handCount: 2 },
+    { ...player(4, 2, "blue"), handCount: 4, cursed: true }, player(5, 3, "green"), player(6, 4, "pink"),
+  ],
   turn: {
     playerId: 3, step: "move", face: 6, sixesInARow: 1,
     moves: [
@@ -31,11 +34,18 @@ const game = {
     ],
     powerUsed: false,
     powers: [],
+    cardPlayed: false,
+    cards: [],
+    loadedFace: null, bonus: false, sprintPending: false,
     remainingMs: 48200, durationMs: 60000,
   },
   lastRoll: { playerId: 3, face: 6 },
+  hand: ["loadedDice", "forcePush"],
+  deck: { remaining: 6, discarded: 1 },
 };
-const waiting = { ...game, status: "waiting", players: [player(3, 1, "red")], turn: null, lastRoll: null };
+const waiting = {
+  ...game, status: "waiting", players: [player(3, 1, "red")], turn: null, lastRoll: null, hand: [], deck: null,
+};
 
 check("l'exemple du contrat est lu tel quel", () => {
   assert.deepEqual(readGame(game), game);
@@ -45,7 +55,8 @@ check("l'exemple du contrat est lu tel quel", () => {
 check("les champs inconnus sont ignorés, à tous les niveaux", () => {
   const extended = structuredClone(game);
   extended.night = true;
-  extended.turn.cards = [1];
+  extended.turn.traps = [1];
+  extended.deck.order = ["forcePush"];
   extended.turn.movablePawns = [0, 1];
   extended.turn.moves[0].resisted = [];
   extended.turn.moves[0].captured[0].name = "Bob";
@@ -60,7 +71,7 @@ check("partie à 2 ou 3 joueurs : lue, même avec une place vide entre deux", ()
     assert.deepEqual(readGame({ ...game, players }), { ...game, players });
   }
   // L'hôte n'est pas forcément le joueur de cette fenêtre.
-  assert.equal(readGame({ ...game, you: 5 }).hostId, 3);
+  assert.equal(readGame({ ...game, you: 5, hand: [] }).hostId, 3);
 });
 
 check("joueur parti et partie relancée : lus", () => {
@@ -118,6 +129,20 @@ check("un état hors contrat est refusé", () => {
     change((g) => { g.rematch = null; }),
     change((g) => { g.players.push(player(7, 4, "pink")); }),
     change((g) => { g.lastRoll = { playerId: 3 }; }),
+    change((g) => { delete g.players[1].handCount; }),
+    change((g) => { g.players[1].handCount = 5; }),
+    change((g) => { g.players[1].cursed = 1; }),
+    change((g) => { delete g.hand; }),
+    change((g) => { g.hand = ["loadedDice"]; }), // pas autant que mon nombre de cartes
+    change((g) => { g.hand = ["loadedDice", 3]; }),
+    change((g) => { g.deck = null; }), // partie en cours sans paquet
+    change((g) => { g.deck.remaining = -1; }),
+    change((g) => { delete g.deck.discarded; }),
+    change((g) => { delete g.turn.cardPlayed; }),
+    change((g) => { delete g.turn.cards; }),
+    change((g) => { g.turn.loadedFace = 7; }),
+    change((g) => { g.turn.bonus = null; }),
+    change((g) => { delete g.turn.sprintPending; }),
   ];
   broken.forEach((value, index) => assert.throws(() => readGame(value), `cas ${index}`));
 });
@@ -131,7 +156,8 @@ check("événements : les 9 types du contrat sont lus", () => {
   const events = [
     { type: "joined", version: 1, playerId: 3 },
     { type: "started", version: 4, playerId: 3 },
-    { type: "rolled", version: 39, playerId: 3, face: 6, extraRoll: true, sixesInARow: 1, turnCancelled: false, noMovePossible: false },
+    { type: "rolled", version: 39, playerId: 3, face: 6, extraRoll: true, sixesInARow: 1, turnCancelled: false,
+      noMovePossible: false, loaded: false, cursed: false },
     moved,
     { ...moved, from: 51, to: 51, bounced: true },
     { type: "timedOut", version: 41, playerId: 3 },

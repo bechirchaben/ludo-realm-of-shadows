@@ -1,0 +1,139 @@
+@use "../abstracts" as *;
+
+// Panneau « Pouvoirs des héros » (src/powers/powerPanel.js) : une tuile par héros,
+// son image sur la couleur de mon camp, son nom, son pouvoir et son état écrit.
+//   --ready : un bouton, bord et lueur de la couleur principale
+//   --off   : grisée, bord en tirets, la raison écrite
+//   --info  : le Saut du Cheval, expliqué (bord pointillé)
+//   --used  : le pouvoir que je viens d'utiliser (« Utilisé ce tour »)
+// Sans cadre autour : les tuiles ont le leur.
+.power-panel {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.5rem;
+
+  &__title {
+    margin-block: 0;
+    padding-block-end: 0.25rem;
+    border-block-end: 2px solid var(--text-secondary);
+    line-height: 1.2;
+  }
+
+  &__intro {
+    margin-block: 0;
+    font-size: 0.875rem;
+  }
+
+  // Même grille que la main : deux tuiles par rangée, ou les quatre.
+  &__tiles {
+    @include hand-grid;
+  }
+}
+
+.power-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  // Le nom du pouvoir sur toute la largeur : il ne se coupe pas au milieu d'un mot.
+  grid-template-areas:
+    "icon hero"
+    "name name"
+    "status status";
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: $control-min-height;
+  padding: 0.5rem;
+  border: 2px solid var(--text-secondary);
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.3;
+  text-align: start;
+
+  &__icon {
+    grid-area: icon;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.375rem;
+    border-radius: 50%;
+    background-color: var(--camp);
+    color: var(--on-camp);
+  }
+
+  &__hero {
+    grid-area: hero;
+    font-size: 0.875rem;
+  }
+
+  &__name {
+    grid-area: name;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  &__status {
+    grid-area: status;
+    margin-block-start: 0.25rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  &--ready {
+    border: 3px solid var(--primary);
+    box-shadow: 0 0 0.75rem color-mix(in srgb, var(--primary) 55%, transparent);
+    cursor: pointer;
+
+    .power-tile__status {
+      font-weight: 700;
+    }
+
+    &:not([aria-disabled="true"]):hover {
+      background-color: var(--safe);
+    }
+
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
+
+    &[aria-expanded="true"] {
+      outline: 3px solid var(--primary);
+      outline-offset: -1px;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    // Lueur qui respire doucement, quelques fois puis s'arrête (moins de 5 secondes),
+    // seulement si les animations sont permises.
+    @media (prefers-reduced-motion: no-preference) {
+      animation: power-glow $power-glow-duration ease-in-out $power-glow-count alternate;
+    }
+  }
+
+  &--off {
+    border-style: dashed;
+
+    .power-tile__icon {
+      background-color: var(--text-secondary);
+      color: var(--surface);
+    }
+  }
+
+  &--info {
+    border-style: dotted;
+  }
+
+  &--used .power-tile__status::before {
+    content: "✓ " / "";
+  }
+}
+
+@keyframes power-glow {
+  to {
+    box-shadow: 0 0 1.25rem color-mix(in srgb, var(--primary) 80%, transparent);
+  }
+}

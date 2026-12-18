@@ -22,7 +22,11 @@ export const createGameStore = () => createStore({
     canRoll: false,
     isBusy: false, // envoi ou animation en cours : les choix ne répondent plus
     choices: [], // personnages à jouer : [{ pawn, campId, characterId, text }]
-    powers: [], // pouvoirs avant le lancer, un par cible : [{ key, campId, characterId, text }]
+    // Avant le lancer, un bloc par héros qui peut utiliser son pouvoir, et par carte
+    // jouable : [{ key, name, title, icon, compact, campId, options: [{ key, text }] }].
+    // Ses choix s'ouvrent sous la tuile du héros ou sous la carte (ui/choiceList.js).
+    powers: [],
+    cards: [],
     message: null, // refus ou panne (ui/panelMessage.js)
     version: null, // version de la partie à laquelle correspondent ces commandes
   },
@@ -39,5 +43,7 @@ export const createGameStore = () => createStore({
   focus: null, // { on: "waiting" | "turn" | "dice" | "choice" | "result" | "leave", pawn? }
   leaveRequest: null, // {} : ouvrir la fenêtre « Quitter »
   announcement: null, // { text } à lire par les lecteurs d'écran
+  drawn: null, // { count, version } : je viens de piocher (animation de la main)
+  attackNews: null, // { attacks } : attaques reçues, à montrer (cards/attackNews.js)
   slides: [], // personnages à faire glisser : [{ campId, pawn, progress, ms }]
 });

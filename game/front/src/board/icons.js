@@ -37,6 +37,38 @@ const ICONS = Object.freeze({
     d: "M12 1 14 4V14H10V4Z M6.5 14H17.5V16H6.5Z M11 16H13V20.5H11Z"
       + "M10.5 22a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0Z",
   },
+  // Cartes Jour (cards/cardList.js) : un pictogramme par carte, sous son id.
+  // Dé pipé : un dé, ses cinq points en creux.
+  loadedDice: {
+    evenodd: true,
+    d: "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"
+      + "M6.4 8a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z M14.4 8a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z"
+      + "M10.4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z"
+      + "M6.4 16a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z M14.4 16a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z",
+  },
+  // Sprint double : deux flèches pleines vers l'avant.
+  doubleSprint: {
+    evenodd: false,
+    d: "M2 5 11 12 2 19Z M12 5 21 12 12 19Z",
+  },
+  // Lancer maudit : crâne, yeux et dents en creux.
+  cursedRoll: {
+    evenodd: true,
+    d: "M12 2C7 2 3.5 5.5 3.5 10c0 2.7 1.3 4.8 3.3 6V20a1 1 0 0 0 1 1h8.4a1 1 0 0 0 1-1v-4"
+      + "c2-1.2 3.3-3.3 3.3-6C20.5 5.5 17 2 12 2Z"
+      + "M6.8 10.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0Z M12.8 10.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0Z"
+      + "M10 17.5h1.2V21H10Z M12.8 17.5H14V21h-1.2Z",
+  },
+  // Poussée de force : grosse flèche vers l'arrière, et deux traits de vitesse.
+  forcePush: {
+    evenodd: false,
+    d: "M2 12 10 4V8.5H15V15.5H10V20Z M17 8.5H19V15.5H17Z M20.5 8.5H22V15.5H20.5Z",
+  },
+  // Croissant de lune : le dos des cartes Jour (charte « Clair de lune »).
+  moon: {
+    evenodd: false,
+    d: "M14 2A10 10 0 1 0 22 16 8 8 0 0 1 14 2Z",
+  },
   // Étoile à 5 branches : réservée aux cases sécurisées.
   star: {
     evenodd: false,

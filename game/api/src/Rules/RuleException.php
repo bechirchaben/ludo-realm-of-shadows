@@ -14,6 +14,7 @@ final class RuleException extends \RuntimeException
     public const string WRONG_STEP = 'WRONG_STEP';
     public const string ILLEGAL_MOVE = 'ILLEGAL_MOVE';
     public const string ILLEGAL_POWER = 'ILLEGAL_POWER';
+    public const string ILLEGAL_CARD = 'ILLEGAL_CARD';
 
     public function __construct(public readonly string $ruleCode, string $message)
     {

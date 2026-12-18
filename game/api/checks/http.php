@@ -26,8 +26,11 @@ $world = new HttpWorld(
 try {
     $groups = [
         'lobby', 'start', 'state', 'actions', 'arrival', 'traits', 'leave-waiting', 'leave-playing', 'rematch',
-        'powers', 'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
+        'powers', 'cards', 'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
     ];
+
+    // Un nom de groupe en argument ne lance que celui-là : php http.php cards
+    $groups = isset($argv[1]) ? array_values(array_intersect($groups, [$argv[1]])) : $groups;
 
     foreach ($groups as $group) {
         echo PHP_EOL, $group, PHP_EOL;

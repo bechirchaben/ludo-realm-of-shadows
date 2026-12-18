@@ -7,20 +7,27 @@ namespace Ludo\Rules\Powers;
 use Ludo\Rules\EventType;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
+use Ludo\Rules\Randomness;
 
 /**
  * Applique un pouvoir déjà accepté par PowerFinder : les personnages changent de
- * place, et l'événement « powerUsed » raconte ce qui s'est passé. L'étape du tour
- * et le minuteur ne changent pas, et personne ne relance.
+ * place (ou une carte change de main), et l'événement « powerUsed » raconte ce qui
+ * s'est passé. L'étape du tour et le minuteur ne changent pas, et personne ne relance.
  */
 final class PowerEffect
 {
     /**
      * @param GameState $state copie de l'état, modifiée ici
      * @param int $pawn personnage qui utilise le pouvoir
+     * @param Randomness $random pour choisir la carte volée
      */
-    public static function apply(GameState $state, Power $power, int $pawn, PowerTarget $result): GameEvent
-    {
+    public static function apply(
+        GameState $state,
+        Power $power,
+        int $pawn,
+        PowerTarget $result,
+        Randomness $random,
+    ): GameEvent {
         $player = $state->activePlayer();
         $target = $state->presentPlayer($result->playerId);
         $from = $player->pawns[$pawn];
@@ -36,8 +43,7 @@ final class PowerEffect
         }
 
         $state->turn->powerUsed = true;
-
-        return new GameEvent(EventType::PowerUsed, $player->id, [
+        $data = [
             'power' => $power->value,
             'pawn' => $pawn,
             'target' => ['playerId' => $result->playerId, 'pawn' => $result->pawn],
@@ -47,6 +53,18 @@ final class PowerEffect
             'targetTo' => $result->targetTo,
             'captured' => $result->captured,
             'resisted' => $result->resisted,
+        ];
+
+        if ($power !== Power::Steal) {
+            return new GameEvent(EventType::PowerUsed, $player->id, $data);
+        }
+
+        // La carte volée n'est montrée qu'au Voleur et au volé (« stolen »).
+        $stolen = Steal::take($player, $target, $random);
+
+        return new GameEvent(EventType::PowerUsed, $player->id, $data, ['stolen' => $stolen->value], [
+            $player->id,
+            $target->id,
         ]);
     }
 }

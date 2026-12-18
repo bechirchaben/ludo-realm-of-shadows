@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ludo\Rules;
 
+use Ludo\Rules\Cards\Card;
+use Ludo\Rules\Cards\CardFinder;
+use Ludo\Rules\Cards\CardOption;
 use Ludo\Rules\Powers\PowerFinder;
 use Ludo\Rules\Powers\PowerOption;
 
@@ -15,6 +18,9 @@ final class GameState
     /**
      * @param array<int, PlayerState> $players rangés par place (1 à 4) ; des places
      *        peuvent manquer (1 et 3 à deux joueurs)
+     * @param list<Card>|null $deck Paquet Jour, la carte du dessus en premier ; null
+     *        tant que la partie n'est pas lancée. Son ordre n'est jamais envoyé
+     * @param list<Card> $discard défausse, dans l'ordre où les cartes y sont arrivées
      */
     public function __construct(
         public GameStatus $status,
@@ -22,6 +28,8 @@ final class GameState
         public ?Turn $turn = null,
         public ?int $lastRollSeat = null,
         public ?int $lastRollFace = null,
+        public ?array $deck = null,
+        public array $discard = [],
     ) {
     }
 
@@ -109,5 +117,13 @@ final class GameState
     public function powers(): array
     {
         return PowerFinder::available($this);
+    }
+
+    /**
+     * @return list<CardOption> cartes que le joueur actif peut jouer maintenant
+     */
+    public function cards(): array
+    {
+        return CardFinder::available($this);
     }
 }

@@ -8,6 +8,7 @@ use App\Lib\Database\Database;
 use Ludo\Dice\RandomDiceRoller;
 use Ludo\Http\ActionInput;
 use Ludo\Http\ApiError;
+use Ludo\Rules\Cards\CardPlay;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\Outcome;
 use Ludo\Rules\RuleException;
@@ -111,7 +112,7 @@ final class PlayService
     }
 
     /**
-     * Une nouvelle sorte d'action (carte, capacité) s'ajoute ici et dans ActionInput.
+     * Une nouvelle sorte d'action s'ajoute ici et dans ActionInput.
      */
     private function resolve(ActionInput $action, GameRecord $game, int $playerId): Outcome
     {
@@ -128,6 +129,12 @@ final class PlayService
                 $action->target['playerId'],
                 $action->target['pawn'],
             ),
+            ActionInput::CARD => $this->engine->card($game->state, $playerId, new CardPlay(
+                $action->card,
+                $action->face,
+                $action->target['playerId'] ?? null,
+                $action->target['pawn'] ?? null,
+            )),
         };
     }
 
@@ -140,7 +147,9 @@ final class PlayService
             'changed' => true,
             'game' => $this->view->build($game, $player->playerId, Clock::nowMs()),
             // Sans « since », le navigateur découvre la partie : rien à animer.
-            'events' => $since === null ? [] : $this->actions->findBetween($game->id, $since, $game->version),
+            'events' => $since === null
+                ? []
+                : $this->actions->findBetween($game->id, $since, $game->version, $player->playerId),
         ];
     }
 }

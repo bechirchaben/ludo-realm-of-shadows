@@ -223,12 +223,15 @@ final class HttpWorld
         }
     }
 
-    /** Comme si le joueur actif venait de lancer cette face : il doit choisir un personnage. */
+    /**
+     * Comme si le joueur actif venait de lancer cette face : il doit choisir un
+     * personnage. Un 6 compte comme un vrai 6 (pas celui d'un Dé pipé) : relance.
+     */
     public function setFaceToPlay(int $gameId, int $face): void
     {
         $this->db->run(
-            "UPDATE games SET turn_step = 'move', turn_face = ?, turn_rolled = true WHERE id = ?",
-            [$face, $gameId],
+            "UPDATE games SET turn_step = 'move', turn_face = ?, turn_sixes = ?, turn_rolled = true WHERE id = ?",
+            [$face, $face === 6 ? 1 : 0, $gameId],
         );
     }
 

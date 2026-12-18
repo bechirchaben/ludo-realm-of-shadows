@@ -61,8 +61,8 @@
 
 ## Partie de Ludo (détaillée)
 
-> Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage, et le 17/12/2026 par les pouvoirs des héros
-> (`docs/regles.md`). **Sans** cartes ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
+> Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage, le 17/12/2026 par les pouvoirs des héros, puis
+> par les cartes Jour (`docs/regles.md`). **Sans** pièges ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
 
@@ -163,6 +163,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   "players": [
     {
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
+      "handCount": 2, "cursed": false,
       "pawns": [
         { "pawn": 0, "character": "horse", "progress": 12, "shielded": false },
         { "pawn": 1, "character": "knight", "progress": null, "shielded": false },
@@ -179,9 +180,14 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
     ],
     "powerUsed": false,
     "powers": [],
+    "cardPlayed": false,
+    "cards": [],
+    "loadedFace": null, "bonus": false, "sprintPending": false,
     "remainingMs": 48200, "durationMs": 60000
   },
-  "lastRoll": { "playerId": 3, "face": 6 }
+  "lastRoll": { "playerId": 3, "face": 6 },
+  "hand": ["loadedDice", "forcePush"],
+  "deck": { "remaining": 6, "discarded": 1 }
 }
 ```
 
@@ -204,6 +210,15 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `turn.powers` | Pouvoirs utilisables **maintenant** (voir ci-dessous) ; vide sauf pendant `roll`, avant le premier lancer du tour, si `powerUsed` est faux. Seulement les personnages qui ont au moins une cible |
 | `turn.remainingMs` | Temps restant **calculé par le serveur** au moment de la réponse. Le navigateur fait défiler ce temps sans se fier à son horloge |
 | `lastRoll` | Dernier lancer de la partie, `null` avant le premier |
+| `hand` | **Les cartes du joueur `you` seulement**, dans l'ordre où il les a reçues (0 à 4 noms de cartes, règle 16). Jamais celles des autres |
+| `players[].handCount` | Nombre de cartes en main de chaque joueur (0 à 4) : c'est tout ce qu'on sait des mains adverses |
+| `players[].cursed` | Vrai si un Lancer maudit attend ce joueur : son prochain lancer sera divisé par 2 (règle 21) |
+| `deck` | `remaining` : cartes encore dans le Paquet Jour ; `discarded` : cartes dans la défausse. `null` quand la partie n'est pas en cours (`waiting`, `finished`) |
+| `turn.cardPlayed` | Vrai si le joueur a déjà joué une carte pendant ce tour |
+| `turn.cards` | Cartes jouables **maintenant** par le joueur `you` (voir « Cartes Jour ») ; vide pour les autres joueurs, et sauf pendant `roll` avant le premier lancer du tour si `cardPlayed` est faux |
+| `turn.loadedFace` | Face choisie par un Dé pipé pour le prochain lancer de ce tour, sinon `null` |
+| `turn.bonus` | Vrai si ce tour est le tour en plus donné par un Sprint double |
+| `turn.sprintPending` | Vrai si un Sprint double a été joué pendant ce tour : le même joueur rejouera un tour complet ensuite |
 
 **`turn.powers`** : un élément par personnage qui peut utiliser son pouvoir, dans l'ordre des `pawn`, avec toutes ses
 cibles permises et leur résultat déjà calculé. Comme `moves`, le navigateur les **affiche** sans les recalculer.
@@ -221,7 +236,7 @@ cibles permises et leur résultat déjà calculé. Comme `moves`, le navigateur 
 
 | Champ | Sens |
 |---|---|
-| `power` | `shieldBash` (Coup de bouclier, Chevalier, règle 13) ou `swap` (Échange téléporté, Mage, règle 14) |
+| `power` | `shieldBash` (Coup de bouclier, Chevalier, règle 13), `swap` (Échange téléporté, Mage, règle 14) ou `steal` (Vol à la tire, Voleur, règle 23) |
 | `pawn` | Le personnage du joueur qui utilise le pouvoir |
 | `targets[].playerId`, `targets[].pawn` | Rangés par place, puis par personnage. Le personnage visé (un adversaire pour `shieldBash`, n'importe quel autre personnage pour `swap`) |
 | `targets[].to` | Position (`progress`) **du personnage qui utilise le pouvoir** après l'effet : inchangée pour `shieldBash` |
@@ -236,9 +251,13 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 |---|---|---|
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
-| `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible` | Un lancer |
+| `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible`, `loaded`, `cursed` | Un lancer (`loaded` : face choisie par un Dé pipé ; `cursed` : face divisée par un Lancer maudit) |
 | `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
-| `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash` ou `swap`). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
+| `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash`, `swap` ou `steal` ; pour `steal`, en plus `stolen`, voir plus bas). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
+| `cardDrawn` | `count`, `cards`, `reason` | Ce joueur reçoit `count` cartes (`reason` : `start` au lancement, `turn` au début de son tour, `capture` après une capture). `cards` : leurs noms **pour lui seul**, `null` pour les autres joueurs |
+| `cardPlayed` | `card`, et selon la carte `face`, `target`, `targetFrom`, `targetTo`, `captured`, `resisted` | Une carte jouée, visible de tous (règles 18 à 22) |
+| `deckShuffled` | `count` | La défausse est mélangée pour refaire le Paquet Jour (`playerId` : celui qui allait piocher) |
+| `bonusTurn` | — | Ce joueur commence le tour en plus de son Sprint double |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
 | `finished` | `rank` | Ce joueur a rentré ses 4 personnages |
 | `left` | `name`, `rank` | Un joueur quitte la partie. `rank` : sa place, ou `null` pendant `waiting`, où il n'est plus dans `players` (d'où `name`) |
@@ -248,7 +267,9 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 Un navigateur ignore les champs et les types qu'il ne connaît pas. Les `moved` enregistrés avant le 13/12/2026 au soir
 n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien plateau de 52 cases. Ceux d'avant les
 traits des héros (14/12/2026) n'ont ni `trot`, ni `extraRoll` (absents : faux), ni `resisted` (absent : liste vide).
-Ceux d'avant les pouvoirs (17/12/2026) n'ont pas `jump` (absent : faux).
+Ceux d'avant les pouvoirs (17/12/2026) n'ont pas `jump` (absent : faux). Les `rolled` d'avant les cartes n'ont ni `loaded`
+ni `cursed` (absents : faux). Un `powerUsed` de type `steal` porte en plus `stolen` : le nom de la carte volée pour le
+voleur et le volé, `null` pour les autres.
 
 ### Jouer : `POST /api/games/{id}/actions`
 
@@ -257,7 +278,10 @@ Ceux d'avant les pouvoirs (17/12/2026) n'ont pas `jump` (absent : faux).
 - Déplacer : `{ "type": "move", "version": 42, "pawn": 0 }`, avec `pawn` de 0 à 3 (toujours un de ses propres
   personnages : l'identité vient du jeton).
 - Pouvoir : `{ "type": "power", "version": 42, "power": "swap", "pawn": 2, "target": { "playerId": 5, "pawn": 0 } }`.
-  `power` : `shieldBash` ou `swap` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). Le Saut du Cheval
+- Carte : `{ "type": "card", "version": 42, "card": "loadedDice", "face": 6 }`. Champs selon la carte, et aucun autre :
+  `loadedDice` → `face` (1 à 6) ; `doubleSprint` → rien ; `cursedRoll` → `target: { "playerId" }` ; `forcePush` →
+  `target: { "playerId", "pawn" }`.
+  `power` : `shieldBash`, `swap` ou `steal` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). Le Saut du Cheval
   n'a pas d'action à lui : c'est un `move` dont l'élément de `turn.moves` a `jump` vrai.
 - `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
   valeur de dé, par exemple) est refusé.
@@ -348,7 +372,61 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
     troisième personnage d'un même joueur sur une case. Il passe par-dessus les blocages et ne capture personne.
 15. **Protection arcanique** (Mage, automatique) : un Mage posé sur une **case protégée** protège les personnages de
     **son** joueur à 3 cases ou moins, lui compris (`shielded` vrai). Ils ne peuvent pas être visés par les pouvoirs
-    adverses (plus tard aussi par les cartes d'attaque). Elle ne protège pas d'une capture par déplacement.
+    adverses ni par la Poussée de force. Elle ne protège pas d'une capture par déplacement, ni du Lancer maudit (il vise un joueur).
+
+### Cartes Jour
+
+Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes dans l'API : `loadedDice` (Dé pipé),
+`doubleSprint` (Sprint double), `cursedRoll` (Lancer maudit), `forcePush` (Poussée de force).
+
+**`turn.cards`** : un élément par **sorte** de carte de la main qu'on peut jouer maintenant (deux Dés pipés : un seul
+élément), dans l'ordre de `hand`, avec ses cibles permises et leur résultat déjà calculé. Le navigateur les affiche.
+
+```json
+"cards": [
+  { "card": "loadedDice", "faces": [1, 2, 3, 4, 5, 6] },
+  { "card": "doubleSprint" },
+  { "card": "cursedRoll", "targets": [{ "playerId": 5 }, { "playerId": 7 }] },
+  { "card": "forcePush", "targets": [
+    { "playerId": 5, "pawn": 2, "targetTo": 16, "captured": [], "resisted": [] }
+  ] }
+]
+```
+
+16. **Paquet Jour** : 11 cartes, Dé pipé ×3, Sprint double ×2, Lancer maudit ×3, Poussée de force ×3 (les pièges et
+    Éclipse viendront aux étapes 4 et 5). Le serveur le mélange au lancement de la partie et chaque joueur reçoit
+    **2 cartes** (`cardDrawn`, `reason: "start"`). **Main : 4 cartes au plus** ; avec 4 cartes, on ne pioche pas (la
+    carte reste dans le paquet). Paquet vide au moment de piocher : la défausse est mélangée pour le refaire
+    (`deckShuffled`) ; si elle est vide aussi, on ne pioche pas. Les cartes jouées vont à la défausse. Un joueur qui
+    quitte la partie **ou qui vient d'être classé** (événement `finished`) met sa main dans la défausse (`handCount` 0). Les tirages (mélange, pioche, vol) sont faits par le serveur
+    (`random_int`) et enregistrés dans `actions`.
+17. **Pioche** : automatique, **1 carte au début de chaque tour** (tour en plus du Sprint double compris), pas après
+    une relance. **Capture** par un déplacement : 1 carte en plus, en même temps que la relance. Pas de carte pour une
+    capture faite par un repoussé (Coup de bouclier, Poussée de force).
+18. **Jouer une carte** : **une seule par tour**, pendant `roll`, **avant le premier lancer du tour** (comme les pouvoirs,
+    et en plus du pouvoir du tour), dans l'ordre qu'on veut. Ni l'étape ni le minuteur ne changent. La carte jouée part à
+    la défausse. Les cartes `cursedRoll` et `forcePush` sans cible permise ne sont pas proposées.
+19. **Dé pipé** (`loadedDice`, `face` 1 à 6) : le prochain lancer de ce tour donne cette face (`loaded` vrai). Il annule
+    un Lancer maudit qui attendait ce joueur (`cursed` repasse à faux). Un 6 choisi sort de l'écurie, avance de 6 et
+    perce l'armure du Chevalier, mais **ne donne pas de relance** et ne compte pas dans `sixesInARow`. Le trot
+    s'applique à la face choisie.
+20. **Sprint double** (`doubleSprint`) : quand ce tour s'arrête (fin normale, troisième 6 ou temps écoulé), le même
+    joueur **rejoue un tour complet** : pioche, carte, pouvoir, lancer, nouveau minuteur de 60 s (`bonusTurn`). Pas
+    jouable pendant ce tour en plus (`turn.bonus`). Rien si le joueur a fini ou est parti entre-temps.
+21. **Lancer maudit** (`cursedRoll`, `target.playerId`) : vise un adversaire encore en jeu (ni classé ni parti) qui n'est
+    pas déjà maudit. Le **premier lancer qu'il fera ensuite** (un tour fini sans lancer ne l'efface pas) est divisé par 2, arrondi à l'inférieur, au moins 1
+    (1, 2, 3 → 1 ; 4, 5 → 2 ; 6 → 3) : `cursed` vrai, et un 6 devenu 3 ne donne pas de relance. Annulé par un Dé pipé.
+22. **Poussée de force** (`forcePush`, `target` personnage) : vise un personnage adverse du circuit, à n'importe quelle
+    distance, ni sur une case protégée ni `shielded`. Il recule de **2 cases**, avec exactement la règle du Coup de
+    bouclier pour le reste (règle 13 : jamais moins que 0, capture sur une case non protégée, armure, aucune relance).
+23. **Vol à la tire** (Voleur, pouvoir `steal`, règle 11) : `target` est un personnage adverse du circuit à **4 cases ou
+    moins** du Voleur, ni sur une case protégée ni `shielded`, dont le joueur a au moins une carte ; la main du Voleur doit
+    avoir moins de 4 cartes. Le Voleur prend **une carte au hasard** de ce joueur (`stolen`). Dans `turn.powers`, un seul
+    élément de `targets` par adversaire volable (son premier personnage à portée) ; `to` et `targetTo` ne changent pas,
+    `captured` et `resisted` sont vides. Le serveur accepte tout personnage de ce joueur qui remplit les conditions.
+
+**Information cachée** : `hand` et le contenu des cartes piochées ou volées ne sont envoyés **qu'au joueur concerné**
+(et au volé pour `stolen`), dans l'état comme dans les événements. L'ordre du paquet n'est jamais envoyé.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
 
@@ -360,8 +438,9 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
 | 4 | 422 | `INVALID_ACTION` | Corps invalide, type inconnu, champ manquant, mal typé ou en trop (`details.fields` : noms des champs en cause) |
 | 5 | 403 | `NOT_YOUR_TURN` | Ce n'est pas le tour de ce joueur |
 | 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
-| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, déplacer pendant `roll`, ou pouvoir après le premier lancer du tour |
+| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, déplacer pendant `roll`, ou pouvoir ou carte après le premier lancer du tour |
 | 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face (face, couloir, blocage ou case pleine) |
+| 8 | 422 | `ILLEGAL_CARD` | Carte refusée (pas dans la main, déjà une carte jouée ce tour, cible ou face interdite) ; `message` dit pourquoi |
 | 8 | 422 | `ILLEGAL_POWER` | Pouvoir refusé (déjà utilisé ce tour, mauvais personnage, personnage hors du circuit, cible inconnue, hors de portée, protégée ou interdite) ; `message` dit pourquoi. `target.pawn` hors de 0 à 3 : 422 `INVALID_ACTION` |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
@@ -378,8 +457,8 @@ Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FO
 
 ### Prévu pour la suite
 
-Les cartes ajouteront les étapes `draw` et `action` avant `roll` ; les cartes, le Vol à la tire du Voleur et le Tour
-Nocturne ajouteront des types d'action et d'événement.
+Les pièges (étape 4) et le Tour Nocturne avec le Paquet Nuit (étape 5) ajouteront des cartes, des types d'action et
+d'événement. La pioche reste automatique : pas d'étape `draw`.
 
 ## Administration (outils no code)
 

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ludo\Rules\Cards;
+
+use Ludo\Rules\EventType;
+use Ludo\Rules\GameEvent;
+use Ludo\Rules\GameState;
+
+/**
+ * Joue une carte déjà acceptée par CardFinder : elle part de la main à la
+ * défausse, son effet s'applique, et l'événement « cardPlayed » (visible de tous)
+ * raconte ce qui s'est passé. L'étape du tour et le minuteur ne changent pas.
+ */
+final class CardEffect
+{
+    /**
+     * @param GameState $state copie de l'état, modifiée ici
+     * @param CardTarget|null $target cible donnée par CardFinder::one()
+     */
+    public static function apply(GameState $state, CardPlay $play, ?CardTarget $target): GameEvent
+    {
+        $player = $state->activePlayer();
+
+        Deck::discard($state, $player, $play->card);
+        $state->turn->cardPlayed = true;
+
+        $fields = match ($play->card) {
+            Card::LoadedDice => LoadedDice::play($state, $play->face),
+            Card::DoubleSprint => DoubleSprint::play($state),
+            Card::CursedRoll => CursedRoll::play($state, $target),
+            Card::ForcePush => ForcePush::play($state, $target),
+        };
+
+        return new GameEvent(EventType::CardPlayed, $player->id, ['card' => $play->card->value] + $fields);
+    }
+}

@@ -1,0 +1,73 @@
+@use "../abstracts" as *;
+
+// Fenêtre « Vous avez été touché ! » (src/cards/attackDialog.js) : au milieu de
+// l'écran, les attaques l'une sous l'autre (la carte, puis la phrase), le temps qui
+// reste, puis « J'ai compris ». Le reste de la page est assombri.
+.attack-dialog {
+  @include panel;
+
+  // Le reset du framework retire la marge qui centre un <dialog>.
+  margin: auto;
+  width: min(#{$attack-dialog-max-width}, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border: 3px solid var(--text);
+  color: var(--text);
+
+  &::backdrop {
+    background-color: color-mix(in srgb, black $backdrop-opacity, transparent);
+  }
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  &__list {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  // La carte à gauche, la phrase à droite, même sur un téléphone de 320 px.
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    perspective: 40rem;
+  }
+
+  &__card {
+    flex: none;
+    width: $day-card-dialog-width;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    margin-block: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__timer {
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--border);
+  }
+
+  &__turn {
+    margin-block: 0 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  &__close {
+    width: 100%;
+    text-align: center;
+    min-height: $control-min-height;
+    margin-block-start: 1rem;
+    border-radius: $radius;
+    font-weight: 700;
+  }
+}

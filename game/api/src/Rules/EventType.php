@@ -11,6 +11,10 @@ enum EventType: string
     case Rolled = 'rolled';
     case Moved = 'moved';
     case PowerUsed = 'powerUsed';
+    case CardDrawn = 'cardDrawn';
+    case CardPlayed = 'cardPlayed';
+    case DeckShuffled = 'deckShuffled';
+    case BonusTurn = 'bonusTurn';
     case TimedOut = 'timedOut';
     case Finished = 'finished';
     case Left = 'left';
@@ -22,6 +26,14 @@ enum EventType: string
      */
     public function isAutomatic(): bool
     {
-        return in_array($this, [self::TimedOut, self::Finished, self::GameOver], true);
+        return in_array($this, [
+            self::TimedOut,
+            self::Finished,
+            self::GameOver,
+            // La pioche, le mélange et le tour en plus se font tout seuls.
+            self::CardDrawn,
+            self::DeckShuffled,
+            self::BonusTurn,
+        ], true);
     }
 }

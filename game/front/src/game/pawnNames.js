@@ -23,5 +23,17 @@ export function ownedName(game, { playerId, pawn }) {
   return owner.id === game.you ? `votre ${name}` : `le ${name} ${ofName(owner.name)}`;
 }
 
+/**
+ * Personnage visé, sans article, pour un bouton court : « Mage de Bob », « Votre Mage ».
+ * @param {object} game
+ * @param {{playerId: number, pawn: number}} ref
+ */
+export function targetName(game, { playerId, pawn }) {
+  const owner = findPlayer(game, playerId);
+  if (!owner) return "Personnage";
+  const name = characterName(owner, pawn);
+  return owner.id === game.you ? `Votre ${name}` : `${name} ${ofName(owner.name)}`;
+}
+
 /** Plusieurs personnages, ex. « le Mage de Bob et votre Voleur ». */
 export const ownedNames = (game, refs) => listOf(refs.map((ref) => ownedName(game, ref)));

@@ -1,0 +1,215 @@
+@use "../abstracts" as *;
+
+// Carte Jour (src/cards/cardFace.js), dans la main et dans la fenêtre des attaques :
+// sa sorte en toutes lettres, son image, son nom, son effet, puis son état.
+// Deux sortes, jamais reconnues à la couleur seule : le mot (« Attaque », « Pour
+// vous »), l'image, et le bord (double pour une attaque, plein pour soi).
+//   jouable  : un bouton qui brille ; ouvert : ses choix sont juste après
+//   --off    : grisée, non cliquable, avec la raison écrite
+.day-card {
+  // Couleurs de la sorte : fond et texte de l'étiquette et de l'image.
+  --kind: var(--primary);
+  --on-kind: var(--on-primary);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: $control-min-height;
+  padding: 0.5rem;
+  border: 3px solid var(--kind);
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.3;
+
+  &--attack {
+    --kind: var(--text);
+    --on-kind: var(--surface);
+
+    border-style: double;
+    border-width: 5px;
+  }
+
+  &__kind {
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    background-color: var(--kind);
+    color: var(--on-kind);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  &__art {
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--kind);
+    color: var(--on-kind);
+  }
+
+  // Le reset du framework met chaque élément à gauche : le texte de la carte est centré ici.
+  &__name,
+  &__text,
+  &__status {
+    text-align: center;
+  }
+
+  &__name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  &__text,
+  &__status {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  &__text:empty {
+    display: none;
+  }
+
+  // En bas de la carte : ce qu'un clic fera, ou pourquoi elle attend.
+  &__status {
+    margin-block-start: auto;
+    padding-block-start: 0.25rem;
+    border-block-start: 1px solid var(--border);
+    align-self: stretch;
+    font-weight: 700;
+  }
+
+  // Jouable : légère lueur magique ; au survol, la carte se soulève.
+  @at-root button#{&} {
+    box-shadow: 0 0 0.75rem color-mix(in srgb, var(--primary) 55%, transparent);
+    cursor: pointer;
+
+    &:not([aria-disabled="true"]):hover {
+      background-color: var(--safe);
+      translate: 0 -2px;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
+
+    &[aria-expanded="true"] {
+      outline: 3px solid var(--primary);
+      outline-offset: -1px;
+    }
+
+    // Le contour de focus de la charte passe devant celui de la carte ouverte.
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate var(--duration-fast);
+    }
+  }
+
+  // Indisponible : bord en tirets, image grise. Le texte garde tout son contraste.
+  &--off {
+    border-style: dashed;
+    border-width: 2px;
+    border-color: var(--text-secondary);
+
+    .day-card__kind,
+    .day-card__art {
+      background-color: var(--text-secondary);
+      color: var(--surface);
+    }
+  }
+
+  // Pioche (src/cards/handPanel.js) : la carte part du paquet (décalage --draw-x,
+  // --draw-y), arrive, puis se retourne : son dos la couvre jusqu'au retournement.
+  // Durées données par le JS (config/constants.js).
+  &[data-drawn] {
+    z-index: 1;
+    animation: day-card-draw var(--draw-ms) ease-out var(--draw-delay, 0ms) backwards;
+
+    &::after {
+      @include card-back;
+
+      content: "";
+      position: absolute;
+      inset: -3px;
+      animation: day-card-back var(--draw-ms) linear var(--draw-delay, 0ms) backwards;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  // Fenêtre des attaques : la carte se retourne, l'une après l'autre.
+  &--revealed {
+    animation: day-card-reveal $card-reveal-duration ease-out calc(var(--reveal-index, 0) * #{$card-reveal-stagger}) backwards;
+  }
+
+  // Réduire les animations : rien ne bouge ni ne se retourne, la carte apparaît.
+  @media (prefers-reduced-motion: reduce) {
+    &[data-drawn] {
+      animation: day-card-appear var(--appear-ms) ease-out;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    &--revealed {
+      animation: day-card-appear $card-reveal-duration ease-out;
+    }
+  }
+}
+
+@keyframes day-card-draw {
+  from {
+    transform: translate(var(--draw-x), var(--draw-y)) scale(0.6);
+  }
+
+  55% {
+    transform: none;
+  }
+
+  75% {
+    transform: rotateY(90deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+// Le dos reste visible jusqu'au milieu du retournement (carte de profil), puis disparaît.
+@keyframes day-card-back {
+  0%,
+  75% {
+    opacity: 1;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes day-card-reveal {
+  from {
+    transform: rotateY(90deg) scale(0.8);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes day-card-appear {
+  from {
+    opacity: 0;
+  }
+}

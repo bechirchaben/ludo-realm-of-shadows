@@ -98,7 +98,18 @@ foreach ([2, 3, 4] as $playerCount) {
             if ($state['version'] % 10 === 0) {
                 $path = "/games/{$game['id']}/state?since={$before['version']}";
                 $other = $world->api->call('GET', $path, $game['tokens'][($player + 1) % $playerCount])['json'];
-                $check->same($answer['json']['events'], $other['events'], 'mêmes événements pour les autres');
+                // Mêmes événements, sauf le nom des cartes piochées : chacun ne voit que les siennes.
+                $reader = $game['players'][($player + 1) % $playerCount];
+                $hide = fn (array $events): array => array_map(
+                    fn (array $e) => $e['type'] === 'cardDrawn' ? array_replace($e, ['cards' => null]) : $e,
+                    $events,
+                );
+                $check->same($hide($answer['json']['events']), $hide($other['events']), 'mêmes événements pour les autres');
+                foreach ($other['events'] as $event) {
+                    if ($event['type'] === 'cardDrawn') {
+                        $check->same($event['playerId'] === $reader, $event['cards'] !== null, 'cartes piochées : seulement les siennes');
+                    }
+                }
                 $check->same($readBoard($state), $readBoard($other['game']), 'même plateau pour les autres');
             }
         }

@@ -12,12 +12,19 @@ import {
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
 
+/**
+ * Un personnage glisse d'un seul geste : pouvoir (le Vol à la tire ne déplace
+ * personne) ou Poussée de force.
+ */
+const isSlide = (event) => (event.type === "powerUsed" && event.power !== "steal")
+  || (event.type === "cardPlayed" && event.card === "forcePush");
+
 /** Durée des animations d'une liste d'événements. */
 export function animationDuration(events) {
   return events.reduce((total, event) => {
     if (event.type === "rolled") return total + DICE_ROLL_ANIMATION_MS;
     const captureTime = event.captured?.length > 0 ? PAWN_CAPTURE_MS : 0;
-    if (event.type === "powerUsed") return total + PAWN_POWER_MS + captureTime;
+    if (isSlide(event)) return total + PAWN_POWER_MS + captureTime;
     if (event.type !== "moved") return total;
     return total + progressSteps(event.from, event.to, event.bounced).length * PAWN_STEP_MS
       + captureTime;

@@ -25,6 +25,8 @@ export class TurnTimer extends Component {
     // subscribe et pas followStore : le compte repart à chaque état reçu, même si
     // c'est le même joueur et la même durée.
     props.store.subscribe(this.restart, { signal: this.signal });
+    // Minuteur ajouté en cours de partie (fenêtre des attaques) : il part de l'état connu.
+    this.restart(props.store.getState());
   }
 
   restart = ({ game, receivedAt }) => {

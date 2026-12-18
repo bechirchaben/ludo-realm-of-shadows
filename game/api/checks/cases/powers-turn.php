@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\SeededRandomness;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\Powers\Power;
@@ -86,7 +87,7 @@ return [
     },
     "Ce n'est pas son tour : 403 avant tout le reste" => function (Checker $check): void {
         $table = new Table([1 => [null, 20, null, null], 2 => [null, 7, null, null]]);
-        $engine = new GameEngine();
+        $engine = new GameEngine(new SeededRandomness());
         $check->refused('NOT_YOUR_TURN', fn () => $engine->power($table->state, 20, Power::ShieldBash, 1, 10, 1));
     },
     'Distance : sens le plus court, en passant de la case 55 à la case 0' => function (Checker $check): void {

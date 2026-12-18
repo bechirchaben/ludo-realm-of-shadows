@@ -1,6 +1,6 @@
 # Suivi du projet
 
-Dernière mise à jour : 17 décembre 2026 (sprint 1).
+Dernière mise à jour : 18 décembre 2026 (sprint 1).
 
 ## Avancement du plan
 
@@ -14,7 +14,7 @@ Dernière mise à jour : 17 décembre 2026 (sprint 1).
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
-| 8 | Cartes, capacités, Tour Nocturne | En cours — 5 étapes (`docs/regles.md`) ; étapes 1 (traits, blocage) et 2 (pouvoirs des héros) faites, à valider en équipe |
+| 8 | Cartes, capacités, Tour Nocturne | En cours — 5 étapes (`docs/regles.md`) ; étapes 1 (traits, blocage), 2 (pouvoirs) et 3 (cartes Jour) faites, à valider en équipe |
 | 9 | Fin de partie, rejeu, classement, profil | À faire |
 | 10 | Chat, modération no code, IA | À faire |
 | 11 | Accessibilité et finitions, demo-app | À faire |
@@ -31,6 +31,25 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Règles maison, étape 3 : cartes Jour et Vol à la tire** (18/12/2026, demande de Florian, à valider par Bach et
+  @OTCHO00) : paquet de 11 cartes (Dé pipé, Sprint double, Lancer maudit, Poussée de force), 2 cartes au départ, pioche
+  automatique, main de 4, une carte par tour avant le lancer, Vol à la tire du Voleur (`docs/regles.md`). Un fichier PHP
+  par carte (`game/api/src/Rules/Cards/`), une liste `game/front/src/cards/cardList.js`. Les mains restent secrètes
+  (colonne `actions.secret`, filtrée par joueur). Migration `20261217_1800_day_cards.sql`. Vérifié : règles (221
+  contrôles, dont 450 parties simulées avec cartes et pouvoirs), API (90, dont l'information cachée), écran (`npm test`,
+  essais dans Edge), relecture avec 100 000 positions tirées au hasard sans écart et sans fuite trouvée, vraie partie
+  complète à 3 joueurs (1 366 actions : 135 Dés pipés, 16 Sprints doubles, 46 Lancers maudits, 62 Poussées, 14 vols),
+  écrans toujours d'accord, consoles vides. Puis (18/12/2026, après l'essai de Florian) : main d'un joueur classé mise
+  à la défausse, boutons regroupés par carte et par héros ; revérifié (222 contrôles, API 90, partie à 4 joueurs de
+  2 520 actions). Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
+- **Nouvelle présentation des cartes et des pouvoirs** (18/12/2026, idée de Florian, sans changer aucune règle) : colonne
+  d'action à droite du plateau (tour et dé, paquet et main, « Pouvoirs des héros »), joueurs et journal à gauche ; vraies cartes
+  jouables d'un clic avec animation de pioche ; une tuile par héros, grisée avec la raison écrite quand le pouvoir est
+  indisponible ; fenêtre « Vous avez été touché ! » qui résume les **cartes d'attaque** (Lancer maudit, Poussée de
+  force, Vol à la tire) au début du tour du joueur visé, une seule fois. Vérifié : npm test (222 contrôles du jeu),
+  essais Edge sur faux serveur (fenêtre, clavier, Échap, focus, mouvement réduit, contrastes jour et nuit), relecture,
+  vraie partie à 3 joueurs (1 899 actions, 169 attaques montrées au bon joueur pendant son tour, rien de remontré après
+  rechargement, consoles vides). Pas vérifié : lecteur d'écran réel, onglet caché longtemps, vrai téléphone.
 - **Règles maison, étape 2 : pouvoirs des héros** (17/12/2026, demande de Florian, à valider par Bach et @OTCHO00) :
   Saut d'obstacle du Cheval, Coup de bouclier du Chevalier, Échange téléporté (portée 10 cases) et Protection arcanique du Mage, un pouvoir
   par tour (`docs/regles.md`). Le serveur envoie les pouvoirs permis avec leurs cibles (`turn.powers`) ; l'écran propose
@@ -147,6 +166,10 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
+- **Attaques reçues onglet fermé** : un joueur qui ouvre un nouvel onglet ne voit pas le résumé des attaques reçues
+  avant (la malédiction reste visible dans la liste des joueurs). **Raison « pas maintenant »** après une relance due à
+  une capture : l'état ne dit pas si le joueur a déjà lancé ; un champ `turn.hasRolled` (déjà connu du serveur) le
+  permettrait (à proposer à Bach).
 - 15/12/2026 — Une partie arrêtée sur « choisissez un personnage » au moment de la mise à jour des règles peut n'avoir aucun
   choix permis (blocage) : le joueur attend la fin de ses 60 s. Un onglet ouvert avant la mise à jour doit être rechargé.
 - 15/12/2026 — Les actions refusées par le serveur ne sont pas journalisées (le cahier des charges le demande).

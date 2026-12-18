@@ -12,7 +12,9 @@ function check(description, test) {
   console.log(`OK  ${description}`);
 }
 
-const roll = { face: 4, extraRoll: false, sixesInARow: 0, turnCancelled: false, noMovePossible: false };
+const roll = {
+  face: 4, extraRoll: false, sixesInARow: 0, turnCancelled: false, noMovePossible: false, loaded: false, cursed: false,
+};
 const bob = { name: "Bob", isYou: false };
 const you = { name: "Alice", isYou: true };
 
@@ -25,9 +27,21 @@ check("un lancer mal formé est refusé", () => {
   const { noMovePossible, ...incomplete } = roll;
   for (const broken of [null, [], {}, incomplete, { ...roll, face: 0 }, { ...roll, face: 7 },
     { ...roll, face: 3.5 }, { ...roll, face: "4" }, { ...roll, extraRoll: "non" },
-    { ...roll, sixesInARow: 4 }, { ...roll, turnCancelled: 1 }]) {
+    { ...roll, sixesInARow: 4 }, { ...roll, turnCancelled: 1 }, { ...roll, loaded: "oui" }, { ...roll, cursed: null }]) {
     assert.equal(readRoll(broken), null);
   }
+});
+
+check("lancer d'avant les cartes : ni Dé pipé ni Lancer maudit", () => {
+  const { loaded, cursed, ...old } = roll;
+  assert.deepEqual(readRoll(old), roll);
+  assert.equal(readRoll({ ...roll, loaded: true }).loaded, true);
+  assert.equal(readRoll({ ...roll, cursed: true }).cursed, true);
+});
+
+check("phrases : face choisie par un Dé pipé, ou divisée par un Lancer maudit", () => {
+  assert.equal(describeRoll({ ...roll, face: 6, loaded: true }, you), "Vous avez fait 6, grâce au Dé pipé.");
+  assert.equal(describeRoll({ ...roll, face: 2, cursed: true }, bob), "Bob a fait 2, divisé par 2 par le Lancer maudit.");
 });
 
 check("dernier lancer : null avant le premier, sinon joueur et face", () => {

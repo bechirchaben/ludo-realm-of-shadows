@@ -15,6 +15,7 @@ enum Power: string
 {
     case ShieldBash = 'shieldBash';
     case Swap = 'swap';
+    case Steal = 'steal';
 
     /**
      * Seul personnage qui a ce pouvoir.
@@ -24,6 +25,7 @@ enum Power: string
         return match ($this) {
             self::ShieldBash => GameRules::KNIGHT,
             self::Swap => GameRules::MAGE,
+            self::Steal => GameRules::THIEF,
         };
     }
 
@@ -35,6 +37,7 @@ enum Power: string
         return match ($this) {
             self::ShieldBash => 'le Coup de bouclier',
             self::Swap => "l'Échange téléporté",
+            self::Steal => 'le Vol à la tire',
         };
     }
 
@@ -46,6 +49,7 @@ enum Power: string
         return match ($this) {
             self::ShieldBash => 'le Chevalier',
             self::Swap => 'le Mage',
+            self::Steal => 'le Voleur',
         };
     }
 }

@@ -27,7 +27,8 @@ const waiting = (version, ...players) => ({
 const playing = (version, lastRoll = null) => ({
   ...waiting(version, alice, bob), status: "playing", lastRoll,
   turn: {
-    playerId: 2, step: "roll", face: null, moves: [], powerUsed: false, powers: [], remainingMs: 60000, durationMs: 60000,
+    playerId: 2, step: "roll", face: null, moves: [], powerUsed: false, powers: [], cardPlayed: false, cards: [],
+    remainingMs: 60000, durationMs: 60000,
   },
 });
 const update = (game, ...events) => ({ game, events, receivedAt: 120 });
@@ -170,6 +171,27 @@ await check("pouvoir : la cible (et le Mage d'un échange) glisse d'un geste, pu
     [{ campId: "green", pawn: 2, progress: 37, ms: PAWN_POWER_MS }, { campId: "red", pawn: 2, progress: 24, ms: PAWN_POWER_MS }],
   ]);
   assert.equal(animationDuration([bash, swap]), 2 * PAWN_POWER_MS + PAWN_CAPTURE_MS);
+});
+
+await check("Poussée de force : la cible glisse, puis les captures ; vol et autres cartes : rien ne bouge", async () => {
+  const { view, store } = harness();
+  const seen = [];
+  store.subscribe(({ slides }) => seen.push(slides));
+  const push = {
+    type: "cardPlayed", playerId: 1, card: "forcePush", target: { playerId: 2, pawn: 0 },
+    targetFrom: 12, targetTo: 10, captured: [{ playerId: 1, pawn: 1 }], resisted: [],
+  };
+  const steal = {
+    type: "powerUsed", playerId: 1, power: "steal", pawn: 3, target: { playerId: 2, pawn: 0 },
+    from: 8, to: 8, targetFrom: 12, targetTo: 12, captured: [], resisted: [], stolen: null,
+  };
+  const sprint = { type: "cardPlayed", playerId: 1, card: "doubleSprint" };
+  for (const event of [push, steal, sprint]) await view.animate(event, update(playing(3)), new AbortController().signal);
+  assert.deepEqual(seen, [
+    [{ campId: "green", pawn: 0, progress: 10, ms: PAWN_POWER_MS }],
+    [{ campId: "red", pawn: 1, progress: null, ms: PAWN_CAPTURE_MS }],
+  ]);
+  assert.equal(animationDuration([push, steal, sprint]), PAWN_POWER_MS + PAWN_CAPTURE_MS);
 });
 
 await check("déplacement interrompu, ou joueur inconnu : rien ne glisse", async () => {

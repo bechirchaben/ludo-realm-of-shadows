@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\SeededRandomness;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\GameState;
@@ -26,7 +27,7 @@ $waiting = function (array $seats): GameState {
 
 $startRefused = function (GameState $state): bool {
     try {
-        (new GameEngine())->start($state, 0);
+        (new GameEngine(new SeededRandomness()))->start($state, 0);
     } catch (LogicException) {
         return true;
     }
@@ -51,7 +52,7 @@ return [
     ): void {
         $check->true($startRefused($waiting([1])), 'refusé à 1 joueur');
         foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
-            $outcome = (new GameEngine())->start($waiting($seats), 0);
+            $outcome = (new GameEngine(new SeededRandomness()))->start($waiting($seats), 0);
             $check->same(GameStatus::Playing, $outcome->state->status, 'statut');
             $check->same(1, $outcome->state->turn->seat, 'place active');
             $check->same(10, $outcome->events[0]->playerId, 'joueur annoncé');
@@ -117,7 +118,7 @@ return [
     'À 3 : fin au deuxième classé, le dernier est 3e' => function (Checker $check) use ($almost): void {
         $table = new Table([1 => [5, null, null, null], 2 => $almost, 3 => $almost], [1, 2, 3]);
         $table->roll(1)->move(0)->roll(6)->move(0);
-        $check->same(['moved', 'finished'], $table->eventTypes(), 'premier classé : la partie continue');
+        $check->same(['moved', 'finished', 'cardDrawn'], $table->eventTypes(), 'premier classé : la partie continue');
         // La place 2 (classée) et la place 4 (vide) sont sautées.
         foreach ([3, 1] as $seat) {
             $check->same($seat, $table->activeSeat(), 'place active');

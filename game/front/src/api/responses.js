@@ -14,6 +14,7 @@ import {
   MIN_PLAYERS,
   TURN_STEPS,
 } from "../config/constants.js";
+import { CARD_EVENT_READERS, readDeck, readHand, readPlayerCards, readTurnCards } from "../cards/cardResponse.js";
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
 import { readPowerEvent, readPowers } from "../powers/powerResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
@@ -40,7 +41,7 @@ function readPlayer(player) {
   expect(pawns.length === CHARACTERS.length && areDistinct(pawns.map(({ pawn }) => pawn)),
     "personnages d'un joueur");
   const { id, seat, camp, name, rank, left } = player;
-  return { id, seat, camp, name, rank, left, pawns };
+  return { id, seat, camp, name, rank, left, pawns, ...readPlayerCards(player) };
 }
 
 /**
@@ -55,7 +56,12 @@ function readMove(move) {
   return { pawn, to, bounced, trot, jump, captured: readPawnRefs(captured) };
 }
 
-function readTurn(turn, playerIds) {
+/**
+ * @param {object} turn `turn` reçu
+ * @param {number[]} playerIds joueurs de la partie
+ * @param {{you: number, hand: string[]}} mine ce qui permet de vérifier les cartes jouables
+ */
+function readTurn(turn, playerIds, { you, hand }) {
   expect(isObject(turn) && playerIds.includes(turn.playerId) && TURN_STEPS.includes(turn.step)
     && isInteger(turn.sixesInARow, 0, MAX_SIXES_IN_A_ROW)
     && Array.isArray(turn.moves) && isBoolean(turn.powerUsed)
@@ -68,8 +74,9 @@ function readTurn(turn, playerIds) {
   // Pouvoirs proposés seulement avant le lancer, et si celui du tour est libre.
   const powers = readPowers(turn.powers, playerIds);
   expect(powers.length === 0 || (turn.step === "roll" && !turn.powerUsed), "pouvoirs du tour");
+  const cards = readTurnCards(turn, { playerIds, isMine: turn.playerId === you, hand });
   const { playerId, step, face, sixesInARow, powerUsed, remainingMs, durationMs } = turn;
-  return { playerId, step, face, sixesInARow, moves, powerUsed, powers, remainingMs, durationMs };
+  return { playerId, step, face, sixesInARow, moves, powerUsed, powers, ...cards, remainingMs, durationMs };
 }
 
 /** Lit l'état d'une partie. @throws {Error} si la forme est incorrecte */
@@ -84,11 +91,14 @@ export function readGame(game) {
   // Seule la salle d'attente peut avoir un joueur unique.
   expect(game.status === "waiting" || players.length >= MIN_PLAYERS, "nombre de joueurs");
   expect(ids.includes(game.hostId), "hôte");
-  const turn = game.turn === null ? null : readTurn(game.turn, ids);
+  // Ma main : seulement mes cartes, autant que mon nombre de cartes (information cachée).
+  const hand = readHand(game.hand, players.find((player) => player.id === game.you).handCount);
+  const turn = game.turn === null ? null : readTurn(game.turn, ids, { you: game.you, hand });
   expect((game.status === "playing") === (turn !== null), "tour selon le statut");
   const { id, code, status, version, you, hostId, rematch } = game;
   return {
     id, code, status, version, you, hostId, rematch, players, turn, lastRoll: readLastRoll(game.lastRoll),
+    hand, deck: readDeck(game.deck, status),
   };
 }
 
@@ -119,6 +129,7 @@ const EVENT_READERS = Object.freeze({
     };
   },
   powerUsed: readPowerEvent,
+  ...CARD_EVENT_READERS,
 });
 
 /**

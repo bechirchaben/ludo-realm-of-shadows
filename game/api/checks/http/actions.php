@@ -73,7 +73,9 @@ return [
 
         $moved = $move(6, 2);
         $check->same(200, $moved['status'], 'déplacement');
-        $check->same(1, count($moved['json']['events']), 'un seul événement');
+        // Sans 6, la main passe : le joueur suivant pioche aussitôt.
+        $types = $face === 6 ? ['moved'] : ['moved', 'cardDrawn'];
+        $check->same($types, array_column($moved['json']['events'], 'type'), 'événements');
         $event = $moved['json']['events'][0];
         // L'ordre des champs n'a pas de sens en JSON : on les trie pour comparer.
         ksort($event);

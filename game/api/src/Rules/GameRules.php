@@ -57,6 +57,28 @@ final class GameRules
     public const int SWAP_RANGE = 10;
     /** Protection arcanique : distance maximale entre le Mage et les personnages qu'il protège. */
     public const int ARCANE_SHIELD_RANGE = 3;
+    /** Vol à la tire : distance maximale entre le Voleur et l'adversaire visé. */
+    public const int STEAL_RANGE = 4;
+
+    // Cartes Jour (règles 16 à 22)
+    /** Paquet Jour : nombre d'exemplaires de chaque carte, par nom dans l'API. */
+    public const array DAY_DECK = [
+        'loadedDice' => 3,
+        'doubleSprint' => 2,
+        'cursedRoll' => 3,
+        'forcePush' => 3,
+    ];
+    /** Cartes reçues par chaque joueur au lancement de la partie. */
+    public const int STARTING_HAND = 2;
+    /** Cartes piochées au début de chaque tour, et après une capture par un déplacement. */
+    public const int TURN_DRAW = 1;
+    public const int CAPTURE_DRAW = 1;
+    /** Cartes en main au plus : avec ce nombre, on ne pioche pas. */
+    public const int MAX_HAND = 4;
+    /** Poussée de force : nombre de cases dont l'adversaire recule. */
+    public const int FORCE_PUSH_DISTANCE = 2;
+    /** Lancer maudit : la face est divisée par ce nombre (arrondi en dessous, au moins MIN_FACE). */
+    public const int CURSE_DIVISOR = 2;
 
     // Dé
     public const int MIN_FACE = 1;

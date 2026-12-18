@@ -27,12 +27,16 @@ import { findPlayer } from "./gameState.js";
  *   announce: (message: string) => void,
  *   setTitle: (title: string) => void,
  *   canAnimate: () => boolean,
- *   takesFocus: boolean
+ *   takesFocus: boolean,
+ *   news?: {report: (event: object, game: object) => void, settle: (game: object) => void}
  * }} options controls : game/turnControls.js ; setTitle : titre de l'onglet ;
+ *   news : nouvelles des cartes (cards/cardNews.js : pioches et attaques reçues) ;
  *   takesFocus : on vient de l'accueil, le focus est à replacer. Après un
  *   rechargement, on ne le déplace pas.
  */
-export function createGameView({ store, controls, announce, setTitle, canAnimate, takesFocus }) {
+const NO_NEWS = Object.freeze({ report() {}, settle() {} });
+
+export function createGameView({ store, controls, announce, setTitle, canAnimate, takesFocus, news = NO_NEWS }) {
   let shownGame = null;
   let messages = [];
   let lineCount = 0;
@@ -80,9 +84,17 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
    * échange, le Mage glisse en même temps à sa place. Puis les captures.
    */
   async function animatePower(event, game, signal) {
+    if (event.power === "steal") return; // Vol à la tire : personne ne bouge.
     const moves = [{ ...event.target, progress: event.targetTo }];
     if (event.power === "swap") moves.push({ playerId: event.playerId, pawn: event.pawn, progress: event.to });
     await slideAll(moves, game, PAWN_POWER_MS, signal);
+    await animateCaptures(event.captured, game, signal);
+  }
+
+  /** Poussée de force : comme un Coup de bouclier, la cible glisse, puis les captures. */
+  async function animateCard(event, game, signal) {
+    if (event.card !== "forcePush") return;
+    await slideAll([{ ...event.target, progress: event.targetTo }], game, PAWN_POWER_MS, signal);
     await animateCaptures(event.captured, game, signal);
   }
 
@@ -96,9 +108,11 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
         await animateMove(event, game, signal);
       }
       if (event.type === "powerUsed") await animatePower(event, game, signal);
+      if (event.type === "cardPlayed") await animateCard(event, game, signal);
     },
 
     report(event, { game }) {
+      news.report(event, game);
       const message = describeEvent(event, game);
       if (!message) return;
       addToJournal(message);
@@ -129,7 +143,9 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       shownGame = game;
       const text = spoken.filter(Boolean).join(" ");
       if (text) announce(text);
-      if (isLatest) controls.resume(game);
+      if (!isLatest) return;
+      controls.resume(game);
+      news.settle(game);
     },
   };
 }

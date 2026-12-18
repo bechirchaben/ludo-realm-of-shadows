@@ -1,10 +1,8 @@
 @use "../abstracts" as *;
 
-// Panneau « Dé » : dé, bouton, dernier lancer, pouvoirs avant le lancer, choix du
-// personnage et message.
-// Sur mobile et sur écran bas, le dé et le bouton sont côte à côte pour rester
-// visibles avec le choix des personnages ; sinon, à droite du plateau, tout est centré
-// l'un sous l'autre.
+// Panneau « Dé » : dé, bouton, dernier lancer, choix du personnage et message.
+// Le dé et le bouton sont côte à côte, pour laisser la place aux cartes et aux
+// pouvoirs dans la colonne d'action. Sur écran bas, tout est encore resserré.
 .dice-panel {
   @include panel;
 
@@ -36,7 +34,6 @@
     overflow-wrap: anywhere;
   }
 
-  &__powers,
   &__choices,
   &__message {
     grid-column: 1 / -1;
@@ -100,35 +97,9 @@
       padding-inline: 0.5rem;
     }
   }
-
-  @include tall-side-column {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 0.75rem;
-
-    .dice {
-      grid-row: auto;
-    }
-
-    &__button,
-    &__powers,
-    &__choices {
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    &__choices {
-      grid-template-columns: 1fr;
-    }
-
-    &__result,
-    &__message {
-      text-align: center;
-    }
-  }
 }
 
-// Bouton d'un personnage jouable ou d'un pouvoir (src/dice/choiceButton.js) :
+// Bouton d'un personnage jouable (src/dice/choiceButton.js) :
 // pictogramme sur la couleur du camp, puis l'action en toutes lettres.
 .choice {
   display: flex;

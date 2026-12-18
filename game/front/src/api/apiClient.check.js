@@ -45,8 +45,8 @@ const pawns = ["horse", "knight", "mage", "thief"]
   .map((character, pawn) => ({ pawn, character, progress: null, shielded: false }));
 const game = {
   id: 12, code: "K7M2QX", status: "waiting", version: 1, you: 3, hostId: 3, rematch: false,
-  players: [{ id: 3, seat: 1, camp: "red", name: "Alice", rank: null, left: false, pawns }],
-  turn: null, lastRoll: null,
+  players: [{ id: 3, seat: 1, camp: "red", name: "Alice", rank: null, left: false, handCount: 0, cursed: false, pawns }],
+  turn: null, lastRoll: null, hand: [], deck: null,
 };
 const entry = { token: "abc", playerId: 3, game, events: [] };
 const state = { changed: true, game, events: [] };

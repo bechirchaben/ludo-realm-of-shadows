@@ -7,15 +7,15 @@ namespace Ludo\Checks;
 use Ludo\Rules\GameState;
 
 /**
- * Ce qui doit rester vrai pour les pouvoirs (Coup de bouclier, Échange), quels que
+ * Ce qui doit rester vrai pour les pouvoirs (Coup de bouclier, Échange, Vol), quels que
  * soient les choix des joueurs. Tout est recalculé ici case par case, sans utiliser
  * les classes du moteur : une erreur du moteur ne peut pas se cacher elle-même.
- * Numéros : 1 = Chevalier, 2 = Mage ; la case commune vaut (14 × (place − 1) + progress) % 56.
+ * Numéros : 1 = Chevalier, 2 = Mage, 3 = Voleur ; la case commune vaut (14 × (place − 1) + progress) % 56.
  */
 final class PowerInvariants
 {
     private const array SAFE_SQUARES = [0, 9, 14, 23, 28, 37, 42, 51];
-    private const array POWERS = ['shieldBash' => 1, 'swap' => 2];
+    private const array POWERS = ['shieldBash' => 1, 'swap' => 2, 'steal' => 3];
 
     public function __construct(private readonly Checker $check)
     {
@@ -71,6 +71,13 @@ final class PowerInvariants
 
         if ($power === 'shieldBash') {
             return $isOpponent && $distance === 1 ? [$from, max(0, $targetFrom - 3)] : null;
+        }
+
+        // Vol : à 4 cases ou moins, main du Voleur pas pleine, volé avec au moins une carte.
+        if ($power === 'steal') {
+            $canSteal = $isOpponent && $distance <= 4 && count($state->players[$seat]->hand) < 4 && $target->hand !== [];
+
+            return $canSteal ? [$from, $targetFrom] : null;
         }
 
         // Échange : le pas (de -10 à 10, jamais 0) qui mène le Mage sur la case de la cible.
@@ -144,7 +151,13 @@ final class PowerInvariants
                 foreach (array_keys($target->pawns) as $targetPawn) {
                     $result = $this->expectedResult($state, $power, $pawn, $targetSeat, $targetPawn);
 
-                    if ($result !== null) {
+                    // Vol : seulement le premier personnage à portée de chaque joueur.
+                    $alreadyTargeted = $power === 'steal' && in_array($target->id, array_column(
+                        array_filter($expected, fn (array $option) => $option[0] === 'steal'),
+                        2,
+                    ), true);
+
+                    if ($result !== null && !$alreadyTargeted) {
                         $expected[] = [$power, $pawn, $target->id, $targetPawn, ...$result];
                     }
                 }

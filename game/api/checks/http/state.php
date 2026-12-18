@@ -57,14 +57,21 @@ return [
             $game['tokens'],
         ));
 
-        foreach ($answers as $answer) {
+        foreach ($answers as $reader => $answer) {
             $check->same(200, $answer['status'], 'statut HTTP');
             $check->same(6, $answer['json']['game']['version'], 'version');
             $check->same($game['players'][1], $answer['json']['game']['turn']['playerId'], 'joueur actif');
             $check->true($answer['json']['game']['turn']['remainingMs'] > 55_000, 'nouveau tour de 60 s');
+            // Le joueur suivant pioche : seul lui voit le nom de sa carte.
+            $drawn = $answer['json']['events'][1] ?? [];
             $check->same([
                 ['type' => 'timedOut', 'version' => 6, 'playerId' => $game['players'][0]],
-            ], $answer['json']['events'], 'événements');
+            ], array_slice($answer['json']['events'], 0, 1), 'événements');
+            $check->same(
+                [2, 'cardDrawn', $game['players'][1], 'turn', $reader === 1],
+                [count($answer['json']['events']), $drawn['type'] ?? null, $drawn['playerId'] ?? null, $drawn['reason'] ?? null, ($drawn['cards'] ?? null) !== null],
+                'pioche du joueur suivant',
+            );
         }
 
         $check->same(1, $world->countEvents($game['id'], 'timedOut'), 'lignes dans l’historique');

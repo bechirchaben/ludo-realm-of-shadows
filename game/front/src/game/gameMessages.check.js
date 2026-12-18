@@ -22,7 +22,7 @@ const player = (id, name) => ({
 const players = [player(1, "Alice"), player(2, "Bob"), player(3, "Chloé"), player(4, "Driss")];
 const state = (you, playerId, step, face = null) => ({
   status: "playing", you, players,
-  turn: playerId ? { playerId, step, face, moves: [], powerUsed: false, powers: [] } : null,
+  turn: playerId ? { playerId, step, face, moves: [], powerUsed: false, powers: [], cardPlayed: false, cards: [] } : null,
 });
 const game = state(1, 1, "roll");
 const moved = {
@@ -132,13 +132,38 @@ check("consigne avant mon lancer : pouvoir proposé, ou déjà utilisé", () => 
   const withTurn = (base, more) => ({ ...base, turn: { ...base.turn, ...more } });
   const offered = withTurn(game, { powers: [{ power: "swap", pawn: 2, targets: [] }] });
   assert.equal(turnInstruction(offered), "Lancez le dé, ou utilisez d'abord un pouvoir.");
-  assert.equal(turnInstruction(withTurn(game, { powerUsed: true })), "Pouvoir du tour utilisé : lancez le dé.");
+  assert.equal(turnInstruction(withTurn(game, { powerUsed: true })), "Pouvoir du tour utilisé\u00a0: lancez le dé.");
   assert.equal(turnInstruction(game), "Lancez le dé.");
   // Pour les autres, rien ne change.
   assert.equal(turnInstruction(withTurn(state(1, 2, "roll"), { powerUsed: true })), "Bob doit lancer le dé.");
   assert.equal(turnAnnouncement(state(1, 2, "roll"), offered), "À vous de jouer. Lancez le dé, ou utilisez d'abord un pouvoir.");
   // Après le pouvoir, le joueur et l'étape ne changent pas : le récit du pouvoir suffit.
   assert.equal(turnAnnouncement(offered, withTurn(game, { powerUsed: true })), null);
+});
+
+check("consigne avant mon lancer : carte proposée, ou déjà jouée", () => {
+  const withTurn = (base, more) => ({ ...base, turn: { ...base.turn, ...more } });
+  const cards = [{ card: "doubleSprint" }];
+  const powers = [{ power: "swap", pawn: 2, targets: [] }];
+  assert.equal(turnInstruction(withTurn(game, { cards })), "Lancez le dé, ou jouez d'abord une carte.");
+  assert.equal(turnInstruction(withTurn(game, { cards, powers })),
+    "Lancez le dé, ou jouez d'abord une carte ou un pouvoir.");
+  assert.equal(turnInstruction(withTurn(game, { cardPlayed: true, powers })), "Lancez le dé, ou utilisez d'abord un pouvoir.");
+  assert.equal(turnInstruction(withTurn(game, { cardPlayed: true })), "Carte du tour jouée\u00a0: lancez le dé.");
+  assert.equal(turnInstruction(withTurn(game, { cardPlayed: true, powerUsed: true })),
+    "Carte et pouvoir du tour joués\u00a0: lancez le dé.");
+  assert.equal(turnInstruction(withTurn(state(1, 2, "roll"), { cardPlayed: true })), "Bob doit lancer le dé.");
+});
+
+check("événements de cartes : racontés, et marquants quand une carte est jouée", () => {
+  const say = (type, playerId, more) => describeEvent({ type, playerId, ...more }, game);
+  assert.equal(say("cardDrawn", 1, { count: 1, cards: ["loadedDice"], reason: "turn" }), "Vous piochez Dé pipé.");
+  assert.equal(say("cardDrawn", 2, { count: 1, cards: null, reason: "turn" }), "Bob pioche une carte.");
+  assert.equal(say("bonusTurn", 2), "Bob commence son tour en plus (Sprint double).");
+  assert.equal(say("deckShuffled", 2, { count: 7 }), "La défausse est mélangée\u00a0: le Paquet Jour a de nouveau 7 cartes.");
+  assert.match(say("cardPlayed", 2, { card: "doubleSprint" }), /^Bob joue Sprint double/);
+  for (const type of ["cardPlayed", "bonusTurn"]) assert.equal(isHighlight({ type }), true, type);
+  for (const type of ["cardDrawn", "deckShuffled"]) assert.equal(isHighlight({ type }), false, type);
 });
 
 check("annonce du tour : seulement quand il y a du nouveau", () => {

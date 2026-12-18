@@ -33,7 +33,9 @@ return [
             $read = $world->api->call('GET', "/games/{$game['id']}/state?since=3", $game['tokens'][1])['json'];
             $check->same(4, $read['game']['version'], "$label : version");
             $check->same($to, $read['game']['players'][0]['pawns'][0]['progress'], "$label : position");
-            $check->same(1, count($read['events']), "$label : un événement");
+            // Sans 6, la main passe : l'autre joueur pioche aussitôt.
+            $types = $face === 6 ? ['moved'] : ['moved', 'cardDrawn'];
+            $check->same($types, array_column($read['events'], 'type'), "$label : événements");
             $event = $read['events'][0];
             $check->same(
                 [$from, $to, $bounced, $to === 60],

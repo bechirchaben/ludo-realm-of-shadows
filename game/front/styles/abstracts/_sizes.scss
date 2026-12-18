@@ -30,16 +30,21 @@ $motif-min-width: 3px;
 $motif-cell-ratio: 0.08;
 $motif-width: max(#{$motif-min-width}, calc(var(--cell) * #{$motif-cell-ratio}));
 
-// Mise en page : tout l'un sous l'autre sur mobile ; puis les panneaux à droite
-// du plateau ; puis, sur grand écran, les joueurs à gauche et le tour à droite.
-// Les panneaux rétrécissent un peu quand la largeur limite le plateau.
+// Mise en page : tout l'un sous l'autre sur mobile ; puis les panneaux à gauche
+// du plateau ; puis, sur grand écran, l'action à gauche et l'information à droite.
+// Les colonnes rétrécissent un peu quand la largeur limite le plateau.
 $layout-wide-min: 62rem;
 $layout-three-columns-min: 80rem;
-$side-panel-min-width: 16rem;
 $side-panel-max-width: 18rem;
+// Colonne d'action (tour, dé, cartes, pouvoirs), à gauche du plateau : plus large, pour
+// deux cartes côte à côte. Les deux colonnes se partagent la place libre.
+$action-panel-min-width: 17rem;
+$action-panel-max-width: 24rem;
+$action-panel-share: 0.5;
+$info-panel-min-width: 16rem;
 
-// Écran large : hauteur de la colonne de droite, au moins ; et celle à partir de
-// laquelle le tour, le dé et quatre choix y tiennent sans être resserrés.
+// Écran large : hauteur d'une colonne de côté, au moins ; et celle sous laquelle
+// le tour et le dé sont resserrés (mixin low-side-column).
 $side-panel-min-height: 8rem;
 $side-panel-tall-min: 44rem;
 
@@ -56,9 +61,32 @@ $layout-forms-min: 45rem;
 // Hauteur minimale d'une commande (bouton, choix d'un personnage, champ).
 $control-min-height: 2.75rem;
 
+// Cartes Jour : largeur d'une carte dans la main (au moins, pour en mettre quatre sur
+// une rangée ; au plus, pour garder une forme de carte), d'une carte dans la fenêtre
+// des attaques, et pile du paquet. Les tuiles des pouvoirs suivent la même grille.
+$day-card-min-width: 7.25rem;
+$day-card-max-width: 11rem;
+$day-card-dialog-width: 6rem;
+$deck-card-width: 3rem;
+$deck-card-height: 4.25rem;
+// Décalage entre deux dos de cartes de la pile.
+$deck-layer-offset: 3px;
+// Fenêtre des attaques : plus large que celle de confirmation (carte et texte côte à côte).
+$attack-dialog-max-width: 34rem;
+
 // Dé : côté et épaisseur du bord.
 $dice-size: 5.5rem;
 $dice-border: 3px;
 
 // Arrondi des panneaux et des boutons.
 $radius: 0.5rem;
+
+// Animations décoratives, sans minuterie JS (les autres durées sont dans
+// src/config/constants.js) : retournement d'une carte dans la fenêtre des attaques et
+// décalage entre deux cartes ; lueur d'un pouvoir disponible : durée d'un aller ou
+// d'un retour, et leur nombre (pair : elle finit éteinte ; 4 × 1,2 s = 4,8 s, sous les
+// 5 secondes de WCAG 2.2.2).
+$card-reveal-duration: 0.6s;
+$card-reveal-stagger: 0.3s;
+$power-glow-duration: 1.2s;
+$power-glow-count: 4;

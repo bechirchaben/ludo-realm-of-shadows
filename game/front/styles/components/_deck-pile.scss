@@ -1,0 +1,78 @@
+@use "../abstracts" as *;
+
+// Paquet Jour et défausse (src/cards/deckPile.js) : deux piles côte à côte, chacune
+// avec sa légende. Le paquet est une pile de dos ; la défausse, une pile en désordre
+// et grise. Vide : un emplacement en pointillé. Les piles sont décoratives : la
+// légende dit tout.
+.deck-piles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 0.75rem 1.25rem;
+}
+
+// La pile, et sa légende dessous.
+.deck-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+
+  &__stack {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    // La place des dos décalés, en plus de la carte.
+    width: calc(#{$deck-card-width} + 2 * #{$deck-layer-offset});
+    height: calc(#{$deck-card-height} + 2 * #{$deck-layer-offset});
+
+    &[data-layers="0"] {
+      width: $deck-card-width;
+      height: $deck-card-height;
+      border: 2px dashed var(--text-secondary);
+      border-radius: $radius;
+    }
+  }
+
+  &__back {
+    @include card-back;
+
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: $deck-card-width;
+    height: $deck-card-height;
+    padding: 0.625rem;
+
+    // Le dos du dessus est le dernier : chacun est décalé vers le bas à droite.
+    @for $layer from 0 through 2 {
+      &--#{$layer} {
+        inset-block-start: $layer * $deck-layer-offset;
+        inset-inline-start: $layer * $deck-layer-offset;
+      }
+    }
+  }
+
+  // Défausse : cartes posées en désordre, grises.
+  &--discard &__back {
+    background: var(--text-secondary);
+    color: var(--surface);
+
+    &--1 {
+      rotate: -6deg;
+    }
+
+    &--2 {
+      rotate: 5deg;
+    }
+  }
+
+  &__label {
+    display: grid;
+    text-align: center;
+    margin-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+}

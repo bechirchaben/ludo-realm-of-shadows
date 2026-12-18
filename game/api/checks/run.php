@@ -14,10 +14,11 @@ use Ludo\Checks\Checker;
 $checker = new Checker();
 
 $groups = [
-    'turns', 'player-count', 'moves', 'arrival', 'captures', 'endings', 'inputs', 'departures',
+    'turns', 'player-count', 'moves', 'arrival', 'captures', 'endings', 'inputs', 'inputs-cards', 'departures',
     'trot', 'armor', 'blockade', 'blockade-limits', 'extra-roll', 'trait-combos',
     'powers-turn', 'powers-jump', 'powers-bash', 'powers-swap', 'powers-arcane',
-    'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation',
+    'cards-deck', 'cards-play', 'cards-dice', 'cards-sprint', 'cards-push', 'cards-steal',
+    'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation', 'card-simulation',
 ];
 
 foreach ($groups as $group) {

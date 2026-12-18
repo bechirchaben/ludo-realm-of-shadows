@@ -1,11 +1,10 @@
-// Panneau « Dé » : le dé, le bouton « Lancer le dé », le dernier lancer, les
-// pouvoirs proposés avant le lancer et le choix du personnage à jouer. Les
-// commandes ne sont actives que si le serveur les attend de ce joueur ; chaque
-// clic demande, le serveur décide.
+// Panneau « Dé » : le dé, le bouton « Lancer le dé », le dernier lancer et le choix
+// du personnage à jouer. Les cartes et les pouvoirs ont leurs panneaux
+// (cards/handPanel.js, powers/powerPanel.js). Les commandes ne sont actives que si le
+// serveur les attend de ce joueur ; chaque clic demande, le serveur décide.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { findPlayer } from "../game/gameState.js";
-import { PowerChoices } from "../powers/powerChoices.js";
 import { messageText } from "../ui/panelMessage.js";
 import { ChoiceButton } from "./choiceButton.js";
 import { Dice } from "./diceView.js";
@@ -25,8 +24,6 @@ export class DicePanel extends Component {
     onRoll: "function",
     onPlay: "function", // (numéro du personnage)
     onPreview: "function", // (personnage survolé ou qui a le focus, ou null)
-    onUsePower: "function", // (nom du bouton d'un pouvoir, voir powers/powerOptions.js)
-    onPreviewPower: "function", // (nom du bouton survolé ou qui a le focus, ou null)
     onGameOver: "function", // la partie finit alors que le focus était ici
   };
 
@@ -90,7 +87,7 @@ export class DicePanel extends Component {
     props: {
       data: { dataPawn: String(pawn) },
       campId,
-      characterId,
+      icon: characterId,
       text,
       isBusy: this.state.controls.isBusy,
       onChoose: () => this.props.onPlay(pawn),
@@ -128,15 +125,6 @@ export class DicePanel extends Component {
         // Dernier lancer, visible par tous. Pas de région aria-live : l'annonceur
         // de l'écran lit déjà les lancers (pas de double lecture).
         { tag: "p", props: { class: "dice-panel__result" }, children: [lastRollOf(game)] },
-        {
-          tag: PowerChoices,
-          props: {
-            store: this.props.store,
-            onUse: this.props.onUsePower,
-            onPreview: this.props.onPreviewPower,
-            onFocusLost: () => this.button.focus(),
-          },
-        },
         {
           tag: "div",
           props: {

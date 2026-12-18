@@ -1,7 +1,9 @@
 // Panneau des joueurs : nom, camp (couleur, motif et nom), personnages par
-// zone, rang, et joueur dont c'est le tour.
+// zone, nombre de cartes (jamais lesquelles), Lancer maudit qui l'attend, rang, et
+// joueur dont c'est le tour.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
+import { CURSED_TEXT, handCountText } from "../cards/cardMessages.js";
 import { CAMPS, MAX_PLAYERS } from "../config/constants.js";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
 
@@ -9,13 +11,22 @@ const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 
 const text = (tag, className, content) => ({ tag, props: { class: className }, children: [content] });
 
+/** Cartes en main (le nombre seulement) et Lancer maudit, une fois la partie lancée. */
+function cardLines(player, isPlaying) {
+  if (!isPlaying) return [];
+  const lines = [text("p", "player__details", `Cartes\u00a0: ${handCountText(player.handCount)}`)];
+  if (player.cursed) lines.push(text("p", "player__cursed", CURSED_TEXT));
+  return lines;
+}
+
 /** Composant : ligne d'un joueur. */
-function PlayerLine({ player, isYou, isActive }) {
+function PlayerLine({ player, isYou, isActive, isPlaying }) {
   const name = isYou ? `${player.name} (vous)` : player.name;
   const camp = `Camp ${campsById.get(player.camp).name}`;
   const details = player.left
     ? [text("p", "player__details", camp), text("p", "player__left", "A quitté la partie")]
-    : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`)];
+    : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`),
+      ...cardLines(player, isPlaying)];
   const badges = [];
   if (player.rank !== null) badges.push(text("span", "player__badge", rankLabel(player.rank)));
   if (isActive) {
@@ -61,7 +72,12 @@ export class PlayersPanel extends Component {
     const lines = game.players.map((player) => ({
       tag: PlayerLine,
       key: player.id,
-      props: { player, isYou: player.id === game.you, isActive: game.turn?.playerId === player.id },
+      props: {
+        player,
+        isYou: player.id === game.you,
+        isActive: game.turn?.playerId === player.id,
+        isPlaying: game.status === "playing",
+      },
     }));
     // Une fois la partie lancée, plus personne ne peut prendre une place.
     const freeSeats = game.status === "waiting" ? MAX_PLAYERS - lines.length : 0;

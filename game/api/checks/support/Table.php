@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Ludo\Checks;
 
+use Ludo\Rules\Cards\Card;
+use Ludo\Rules\Cards\CardPlay;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
@@ -34,10 +36,11 @@ final class Table
     /**
      * @param array<int, list<int|null>> $pawns positions par place ; par défaut, tous à l'écurie
      * @param list<int> $seats places occupées ; par défaut, les 4
+     * @param int $seed graine du hasard des cartes (mélanges, vols)
      */
-    public function __construct(array $pawns = [], array $seats = [1, 2, 3, 4])
+    public function __construct(array $pawns = [], array $seats = [1, 2, 3, 4], int $seed = 1)
     {
-        $this->engine = new GameEngine();
+        $this->engine = new GameEngine(new SeededRandomness($seed));
         $players = [];
 
         foreach ($seats as $seat) {
@@ -74,6 +77,84 @@ final class Table
         $outcome = $this->engine->power($this->state, $playerId, Power::from($power), $pawn, $targetSeat * 10, $targetPawn);
 
         return $this->apply($outcome);
+    }
+
+    /**
+     * Carte du joueur actif : 'loadedDice' (avec $face), 'doubleSprint',
+     * 'cursedRoll' (place visée) ou 'forcePush' (place et personnage visés).
+     */
+    public function card(string $card, ?int $face = null, ?int $targetSeat = null, ?int $targetPawn = null): self
+    {
+        $play = new CardPlay(Card::from($card), $face, $targetSeat === null ? null : $targetSeat * 10, $targetPawn);
+
+        return $this->apply($this->engine->card($this->state, $this->activeSeat() * 10, $play));
+    }
+
+    /**
+     * Message reçu quand le joueur actif demande cette carte, qui doit être refusée
+     * avec ce code. Rien ne doit changer.
+     */
+    public function cardRefusal(
+        string $card,
+        ?int $face = null,
+        ?int $targetSeat = null,
+        ?int $targetPawn = null,
+        string $code = RuleException::ILLEGAL_CARD,
+    ): string {
+        $before = serialize($this->state);
+
+        try {
+            $this->card($card, $face, $targetSeat, $targetPawn);
+        } catch (RuleException $exception) {
+            if ($exception->ruleCode === $code && serialize($this->state) === $before) {
+                return $exception->getMessage();
+            }
+
+            throw $exception;
+        }
+
+        throw new \RuntimeException("La carte $card devait être refusée.");
+    }
+
+    /**
+     * Remplace les mains, le paquet et la défausse (noms de cartes).
+     *
+     * @param array<int, list<string>> $hands main de chaque place citée
+     * @param list<string>|null $deck paquet, la carte du dessus en premier (null : inchangé)
+     * @param list<string>|null $discard défausse (null : inchangée)
+     */
+    public function setCards(array $hands, ?array $deck = null, ?array $discard = null): self
+    {
+        foreach ($hands as $seat => $names) {
+            $this->state->players[$seat]->hand = Card::fromNames($names);
+        }
+
+        $this->state->deck = $deck === null ? $this->state->deck : Card::fromNames($deck);
+        $this->state->discard = $discard === null ? $this->state->discard : Card::fromNames($discard);
+
+        return $this;
+    }
+
+    /**
+     * @return list<string> main de cette place (noms de cartes)
+     */
+    public function hand(int $seat): array
+    {
+        return Card::names($this->state->players[$seat]->hand);
+    }
+
+    /**
+     * Nombre total de cartes : paquet, défausse et mains. Toujours 11.
+     */
+    public function cardTotal(): int
+    {
+        $total = count($this->state->deck ?? []) + count($this->state->discard);
+
+        foreach ($this->state->players as $player) {
+            $total += count($player->hand);
+        }
+
+        return $total;
     }
 
     /**

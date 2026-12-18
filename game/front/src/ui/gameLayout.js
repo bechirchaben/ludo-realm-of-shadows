@@ -1,7 +1,11 @@
-// Disposition de l'écran de partie : bandeaux, plateau, aide, panneaux du tour et
-// du dé, joueurs, aide sur les traits, journal, puis le bouton pour quitter et sa fenêtre.
+// Disposition de l'écran de partie : bandeaux, plateau et son aide ; la colonne
+// d'action (tour, dé, mes cartes, pouvoirs des héros) ; la colonne d'information
+// (joueurs, journal, aides repliables) ; le bouton pour quitter ; les fenêtres.
 
 import { Board } from "../board/board.js";
+import { AttackDialog } from "../cards/attackDialog.js";
+import { CardsHelp } from "../cards/cardsHelp.js";
+import { HandPanel } from "../cards/handPanel.js";
 import { DicePanel } from "../dice/dicePanel.js";
 import { LeaveButton, LeaveDialog } from "../game/leaveControl.js";
 import { JournalPanel } from "../journal/journalPanel.js";
@@ -9,6 +13,7 @@ import { WaitingPanel } from "../lobby/waitingPanel.js";
 import { PlayersPanel } from "../players/playersPanel.js";
 import { ResultBanner } from "../players/resultBanner.js";
 import { TraitsHelp } from "../players/traitsHelp.js";
+import { PowerPanel } from "../powers/powerPanel.js";
 import { TurnPanel } from "../turn/turnPanel.js";
 import { Announcer } from "./announcer.js";
 import { AppHeader, Identity } from "./appHeader.js";
@@ -21,8 +26,10 @@ const BOARD_HELP = "Au clavier : Tab pour entrer dans le plateau, flèches pour 
 const box = (className, children) => ({ tag: "div", props: { class: className }, children });
 
 /**
- * Composant. L'ordre de lecture et de tabulation est celui du code. Sur mobile,
- * c'est aussi l'ordre à l'écran, sauf l'aide, affichée après les panneaux.
+ * Composant. L'ordre de lecture et de tabulation est celui du code : le plateau, puis
+ * ce qu'on peut faire, puis ce qu'on peut lire. Sur tablette et téléphone, c'est aussi
+ * l'ordre à l'écran, sauf l'aide du plateau, affichée après les panneaux. Sur grand
+ * écran, la colonne d'action est à gauche du plateau (layout/_app.scss).
  * @param {{
  *   store: object,
  *   campId: string|null,
@@ -54,9 +61,15 @@ export function GameLayout({ store, campId, actions }) {
     onRoll: actions.roll,
     onPlay: actions.play,
     onPreview: actions.preview,
-    onUsePower: actions.usePower,
-    onPreviewPower: actions.previewPower,
     onGameOver: () => requestFocus("result"),
+  };
+  // Carte jouée ou pouvoir utilisé alors que le focus y était : il revient au dé.
+  const backToDice = () => requestFocus("dice");
+  const hand = {
+    store, onPlayCard: actions.playCard, onPreviewCard: actions.previewCard, onFocusLost: backToDice,
+  };
+  const powers = {
+    store, onUsePower: actions.usePower, onPreviewPower: actions.previewPower, onFocusLost: backToDice,
   };
   return {
     tag: "div",
@@ -77,14 +90,17 @@ export function GameLayout({ store, campId, actions }) {
             { tag: "p", props: { id: "board-help", class: "app__help" }, children: [BOARD_HELP] },
           ]),
           box("app__panels", [
-            box("app__side app__side--turn", [
+            box("app__side app__side--actions", [
               { tag: TurnPanel, props: { store, onLow: actions.warnLowTime } },
               { tag: DicePanel, props: dice },
+              { tag: HandPanel, props: hand },
+              { tag: PowerPanel, props: powers },
             ]),
-            box("app__side app__side--players", [
+            box("app__side app__side--info", [
               { tag: PlayersPanel, props: { store } },
-              { tag: TraitsHelp },
               { tag: JournalPanel, props: { store } },
+              { tag: TraitsHelp },
+              { tag: CardsHelp },
             ]),
           ]),
           { tag: LeaveButton, props: { store, onOpen: actions.openLeave } },
@@ -94,6 +110,7 @@ export function GameLayout({ store, campId, actions }) {
         tag: LeaveDialog,
         props: { store, onLeave: actions.leave, onClosed: () => requestFocus("leave") },
       },
+      { tag: AttackDialog, props: { store, onClosed: backToDice } },
       { tag: Announcer, props: { store } },
     ],
   };

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Ludo\Game;
 
+use Ludo\Rules\Cards\Card;
+use Ludo\Rules\Cards\CardOption;
+use Ludo\Rules\Cards\CardTarget;
 use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
+use Ludo\Rules\GameStatus;
 use Ludo\Rules\Move;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\ArcaneShield;
@@ -14,7 +18,8 @@ use Ludo\Rules\Powers\PowerTarget;
 
 /**
  * Prépare ce que voit UN joueur (champ « game » du contrat). C'est ici que les
- * informations cachées (cartes des autres, Tour Nocturne) seront retirées.
+ * informations cachées sont retirées : les mains des autres (seulement leur
+ * nombre de cartes) et l'ordre du paquet (seulement son nombre de cartes).
  */
 final class GameView
 {
@@ -34,10 +39,17 @@ final class GameView
             'hostId' => $state->host()?->id,
             'rematch' => $game->nextGameId !== null,
             'players' => array_map($this->player(...), array_values($state->players)),
-            'turn' => $this->turn($state, $nowMs),
+            'turn' => $this->turn($state, $viewerId, $nowMs),
             'lastRoll' => $state->lastRollSeat === null ? null : [
                 'playerId' => $state->players[$state->lastRollSeat]->id,
                 'face' => $state->lastRollFace,
+            ],
+            // Les cartes de ce joueur seulement, jamais celles des autres.
+            'hand' => Card::names($state->presentPlayer($viewerId)?->hand ?? []),
+            // Le paquet n'est montré que pendant la partie : null en attente et à la fin.
+            'deck' => $state->status !== GameStatus::Playing || $state->deck === null ? null : [
+                'remaining' => count($state->deck),
+                'discarded' => count($state->discard),
             ],
         ];
     }
@@ -65,6 +77,8 @@ final class GameView
             'name' => $player->name,
             'rank' => $player->rank,
             'left' => $player->left,
+            'handCount' => count($player->hand),
+            'cursed' => $player->cursed,
             'pawns' => $pawns,
         ];
     }
@@ -72,13 +86,17 @@ final class GameView
     /**
      * @return array<string, mixed>|null
      */
-    private function turn(GameState $state, int $nowMs): ?array
+    private function turn(GameState $state, int $viewerId, int $nowMs): ?array
     {
-        if ($state->turn === null) {
+        $turn = $state->turn;
+
+        if ($turn === null) {
             return null;
         }
 
-        $remainingMs = $state->turn->deadlineMs - $nowMs;
+        $remainingMs = $turn->deadlineMs - $nowMs;
+        // Les cartes jouables révèlent la main : seulement pour le joueur actif.
+        $cards = $state->activePlayer()->id === $viewerId ? $state->cards() : [];
 
         return [
             'playerId' => $state->activePlayer()->id,
@@ -88,6 +106,11 @@ final class GameView
             'moves' => array_map($this->move(...), $state->moves()),
             'powerUsed' => $state->turn->powerUsed,
             'powers' => array_map($this->power(...), $state->powers()),
+            'cardPlayed' => $turn->cardPlayed,
+            'cards' => array_map($this->card(...), $cards),
+            'loadedFace' => $turn->loadedFace,
+            'bonus' => $turn->bonus,
+            'sprintPending' => $turn->sprintPending,
             'remainingMs' => max(0, min($remainingMs, GameRules::TURN_DURATION_MS)),
             'durationMs' => GameRules::TURN_DURATION_MS,
         ];
@@ -129,5 +152,33 @@ final class GameView
                 'resisted' => $target->resisted,
             ], $option->targets),
         ];
+    }
+
+    /**
+     * Aperçu d'une carte jouable : ses faces (Dé pipé) ou ses cibles avec leur
+     * résultat (Lancer maudit, Poussée de force).
+     *
+     * @return array<string, mixed>
+     */
+    private function card(CardOption $option): array
+    {
+        return match ($option->card) {
+            Card::LoadedDice => ['card' => $option->card->value, 'faces' => $option->faces],
+            Card::DoubleSprint => ['card' => $option->card->value],
+            Card::CursedRoll => [
+                'card' => $option->card->value,
+                'targets' => array_map(fn (CardTarget $target) => ['playerId' => $target->playerId], $option->targets),
+            ],
+            Card::ForcePush => [
+                'card' => $option->card->value,
+                'targets' => array_map(fn (CardTarget $target) => [
+                    'playerId' => $target->playerId,
+                    'pawn' => $target->pawn,
+                    'targetTo' => $target->push->targetTo,
+                    'captured' => $target->push->captured,
+                    'resisted' => $target->push->resisted,
+                ], $option->targets),
+            ],
+        };
     }
 }

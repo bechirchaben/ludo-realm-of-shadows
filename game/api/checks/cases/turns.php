@@ -61,6 +61,8 @@ return [
             'sixesInARow' => 3,
             'turnCancelled' => true,
             'noMovePossible' => false,
+            'loaded' => false,
+            'cursed' => false,
         ], $table->events[0]->data, 'événement');
     },
     'Les 6 sans déplacement comptent aussi dans les trois 6' => function (Checker $check): void {
@@ -74,7 +76,8 @@ return [
         $table->nowMs += 1;
         $check->true($table->isExpired(), 'écoulé après 60 s');
         $table->expire();
-        $check->same(['timedOut'], $table->eventTypes(), 'événements');
+        // Le joueur suivant commence son tour par la pioche.
+        $check->same(['timedOut', 'cardDrawn'], $table->eventTypes(), 'événements');
         $check->same(10, $table->events[0]->playerId, 'joueur en retard');
         $check->same([5, null, null, null], $table->pawns(1), 'personnages inchangés');
         $check->same(2, $table->activeSeat(), 'place active');

@@ -7,9 +7,13 @@
 @forward "ward";
 @forward "dice";
 @forward "dice-panel";
-@forward "power-choices";
+@forward "choice-list";
 @forward "turn-panel";
 @forward "players-panel";
+@forward "day-card";
+@forward "deck-pile";
+@forward "hand-panel";
+@forward "power-panel";
 @forward "traits";
 @forward "journal";
 @forward "waiting";
@@ -17,3 +21,4 @@
 @forward "result";
 @forward "identity";
 @forward "confirm-dialog";
+@forward "attack-dialog";

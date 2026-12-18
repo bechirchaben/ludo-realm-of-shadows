@@ -25,10 +25,12 @@ const game = (version, turn) => ({
   players: [
     { id: 3, name: "Alice", camp: "red", pawns: pawns(10, 20, 30, null) },
     { id: 5, name: "Bob", camp: "green", pawns: pawns(5, null, 0, null) },
+    { id: 7, name: "Chloé", camp: "blue", pawns: pawns(null, null, null, null) },
   ],
-  turn: { powerUsed: false, powers: [], ...turn },
+  turn: { powerUsed: false, powers: [], cardPlayed: false, cards: [], ...turn },
 });
-const toRoll = (version, powers = []) => game(version, { playerId: 3, step: "roll", face: null, moves: [], powers });
+const toRoll = (version, powers = [], cards = []) =>
+  game(version, { playerId: 3, step: "roll", face: null, moves: [], powers, cards });
 const move = (pawn, to, trot = false) => ({ pawn, to, bounced: false, trot, jump: false, captured: [] });
 // Face 3 : le Cheval fait 4 cases au trot. C'est le serveur qui le dit, pas l'écran.
 const toMove = (version) => game(version, { playerId: 3, step: "move", face: 3, moves: [move(0, 14, true), move(1, 23)] });
@@ -126,18 +128,20 @@ await check("panne arrivée après un nouvel état : message rattaché à cet é
   assert.equal(shown().message.version, 6);
 });
 
-await check("pouvoirs avant mon lancer : un bouton par cible, avec son aperçu", async () => {
+await check("pouvoirs avant mon lancer : un bloc par héros, un bouton court par cible, avec son aperçu", async () => {
   const { controls, shown, targets } = harness();
   controls.resume(toRoll(4, POWERS));
   assert.equal(shown().canRoll, true, "on peut aussi lancer sans pouvoir");
-  assert.deepEqual(shown().powers.map(({ key, text }) => [key, text]), [
-    ["shieldBash:1:5:0", "Chevalier\u00a0: repousser le Cheval de Bob de 3 cases"],
-    ["swap:2:5:0", "Mage\u00a0: échanger sa place avec le Cheval de Bob, 3 cases plus loin"],
-    ["swap:2:5:2", "Mage\u00a0: échanger sa place avec le Mage de Bob, 2 cases en arrière"],
+  // Le Mage a deux cibles : un seul bloc, titré une fois.
+  assert.deepEqual(shown().powers.map(({ key, name, title, icon, campId, compact }) => [key, name, title, icon, campId, compact]), [
+    ["shieldBash:1", "Chevalier, Coup de bouclier", "Chevalier, Coup de bouclier\u00a0: choisissez le héros à repousser",
+      "knight", "red", false],
+    ["swap:2", "Mage, Échange téléporté", "Mage, Échange téléporté\u00a0: choisissez le héros", "mage", "red", false],
   ]);
-  assert.deepEqual(shown().powers[0], {
-    key: "shieldBash:1:5:0", campId: "red", characterId: "knight", text: shown().powers[0].text,
-  });
+  assert.deepEqual(shown().powers.map(({ options }) => options), [
+    [{ key: "shieldBash:1:5:0", text: "Cheval de Bob, 3 cases" }],
+    [{ key: "swap:2:5:0", text: "Cheval de Bob, 3 cases plus loin" }, { key: "swap:2:5:2", text: "Mage de Bob, 2 cases en arrière" }],
+  ]);
   // Bob (vert) part de la case 28 : son Cheval repoussé en 2 arrive case 30.
   controls.previewPower("shieldBash:1:5:0");
   assert.deepEqual(targets(), ["circuit-30"]);
@@ -163,7 +167,7 @@ await check("utiliser un pouvoir : un seul envoi, au format du contrat", async (
   assert.deepEqual(sent.map(({ action }) => action), [
     { type: "power", power: "swap", pawn: 2, target: { playerId: 5, pawn: 0 }, version: 4 },
   ]);
-  assert.deepEqual([shown().isBusy, shown().canRoll, shown().powers.length], [true, false, 3]);
+  assert.deepEqual([shown().isBusy, shown().canRoll, shown().powers.length], [true, false, 2]);
   assert.deepEqual(targets(), [], "aperçu effacé pendant l'envoi");
   // Réponse : pouvoir utilisé, il ne reste qu'à lancer.
   sent[0].resolve(true);
@@ -183,6 +187,73 @@ await check("pouvoir refusé : message et annonce ; pas de pouvoir au tour d'un 
   controls.resume(game(6, { playerId: 5, step: "roll", face: null, moves: [], powers: POWERS }));
   assert.deepEqual([shown().powers, shown().canRoll], [[], false]);
   controls.usePower("shieldBash:1:5:0");
+  assert.equal(sent.length, 1);
+});
+
+// Cartes proposées par le serveur : Dé pipé (3 faces), Sprint double, Lancer maudit sur
+// Bob ou Chloé, Poussée de force sur le Cheval de Bob (de 5 à 3 : case 31), qui capture le Mage d'Alice.
+const CARDS = [
+  { card: "loadedDice", faces: [1, 4, 6] },
+  { card: "doubleSprint" },
+  { card: "cursedRoll", targets: [{ playerId: 5 }, { playerId: 7 }] },
+  { card: "forcePush", targets: [{ playerId: 5, pawn: 0, targetTo: 3, captured: [{ playerId: 3, pawn: 2 }], resisted: [] }] },
+];
+
+await check("cartes avant mon lancer : un bloc par carte, titré une fois, un bouton court par face ou par cible", async () => {
+  const { controls, shown, targets } = harness();
+  controls.resume(toRoll(4, [], CARDS));
+  assert.equal(shown().canRoll, true, "on peut aussi lancer sans carte");
+  assert.deepEqual(shown().cards.map(({ key, name, title, icon, campId, compact }) => [key, name, title, icon, campId, compact]), [
+    ["loadedDice", "Dé pipé", "Dé pipé\u00a0: choisissez votre prochain lancer", "loadedDice", "red", true],
+    ["doubleSprint", "Sprint double", "Sprint double", "doubleSprint", "red", false],
+    ["cursedRoll", "Lancer maudit", "Lancer maudit\u00a0: choisissez l'adversaire", "cursedRoll", "red", false],
+    ["forcePush", "Poussée de force", "Poussée de force\u00a0: choisissez le héros à repousser", "forcePush", "red", false],
+  ]);
+  assert.deepEqual(shown().cards.map(({ options }) => options.map(({ key, text }) => [key, text])), [
+    [["loadedDice:1", "1"], ["loadedDice:4", "4"], ["loadedDice:6", "6"]],
+    [["doubleSprint", "Rejouer un tour complet après celui-ci"]],
+    [["cursedRoll:5", "Bob"], ["cursedRoll:7", "Chloé"]],
+    [["forcePush:5:0", "Cheval de Bob, 2 cases et capturer votre Mage"]],
+  ]);
+  controls.previewCard("forcePush:5:0");
+  assert.deepEqual(targets(), ["circuit-31"]);
+  controls.previewCard("loadedDice:4");
+  assert.deepEqual(targets(), [], "rien à montrer sur le plateau");
+  controls.resume(toMove(5));
+  assert.deepEqual(shown().cards, [], "aucune carte pendant le déplacement");
+});
+
+await check("jouer une carte : le corps exact de l'action, un seul envoi", async () => {
+  const bodies = [];
+  for (const key of ["loadedDice:6", "doubleSprint", "cursedRoll:5", "forcePush:5:0"]) {
+    const { controls, sent } = harness();
+    controls.resume(toRoll(4, [], CARDS));
+    controls.playCard("loadedDice:2"); // face non proposée
+    controls.playCard(key);
+    controls.playCard(key);
+    controls.roll();
+    assert.equal(sent.length, 1, key);
+    bodies.push(sent[0].action);
+  }
+  assert.deepEqual(bodies, [
+    { type: "card", card: "loadedDice", face: 6, version: 4 },
+    { type: "card", card: "doubleSprint", version: 4 },
+    { type: "card", card: "cursedRoll", target: { playerId: 5 }, version: 4 },
+    { type: "card", card: "forcePush", target: { playerId: 5, pawn: 0 }, version: 4 },
+  ]);
+});
+
+await check("carte refusée : message et annonce ; pas de carte au tour d'un autre", async () => {
+  const { controls, sent, spoken, shown } = harness();
+  controls.resume(toRoll(4, [], CARDS));
+  controls.playCard("doubleSprint");
+  sent[0].reject(new ApiError(422, "ILLEGAL_CARD"));
+  await tick();
+  assert.equal(shown().message.text, "Cette carte ne peut pas être jouée maintenant.");
+  assert.deepEqual(spoken, [shown().message.text]);
+  controls.resume(game(6, { playerId: 5, step: "roll", face: null, moves: [], cards: CARDS }));
+  assert.deepEqual([shown().cards, shown().canRoll], [[], false]);
+  controls.playCard("doubleSprint");
   assert.equal(sent.length, 1);
 });
 

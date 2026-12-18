@@ -57,8 +57,9 @@ final class GameInvariants
      * Vérifie le déplacement qui vient d'être joué sur cette table.
      *
      * @param GameState $before état juste avant le déplacement
+     * @param bool $loadedFace la face vient d'un Dé pipé : un 6 ne donne pas de relance
      */
-    public function validMove(GameState $before, Table $table): void
+    public function validMove(GameState $before, Table $table, bool $loadedFace = false): void
     {
         $data = $table->events[0]->data;
         $seat = $before->turn->seat;
@@ -84,7 +85,7 @@ final class GameInvariants
             $this->check->same([0, false], [$data['pawn'], $before->turn->powerUsed], 'saut : Cheval, pouvoir libre');
             $this->check->true(count($blocked) === 1 && $blocked[0] < count($path) - 1, 'saut : un seul blocage passé');
             $this->check->true($this->isStuckWithoutJump($before, $data['from'], $face), 'saut : seul moyen de jouer');
-            $this->check->true($table->state->turn?->seat !== $seat || $table->state->turn->powerUsed, 'saut : pouvoir utilisé');
+            $this->check->true(!$this->isSameTurn($table, $seat) || $table->state->turn->powerUsed, 'saut : pouvoir utilisé');
         } else {
             $this->check->same([], $blocked, 'aucun blocage traversé');
         }
@@ -101,11 +102,20 @@ final class GameInvariants
 
         $hasFinished = in_array('finished', $table->eventTypes(), true);
         $this->check->same(
-            !$hasFinished && ($face === 6 || $data['captured'] !== []),
+            !$hasFinished && (($face === 6 && !$loadedFace) || $data['captured'] !== []),
             $data['extraRoll'],
             'relance annoncée',
         );
-        $this->check->same($data['extraRoll'], $table->activeSeat() === $seat, 'relance donnée');
+        $this->check->same($data['extraRoll'], $this->isSameTurn($table, $seat), 'relance donnée');
+    }
+
+    /**
+     * Le même tour continue-t-il ? Un tour en plus (Sprint double) garde la même
+     * place, mais c'est un tour neuf : le dé n'y a pas encore été lancé.
+     */
+    private function isSameTurn(Table $table, int $seat): bool
+    {
+        return $table->activeSeat() === $seat && $table->state->turn->hasRolled;
     }
 
     /**

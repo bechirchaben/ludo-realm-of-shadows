@@ -88,14 +88,40 @@ export const MAX_SIXES_IN_A_ROW = 3;
 // contrat. Les cartes en ajouteront, avec les écrans qui vont avec.
 export const TURN_STEPS = Object.freeze(["roll", "move"]);
 
-// Pouvoirs des héros que l'écran sait montrer (docs/api.md, règles 11 à 14) :
+// Pouvoirs des héros que l'écran sait montrer (docs/api.md, règles 11 à 14 et 23) :
 // `id` est la valeur de `power` dans le contrat. Le Saut d'obstacle du Cheval n'en
 // fait pas partie : c'est un déplacement (`jump` dans `turn.moves`). Un pouvoir
 // inconnu, ajouté plus tard par le serveur, est ignoré.
+// `character` : le héros qui a ce pouvoir (CHARACTERS).
 export const POWERS = Object.freeze([
-  Object.freeze({ id: "shieldBash", name: "Coup de bouclier" }),
-  Object.freeze({ id: "swap", name: "Échange téléporté" }),
+  Object.freeze({ id: "shieldBash", name: "Coup de bouclier", character: "knight" }),
+  Object.freeze({ id: "swap", name: "Échange téléporté", character: "mage" }),
+  Object.freeze({ id: "steal", name: "Vol à la tire", character: "thief" }),
 ]);
+
+// Pouvoir du Cheval, montré pour information dans les pouvoirs des héros : il se
+// choisit en déplaçant le Cheval (`jump` dans `turn.moves`).
+export const JUMP_POWER = Object.freeze({ id: "jump", name: "Saut d'obstacle", character: "horse" });
+
+// --- Cartes Jour (docs/api.md, règles 16 à 23) ---
+
+// Nombre maximal de cartes dans une main. La liste des cartes est dans cards/cardList.js.
+export const HAND_MAX = 4;
+
+// Paquet Jour à l'écran : nombre de dos de cartes dessinés au plus pour la pile.
+export const DECK_LAYERS_MAX = 3;
+
+// Pioche : la carte sort du paquet, rejoint la main et se retourne. Durée totale, et
+// décalage entre deux cartes piochées ensemble. Sous « réduire les animations », la
+// carte apparaît simplement, en CARD_APPEAR_MS.
+export const CARD_DRAW_MS = 800;
+export const CARD_DRAW_STAGGER_MS = 150;
+export const CARD_APPEAR_MS = 200;
+
+// Fenêtre « Vous avez été touché ! » : nom de la mémoire de l'onglet (sessionStorage,
+// suivi du numéro de la partie) et nombre d'attaques déjà montrées qu'elle retient.
+export const ATTACKS_KEY = "ludo.attacks";
+export const ATTACKS_MEMORY_MAX = 50;
 
 // Animation du lancer : durée totale (au plus 600 ms) et intervalle entre
 // deux changements de face affichés. Supprimée si l'utilisateur a demandé de

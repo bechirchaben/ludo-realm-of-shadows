@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ludo\Checks;
+
+use Ludo\Rules\GameEvent;
+use Ludo\Rules\GameState;
+
+/**
+ * Ce qui doit rester vrai pour les cartes Jour, quels que soient les choix des
+ * joueurs. Les cartes jouables sont recalculées ici, sans les classes du moteur :
+ * une erreur du moteur ne peut pas se cacher elle-même.
+ * Case commune = (14 × (place − 1) + progress) % 56 ; personnage 2 = Mage.
+ */
+final class CardInvariants
+{
+    private const array SAFE_SQUARES = [0, 9, 14, 23, 28, 37, 42, 51];
+    private const array DECK = ['cursedRoll' => 3, 'doubleSprint' => 2, 'forcePush' => 3, 'loadedDice' => 3];
+
+    public function __construct(private readonly Checker $check)
+    {
+    }
+
+    /**
+     * Les 11 cartes sont toujours là (paquet, défausse, mains), 4 au plus par main,
+     * aucune pour un joueur classé ou parti tant que la partie continue.
+     */
+    public function cardsKept(GameState $state): void
+    {
+        $names = array_map(fn ($card) => $card->value, [...$state->deck ?? [], ...$state->discard]);
+
+        foreach ($state->players as $seat => $player) {
+            $this->check->true(count($player->hand) <= 4, "main de la place $seat : 4 cartes au plus");
+            // Classé ou parti pendant la partie : plus aucune carte.
+            $isOut = $state->status->value === 'playing' && $player->rank !== null;
+            $this->check->true(!$isOut || $player->hand === [], "main vide de la place $seat, classée");
+            array_push($names, ...array_map(fn ($card) => $card->value, $player->hand));
+        }
+
+        $counts = array_count_values($names);
+        ksort($counts);
+        $this->check->same(self::DECK, $counts, 'les 11 cartes du paquet');
+    }
+
+    /**
+     * Les cartes proposées (turn.cards) sont exactement celles que les règles
+     * permettent : [nom, faces, cibles], une cible étant [place, personnage, arrivée].
+     */
+    public function sameOptions(GameState $state): void
+    {
+        $actual = array_map(fn ($option) => [
+            $option->card->value,
+            $option->faces,
+            array_map(fn ($t) => [intdiv($t->playerId, 10), $t->pawn, $t->push?->targetTo], $option->targets),
+        ], $state->cards());
+
+        $this->check->same($this->expectedOptions($state), $actual, 'cartes proposées');
+    }
+
+    /**
+     * Les pioches de cette action : une seule au début d'un tour (pour le joueur
+     * qui commence), une pour une capture par un déplacement, rien d'autre. Les
+     * noms des cartes ne sont donnés qu'à celui qui pioche.
+     *
+     * @param list<GameEvent> $events
+     */
+    public function draws(GameState $after, array $events): void
+    {
+        foreach ($events as $index => $event) {
+            if ($event->type->value !== 'cardDrawn') {
+                continue;
+            }
+
+            $reason = $event->data['reason'];
+            // Le mélange de la défausse peut se glisser juste avant la pioche.
+            $shuffled = ($events[$index - 1] ?? null)?->type->value === 'deckShuffled';
+            $previous = $events[$index - ($shuffled ? 2 : 1)] ?? null;
+            $this->check->same([$event->playerId], $event->readers, 'pioche secrète');
+            $this->check->same($event->data['count'], count($event->secret['cards']), 'nombre de cartes piochées');
+
+            if ($reason === 'capture') {
+                $this->check->true(
+                    $previous?->type->value === 'moved' && $previous->data['captured'] !== [],
+                    'carte en plus juste après une capture par un déplacement',
+                );
+            } else {
+                $this->check->same('turn', $reason, 'raison de la pioche');
+                $this->check->same($after->turn?->seat * 10, $event->playerId, 'pioche de celui qui commence son tour');
+            }
+        }
+
+        $turnDraws = array_filter($events, fn (GameEvent $e) => ($e->data['reason'] ?? null) === 'turn');
+        $this->check->true(count($turnDraws) <= 1, 'au plus une pioche de début de tour');
+    }
+
+    /**
+     * @return list<array{string, list<int>, list<array{int, int|null, int|null}>}>
+     */
+    private function expectedOptions(GameState $state): array
+    {
+        $turn = $state->turn;
+
+        if ($turn === null || $turn->step->value !== 'roll' || $turn->hasRolled || $turn->cardPlayed) {
+            return [];
+        }
+
+        $expected = [];
+        $hand = array_unique(array_map(fn ($card) => $card->value, $state->players[$turn->seat]->hand));
+
+        foreach ($hand as $name) {
+            $option = match ($name) {
+                'loadedDice' => [$name, [1, 2, 3, 4, 5, 6], []],
+                'doubleSprint' => $turn->bonus ? null : [$name, [], []],
+                'cursedRoll' => [$name, [], $this->curseTargets($state)],
+                'forcePush' => [$name, [], $this->pushTargets($state)],
+            };
+
+            if ($option !== null && (in_array($name, ['loadedDice', 'doubleSprint'], true) || $option[2] !== [])) {
+                $expected[] = $option;
+            }
+        }
+
+        return $expected;
+    }
+
+    /**
+     * @return list<array{int, null, null}>
+     */
+    private function curseTargets(GameState $state): array
+    {
+        $targets = [];
+
+        foreach ($state->players as $seat => $player) {
+            if ($seat !== $state->turn->seat && $player->rank === null && !$player->left && !$player->cursed) {
+                $targets[] = [$seat, null, null];
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @return list<array{int, int, int}>
+     */
+    private function pushTargets(GameState $state): array
+    {
+        $targets = [];
+
+        foreach ($state->players as $seat => $player) {
+            foreach ($player->pawns as $pawn => $progress) {
+                $isTarget = $seat !== $state->turn->seat
+                    && $progress !== null && $progress <= 54
+                    && !in_array($this->square($seat, $progress), self::SAFE_SQUARES, true)
+                    && !$this->isShielded($player->pawns, $seat, $progress);
+
+                if ($isTarget) {
+                    $targets[] = [$seat, $pawn, max(0, $progress - 2)];
+                }
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @param list<int|null> $pawns personnages du même joueur
+     */
+    private function isShielded(array $pawns, int $seat, int $progress): bool
+    {
+        $mage = $pawns[2];
+
+        if ($mage === null || $mage > 54) {
+            return false;
+        }
+
+        $mageSquare = $this->square($seat, $mage);
+        $gap = abs($mageSquare - $this->square($seat, $progress));
+
+        return in_array($mageSquare, self::SAFE_SQUARES, true) && min($gap, 56 - $gap) <= 3;
+    }
+
+    private function square(int $seat, int $progress): int
+    {
+        return (14 * ($seat - 1) + $progress) % 56;
+    }
+}

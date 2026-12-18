@@ -9,6 +9,10 @@ use Ludo\Rules\GameEvent;
 
 /**
  * Historique des parties (table actions) : une ligne par événement.
+ *
+ * Les informations cachées (cartes piochées, carte volée, ordre du paquet) sont
+ * rangées à part, dans la colonne « secret », et filtrées à l'envoi selon le
+ * joueur qui lit : elles ne peuvent pas partir par erreur avec le reste.
  */
 final class ActionRepository
 {
@@ -28,7 +32,8 @@ final class ActionRepository
     {
         foreach ($events as $event) {
             $this->db->run(
-                'INSERT INTO actions (game_id, player_id, type, version, data, automatic) VALUES (?, ?, ?, ?, ?, ?)',
+                'INSERT INTO actions (game_id, player_id, type, version, data, secret, automatic)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [
                     $gameId,
                     $event->playerId,
@@ -36,6 +41,11 @@ final class ActionRepository
                     $version,
                     // (object) : sans données, on veut {} et non [].
                     json_encode((object) $event->data, JSON_THROW_ON_ERROR),
+                    json_encode([
+                        'fields' => (object) $event->secret,
+                        'readers' => $event->readers,
+                        'replay' => (object) $event->replay,
+                    ], JSON_THROW_ON_ERROR),
                     $event->type->isAutomatic(),
                 ],
             );
@@ -43,13 +53,15 @@ final class ActionRepository
     }
 
     /**
-     * Événements après une version, du plus ancien au plus récent.
+     * Événements après une version, du plus ancien au plus récent, tels que ce
+     * joueur a le droit de les voir.
      *
      * @param int $until version de l'état envoyé avec : les événements encore plus
      *        récents seront donnés à la demande suivante
+     * @param int $readerId joueur qui lit
      * @return list<array<string, mixed>>
      */
-    public function findBetween(int $gameId, int $since, int $until): array
+    public function findBetween(int $gameId, int $since, int $until, int $readerId): array
     {
         if ($since >= $until) {
             return [];
@@ -57,17 +69,33 @@ final class ActionRepository
 
         // On prend les plus récents (DESC), puis on les remet dans l'ordre.
         $rows = array_reverse($this->db->fetchAll(
-            'SELECT type, version, player_id, data FROM actions
+            'SELECT type, version, player_id, data, secret FROM actions
              WHERE game_id = ? AND version > ? AND version <= ?
              ORDER BY version DESC, id DESC
              LIMIT ?',
             [$gameId, $since, $until, self::MAX_EVENTS],
         ));
 
-        return array_map(fn (array $row) => [
-            'type' => $row['type'],
-            'version' => $row['version'],
-            'playerId' => $row['player_id'],
-        ] + json_decode($row['data'], true, 512, JSON_THROW_ON_ERROR), $rows);
+        return array_map(function (array $row) use ($readerId): array {
+            $common = ['type' => $row['type'], 'version' => $row['version'], 'playerId' => $row['player_id']];
+            $data = json_decode($row['data'], true, 512, JSON_THROW_ON_ERROR);
+
+            return $common + $data + $this->secretFields($row['secret'], $readerId);
+        }, $rows);
+    }
+
+    /**
+     * Champs secrets d'un événement : leur valeur pour les joueurs qui ont le droit
+     * de la voir, null pour les autres. Les données de rejeu ne sont jamais envoyées.
+     *
+     * @return array<string, mixed>
+     */
+    private function secretFields(string $json, int $readerId): array
+    {
+        $secret = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $fields = $secret['fields'] ?? [];
+        $canRead = in_array($readerId, $secret['readers'] ?? [], true);
+
+        return $canRead ? $fields : array_fill_keys(array_keys($fields), null);
     }
 }

@@ -1,0 +1,43 @@
+@use "../abstracts" as *;
+
+// Panneau « Vos cartes » (src/cards/handPanel.js) : titre et nombre de cartes en
+// main, le paquet et la défausse, puis la main, en vraies cartes. Sans cadre : les
+// cartes ont le leur, le panneau ne fait que les poser sur le fond de la page.
+.hand-panel {
+  display: grid;
+  gap: 0.75rem;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding-block-end: 0.25rem;
+    border-block-end: 2px solid var(--text-secondary);
+  }
+
+  &__title {
+    margin-block: 0;
+    line-height: 1.2;
+  }
+
+  &__count {
+    margin-block: 0;
+    font-weight: 700;
+  }
+
+  // Deux cartes par rangée (téléphone, colonne d'action), les quatre sur une rangée
+  // quand la place le permet, jamais trop larges. Les choix ouverts prennent toute la
+  // largeur ; « dense » remplit la place laissée avant eux.
+  container-type: inline-size;
+
+  &__cards {
+    @include hand-grid;
+  }
+
+  &__empty {
+    margin-block: 0;
+    font-size: 0.875rem;
+  }
+}

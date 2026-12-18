@@ -5,7 +5,8 @@
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { fetchState, leaveGame, rematchGame, sendAction, startGame } from "../api/apiClient.js";
-import { REDUCED_MOTION_QUERY } from "../config/constants.js";
+import { createCardNews } from "../cards/cardNews.js";
+import { ATTACKS_KEY, REDUCED_MOTION_QUERY } from "../config/constants.js";
 import { leaveConsequence } from "../game/departure.js";
 import { createEventPlayer } from "../game/eventPlayer.js";
 import { me } from "../game/gameState.js";
@@ -13,6 +14,7 @@ import { createGameStore } from "../game/gameStore.js";
 import { createGameSync } from "../game/gameSync.js";
 import { createGameView } from "../game/gameView.js";
 import { createTurnControls } from "../game/turnControls.js";
+import { lowTimeText } from "../turn/countdown.js";
 import { setPageTitle } from "./appHeader.js";
 import { GameLayout } from "./gameLayout.js";
 
@@ -57,12 +59,14 @@ export class GameScreen extends Component {
       preview: controls.preview,
       usePower: controls.usePower,
       previewPower: controls.previewPower,
+      playCard: controls.playCard,
+      previewCard: controls.previewCard,
       start: this.sync.launch,
       askRematch: this.sync.rematch,
       onRematch: props.onRematch,
       leave: this.sync.leave,
       openLeave: () => store.setState({ leaveRequest: {} }),
-      warnLowTime: (seconds) => announce(`Plus que ${seconds} secondes.`),
+      warnLowTime: (seconds) => announce(lowTimeText(seconds)),
       /** Case non jouable : son contenu est affiché sous le plateau et annoncé. */
       inspect(label) {
         select(label);
@@ -77,6 +81,13 @@ export class GameScreen extends Component {
 
   createPlayer(controls, announce) {
     const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+    // Attaques reçues de cette partie, gardées par l'onglet (cards/attackNews.js).
+    const memoryKey = `${ATTACKS_KEY}.${this.props.session.gameId}`;
+    const news = createCardNews({
+      store: this.store,
+      load: () => sessionStorage.getItem(memoryKey),
+      save: (text) => sessionStorage.setItem(memoryKey, text),
+    });
     return createEventPlayer(createGameView({
       store: this.store,
       controls,
@@ -84,6 +95,7 @@ export class GameScreen extends Component {
       setTitle: setPageTitle,
       canAnimate: () => !document.hidden && !reducedMotion.matches,
       takesFocus: this.props.first !== null,
+      news,
     }));
   }
 
@@ -127,12 +139,18 @@ export class GameScreen extends Component {
   }
 
   /**
-   * Onglet caché : on termine l'animation en cours. De retour : état complet, pour
-   * un minuteur exact même après une mise en veille.
+   * Onglet caché : on termine l'animation en cours. De retour : d'abord les
+   * événements manqués (une attaque reçue, par exemple), puis l'état complet, pour un
+   * minuteur exact même après une mise en veille. La seconde demande attend la
+   * première (game/gameSync.js : une seule demande à la fois).
    */
   handleVisibility = () => {
-    if (document.hidden) this.eventPlayer.skip();
-    else this.sync.refresh({ full: true });
+    if (document.hidden) {
+      this.eventPlayer.skip();
+      return;
+    }
+    this.sync.refresh();
+    this.sync.refresh({ full: true });
   };
 
   render() {

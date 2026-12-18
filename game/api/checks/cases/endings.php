@@ -23,7 +23,9 @@ return [
                 $table->roll(1);
             }
         }
-        $check->same(['moved', 'finished'], $table->eventTypes(), 'événements');
+        // Les cartes du classé vont à la défausse : le paquet était vide, le joueur
+        // suivant pioche dans la défausse mélangée.
+        $check->same(['moved', 'finished', 'deckShuffled', 'cardDrawn'], $table->eventTypes(), 'événements');
         $check->same(['rank' => 1], $table->events[1]->data, 'rang annoncé');
         $check->same(1, $table->state->players[1]->rank, 'rang');
         $check->same(GameStatus::Playing, $table->state->status, 'les autres continuent');

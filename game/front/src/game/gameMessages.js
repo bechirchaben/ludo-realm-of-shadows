@@ -1,8 +1,9 @@
 // Phrases de la partie, pour le journal, les annonces et l'écran. Module pur.
 // Elles disent seulement ce que le serveur a écrit dans les événements et l'état.
 // Celles d'un déplacement sont dans moveMessages.js, celles d'un pouvoir dans
-// powers/powerMessages.js.
+// powers/powerMessages.js, celles des cartes dans cards/cardMessages.js.
 
+import { describeCardEvent } from "../cards/cardMessages.js";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../config/constants.js";
 import { describeRoll } from "../dice/rollResponse.js";
 import { rankLabel } from "../players/playerStats.js";
@@ -35,6 +36,11 @@ export function describeEvent(event, game) {
       return describeMove(event, game);
     case "powerUsed":
       return describePower(event, game);
+    case "cardDrawn":
+    case "cardPlayed":
+    case "deckShuffled":
+    case "bonusTurn":
+      return describeCardEvent(event, game);
     case "timedOut":
       return isYou ? "Temps écoulé : votre tour est terminé." : `Temps écoulé pour ${name}.`;
     case "finished":
@@ -53,12 +59,14 @@ export function describeEvent(event, game) {
 
 /**
  * Événement marquant, répété près du tour : capture, Chevalier qui résiste, arrivée,
- * pouvoir utilisé, tour arrêté par un troisième 6, temps écoulé, joueur classé,
+ * pouvoir utilisé, carte jouée, tour en plus, tour arrêté par un troisième 6, temps écoulé, joueur classé,
  * joueur parti en cours de partie.
  */
 export function isHighlight(event) {
   switch (event.type) {
     case "powerUsed":
+    case "cardPlayed":
+    case "bonusTurn":
       return true;
     case "moved":
       return event.arrived || event.captured.length > 0 || event.resisted.length > 0;
@@ -123,13 +131,26 @@ export function turnTitle(game) {
   return active ? `Au tour ${ofName(active.name)}` : "En attente des joueurs";
 }
 
+// Avant mon lancer, rien de proposé : ce qui a déjà été pris pendant ce tour.
+const USED_TEXTS = Object.freeze({
+  both: "Carte et pouvoir du tour joués\u00a0: lancez le dé.",
+  card: "Carte du tour jouée\u00a0: lancez le dé.",
+  power: "Pouvoir du tour utilisé\u00a0: lancez le dé.",
+});
+
 /**
- * Avant mon lancer : un pouvoir est-il proposé, ou celui du tour est-il déjà pris ?
- * Une relance ne propose pas de pouvoir : rien à en dire.
+ * Avant mon lancer : une carte ou un pouvoir sont-ils proposés, ou ceux du tour
+ * sont-ils déjà pris ? Une relance n'en propose pas : rien de plus à en dire.
  */
-function rollInstruction({ powers, powerUsed }) {
-  if (powers.length > 0) return "Lancez le dé, ou utilisez d'abord un pouvoir.";
-  return powerUsed ? "Pouvoir du tour utilisé : lancez le dé." : "Lancez le dé.";
+function rollInstruction({ powers, powerUsed, cards, cardPlayed }) {
+  const hasCards = cards.length > 0;
+  const hasPowers = powers.length > 0;
+  if (hasCards && hasPowers) return "Lancez le dé, ou jouez d'abord une carte ou un pouvoir.";
+  if (hasCards) return "Lancez le dé, ou jouez d'abord une carte.";
+  if (hasPowers) return "Lancez le dé, ou utilisez d'abord un pouvoir.";
+  if (cardPlayed && powerUsed) return USED_TEXTS.both;
+  if (cardPlayed) return USED_TEXTS.card;
+  return powerUsed ? USED_TEXTS.power : "Lancez le dé.";
 }
 
 /** Ce que le serveur attend maintenant. */

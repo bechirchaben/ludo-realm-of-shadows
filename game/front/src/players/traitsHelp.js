@@ -1,6 +1,7 @@
 // Aide repliable « Traits et pouvoirs des héros » (docs/regles.md) : ce que les
 // héros font tout seuls (traits, blocage), puis les pouvoirs, un seul par tour.
-// Seulement ce qui est déjà en vigueur : le Voleur aura les siens plus tard.
+// Seulement ce qui est déjà en vigueur. Les cartes ont leur aide, juste après
+// (cards/cardsHelp.js).
 //
 // <details> s'ouvre au clavier et dit son état aux lecteurs d'écran, sans code. Il est
 // fermé au départ ; le framework ne touche pas à `open`, il reste donc comme on l'a laissé.
@@ -58,6 +59,12 @@ const POWERS = [
     image: character("mage"),
     name: "Mage, échange téléporté",
     text: "avant le lancer, il échange sa place avec un héros à 10 cases ou moins, allié ou adverse, sans capture.",
+  },
+  {
+    image: character("thief"),
+    name: "Voleur, vol à la tire",
+    text: "avant le lancer, si vous avez moins de 4 cartes, il prend une carte au hasard à un adversaire "
+      + "dont un héros est à 4 cases ou moins. Seuls son joueur et le volé voient laquelle.",
   },
 ];
 
