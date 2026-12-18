@@ -40,7 +40,7 @@ return [
                 fn (array $e) => [$e['type'], $e['playerId'], $e['count'], $e['reason'], $e['cards'] !== null],
                 array_slice($synced['events'], 1),
             ), 'cartes distribuées');
-            $check->same(['remaining' => 11 - 2 * $playerCount - 1, 'discarded' => 0], $state['deck'], 'paquet');
+            $check->same(['remaining' => 15 - 2 * $playerCount - 1, 'discarded' => 0], $state['deck'], 'paquet');
 
             $remaining = $state['turn']['remainingMs'];
             $check->true($remaining > 55_000 && $remaining <= 60_000, "temps restant ($remaining)");

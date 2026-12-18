@@ -14,6 +14,7 @@ import { createGameStore } from "../game/gameStore.js";
 import { createGameSync } from "../game/gameSync.js";
 import { createGameView } from "../game/gameView.js";
 import { createTurnControls } from "../game/turnControls.js";
+import { trapPromptText } from "../traps/trapMessages.js";
 import { lowTimeText } from "../turn/countdown.js";
 import { setPageTitle } from "./appHeader.js";
 import { GameLayout } from "./gameLayout.js";
@@ -61,6 +62,14 @@ export class GameScreen extends Component {
       previewPower: controls.previewPower,
       playCard: controls.playCard,
       previewCard: controls.previewCard,
+      /** Carte piège : la pose s'ouvre, le focus va au plateau, sur une case permise. */
+      startTrap(card) {
+        if (!controls.startTrap(card)) return;
+        announce(trapPromptText(store.getState().controls.trap.name));
+        requestFocus("board");
+      },
+      placeTrap: controls.placeTrap,
+      cancelTrap: controls.cancelTrap,
       start: this.sync.launch,
       askRematch: this.sync.rematch,
       onRematch: props.onRematch,

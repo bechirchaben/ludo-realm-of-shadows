@@ -57,7 +57,8 @@
   &__name,
   &__details,
   &__left,
-  &__cursed {
+  &__cursed,
+  &__skip {
     margin-block: 0;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -72,9 +73,10 @@
     font-size: 0.875rem;
   }
 
-  // A quitté la partie, Lancer maudit qui l'attend : en toutes lettres et en gras.
+  // A quitté la partie, Lancer maudit ou tour sauté qui l'attend : en toutes lettres et en gras.
   &__left,
-  &__cursed {
+  &__cursed,
+  &__skip {
     font-size: 0.875rem;
     font-weight: 700;
   }

@@ -5,6 +5,10 @@
 // restant est affiché dedans, et l'alerte « Plus que N secondes » y est lue (le reste
 // de la page est inerte). Si le tour passe à un autre joueur, elle se ferme.
 //
+// Un piège tombé sur moi l'ouvre tout de suite (demande `now`), sans minuteur : mon
+// tour s'arrête peut-être là. Elle reste alors ouverte jusqu'à « J'ai compris », que le
+// recul du héros attend (game/gameView.js). À la fermeture, attackNews repasse à null.
+//
 // Élément <dialog> ouvert par showModal() : le reste de la page devient inerte, le
 // clavier reste dans la fenêtre et Échap la ferme. Le focus va sur « J'ai compris »,
 // puis revient où il était.
@@ -18,16 +22,16 @@ import { cardFaceParts } from "./cardFace.js";
 
 const TITLE = "Vous avez été touché\u00a0!";
 
-/** Une attaque : sa carte (ou le Voleur), puis la phrase. */
-const attackItem = ({ id, icon, name, text }, index) => ({
+/** Une attaque : sa carte (ou le Voleur), de sa sorte (attaque ou piège), puis la phrase. */
+const attackItem = ({ id, kind, icon, name, text }, index) => ({
   tag: "li",
   key: id,
   props: { class: "attack-dialog__item", style: `--reveal-index: ${index};` },
   children: [
     {
       tag: "div",
-      props: { class: "day-card day-card--attack day-card--revealed attack-dialog__card" },
-      children: cardFaceParts({ kind: "attack", icon, name, short: "" }),
+      props: { class: `day-card day-card--${kind} day-card--revealed attack-dialog__card` },
+      children: cardFaceParts({ kind, icon, name, short: "" }),
     },
     { tag: "p", props: { class: "attack-dialog__text" }, children: [text] },
   ],
@@ -40,7 +44,7 @@ export class AttackDialog extends Component {
   };
 
   // items : attaques montrées, [{ id, icon, name, text }] ; lowText : alerte du minuteur.
-  state = { items: [], lowText: null };
+  state = { items: [], lowText: null, isNow: false };
 
   wantsOpen = false;
 
@@ -56,12 +60,15 @@ export class AttackDialog extends Component {
     if (attackNews !== oldState.attackNews && attackNews) {
       this.returnTo = this.dialog.open ? this.returnTo : document.activeElement;
       this.wantsOpen = true;
-      this.setState({ items: attackNews.attacks.map((attack) => describeAttack(attack, game)) });
+      this.setState({
+        items: attackNews.attacks.map((attack) => describeAttack(attack, game)),
+        isNow: attackNews.now === true,
+      });
     } else if (this.wantsOpen) {
       this.wantsOpen = false;
       if (!this.dialog.open) this.dialog.showModal();
       this.button.focus();
-    } else if (this.dialog.open && game !== oldState.game && !isMyTurn(game)) {
+    } else if (this.dialog.open && !this.state.isNow && game !== oldState.game && !isMyTurn(game)) {
       // Mon tour est fini (temps écoulé) : la fenêtre n'a plus lieu d'être.
       this.close();
     }
@@ -71,7 +78,8 @@ export class AttackDialog extends Component {
 
   /** Après « J'ai compris » comme après Échap : le focus revient où il était. */
   handleClose = () => {
-    this.setState({ items: [], lowText: null });
+    this.setState({ items: [], lowText: null, isNow: false });
+    this.props.store.setState({ attackNews: null }); // lu : le recul d'un piège peut suivre
     const target = this.returnTo;
     this.returnTo = null;
     if (target?.isConnected && target !== document.body) target.focus();
@@ -79,9 +87,9 @@ export class AttackDialog extends Component {
   };
 
   render() {
-    const { items, game, lowText } = this.state;
+    const { items, game, lowText, isNow } = this.state;
     const isOpen = items.length > 0;
-    const hasTurn = isOpen && Boolean(game) && isMyTurn(game);
+    const hasTurn = isOpen && !isNow && Boolean(game) && isMyTurn(game);
     return {
       tag: "dialog",
       props: {

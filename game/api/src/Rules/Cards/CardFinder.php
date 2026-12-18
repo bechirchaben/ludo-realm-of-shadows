@@ -6,6 +6,7 @@ namespace Ludo\Rules\Cards;
 
 use Ludo\Rules\GameState;
 use Ludo\Rules\RuleException;
+use Ludo\Rules\Traps\TrapPlacement;
 use Ludo\Rules\TurnStep;
 
 /**
@@ -20,7 +21,7 @@ final class CardFinder
      * premier lancer du tour, si aucune carte n'a été jouée.
      *
      * @return list<CardOption> une par sorte de carte, dans l'ordre de la main ;
-     *         sans les cartes qui n'ont aucune cible permise
+     *         sans les cartes qui n'ont aucune cible ou case permise
      */
     public static function available(GameState $state): array
     {
@@ -31,20 +32,31 @@ final class CardFinder
         }
 
         $options = [];
+        $player = $state->activePlayer();
 
         // array_unique garde la première carte de chaque sorte, dans l'ordre de la main.
-        foreach (array_unique(Card::names($state->activePlayer()->hand)) as $name) {
+        foreach (array_unique(Card::names($player->hand)) as $name) {
             $card = Card::from($name);
             $option = match ($card) {
                 Card::LoadedDice => new CardOption($card, LoadedDice::faces()),
                 Card::DoubleSprint => DoubleSprint::refusal($turn) === null ? new CardOption($card) : null,
                 Card::CursedRoll => new CardOption($card, [], CursedRoll::targets($state)),
                 Card::ForcePush => new CardOption($card, [], ForcePush::targets($state)),
+                Card::PitTrap, Card::SpikeTrap => new CardOption(
+                    $card,
+                    squares: TrapPlacement::squares($state, $player),
+                ),
             };
 
-            $needsTarget = in_array($card, [Card::CursedRoll, Card::ForcePush], true);
+            // Une carte sans aucune cible ou case permise n'est pas proposée.
+            $hasChoice = match (true) {
+                $option === null => false,
+                $card->isTrap() => $option->squares !== [],
+                in_array($card, [Card::CursedRoll, Card::ForcePush], true) => $option->targets !== [],
+                default => true,
+            };
 
-            if ($option !== null && (!$needsTarget || $option->targets !== [])) {
+            if ($hasChoice) {
                 $options[] = $option;
             }
         }
@@ -57,6 +69,7 @@ final class CardFinder
      * contrôlée par le moteur.
      *
      * @return CardTarget|null la cible (Lancer maudit, Poussée de force), sinon null
+     *         (Dé pipé, Sprint double, pièges)
      * @throws RuleException ILLEGAL_CARD, avec la raison du refus
      */
     public static function one(GameState $state, CardPlay $play): ?CardTarget
@@ -75,6 +88,7 @@ final class CardFinder
                     $play->targetPlayerId === null ? null : $state->presentPlayer($play->targetPlayerId),
                     $play->targetPawn,
                 ),
+                Card::PitTrap, Card::SpikeTrap => TrapPlacement::refusal($state, $player, $play->square),
             },
         };
 

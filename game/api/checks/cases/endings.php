@@ -15,6 +15,11 @@ return [
     'Les 4 personnages peuvent arriver, le premier joueur gagne' => function (Checker $check): void {
         $table = new Table([1 => [59, 59, 59, 59]]);
         foreach ([0, 1, 2, 3] as $pawn) {
+            if ($pawn === 3) {
+                // Paquet et défausse vides, place 2 sans carte : elle devra piocher.
+                $table->setCards([1 => ['loadedDice'], 2 => []], [], []);
+            }
+
             $table->roll(6)->move($pawn);
             $check->same(60, $table->pawns(1)[$pawn], "personnage $pawn");
             // Le joueur 1 relance (il a fait 6), puis les 3 autres jouent : avec

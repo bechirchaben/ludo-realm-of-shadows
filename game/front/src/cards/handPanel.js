@@ -1,6 +1,8 @@
 // Panneau « Vos cartes » : le Paquet Jour et la défausse, le nombre de cartes en main,
 // puis ma main, en vraies cartes. Une carte jouable est un bouton : un clic la joue,
 // ou ouvre ses choix juste dessous (face du Dé pipé, adversaire, héros à repousser).
+// Une carte piège ouvre sa pose : la consigne est dessous, la case se choisit sur le
+// plateau (traps/trapPrompt.js).
 // Une carte qui ne peut pas servir maintenant reste visible, grisée, avec la raison
 // écrite (game/availability.js). La carte piochée sort du paquet et se retourne.
 // Information cachée : le serveur n'envoie que ma main (`hand`).
@@ -8,11 +10,19 @@
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { CARD_APPEAR_MS, CARD_DRAW_MS, CARD_DRAW_STAGGER_MS, HAND_MAX } from "../config/constants.js";
 import { cardReason } from "../game/availability.js";
+import { TrapPrompt } from "../traps/trapPrompt.js";
 import { ChoiceList } from "../ui/choiceList.js";
+import { messageText } from "../ui/panelMessage.js";
 import { cardFaceParts, cardOf } from "./cardFace.js";
 import { deckPiles } from "./deckPile.js";
 
 const EMPTY_HAND = "Aucune carte en main pour l'instant.";
+
+// Sorte de la carte, dans son nom pour les lecteurs d'écran : « Dé pipé, carte pour vous ».
+const KIND_NAMES = Object.freeze({ attack: "carte d'attaque", self: "carte pour vous", trap: "carte piège" });
+
+// Ce qu'un clic fera, écrit en bas de la carte, selon ce qu'il faut choisir.
+const ACTION_TEXTS = Object.freeze({ none: "Jouer", square: "Poser sur le plateau…" });
 
 /** Nom stable de chaque carte : deux Dés pipés deviennent « loadedDice:0 » et « loadedDice:1 ». */
 const handKeys = (hand) => hand.map((id, index) => `${id}:${hand.slice(0, index).filter((other) => other === id).length}`);
@@ -28,6 +38,8 @@ export class HandPanel extends Component {
     store: "object", // game/gameStore.js : game, controls (cards, isBusy) et drawn
     onPlayCard: "function", // (nom d'un choix, voir cards/cardOptions.js)
     onPreviewCard: "function", // (nom du choix survolé ou qui a le focus, ou null)
+    onStartTrap: "function", // (nom d'une carte piège) : sa pose s'ouvre, ou se referme
+    onCancelTrap: "function", // pose annulée (« Annuler » ou Échap)
     onFocusLost: "function", // la carte qui avait le focus a été jouée
   };
 
@@ -37,8 +49,10 @@ export class HandPanel extends Component {
 
   constructor(props) {
     super(props);
-    followStore(this, props.store, ({ game, controls, drawn }) =>
-      ({ game, blocks: controls.cards, isBusy: controls.isBusy, drawn }));
+    followStore(this, props.store, ({ game, controls, drawn, reconnections }) => ({
+      game, blocks: controls.cards, isBusy: controls.isBusy, drawn, trap: controls.trap,
+      message: messageText(controls.message, controls.version, reconnections),
+    }));
   }
 
   didUpdate() {
@@ -70,9 +84,21 @@ export class HandPanel extends Component {
   /** Clic sur une carte jouable : elle est jouée, ou ses choix s'ouvrent (ou se ferment). */
   choose(handKey, block, card) {
     if (this.state.isBusy) return;
+    // Une autre carte choisie pendant la pose d'un piège : la pose s'arrête.
+    if (this.state.trap && card.choice !== "square") this.props.onCancelTrap();
     if (card.choice === "none") this.props.onPlayCard(block.options[0].key);
-    else this.setState({ open: this.state.open === handKey ? null : handKey });
+    else if (card.choice === "square") {
+      if (this.state.open) this.setState({ open: null });
+      this.props.onStartTrap(card.id);
+    } else this.setState({ open: this.state.open === handKey ? null : handKey });
   }
+
+  /** Pose annulée : le focus revient sur la carte piège. */
+  cancelTrap = () => {
+    if (!this.state.trap) return; // pose déjà fermée (Échap juste après la pose)
+    this.focusAfter = `${this.state.trap.card}:0`;
+    this.props.onCancelTrap();
+  };
 
   close = () => {
     this.focusAfter = this.state.open;
@@ -101,12 +127,13 @@ export class HandPanel extends Component {
 
   /** Une carte de ma main : un bouton si le serveur la propose, sinon une carte grisée et sa raison. */
   renderCard(id, handKey) {
-    const { game, blocks, isBusy, open } = this.state;
+    const { game, blocks, isBusy, open, trap } = this.state;
     const card = cardOf(id);
     const block = blocks.find(({ key }) => key === id);
     const reason = block ? null : cardReason(game, id);
     const prefix = `hand-${handKey.replace(":", "-")}`;
-    const status = reason ? `Indisponible\u00a0: ${reason}` : (card.choice === "none" ? "Jouer" : "Choisir…");
+    const status = reason ? `Indisponible\u00a0: ${reason}` : (ACTION_TEXTS[card.choice] ?? "Choisir…");
+    const isOpen = card.choice === "square" ? trap?.card === id && handKey === `${id}:0` : open === handKey;
     const parts = [
       ...cardFaceParts(card, prefix),
       { tag: "span", props: { id: `${prefix}-status`, class: "day-card__status" }, children: [status] },
@@ -119,14 +146,25 @@ export class HandPanel extends Component {
       props: {
         ...common,
         type: "button",
-        "aria-label": `${card.name}, carte ${card.kind === "attack" ? "d'attaque" : "pour vous"}`,
+        "aria-label": `${card.name}, ${KIND_NAMES[card.kind]}`,
         "aria-describedby": `${prefix}-text ${prefix}-status`,
-        "aria-expanded": card.choice === "none" ? null : open === handKey,
+        "aria-expanded": card.choice === "none" ? null : isOpen,
         "aria-controls": card.choice === "none" ? null : `choices-${id}`,
         "aria-disabled": isBusy ? "true" : null,
         onClick: () => this.choose(handKey, block, card),
       },
       children: parts,
+    };
+  }
+
+  /** Consigne de la pose d'un piège, après la première carte de cette sorte. */
+  trapPrompt(handKey) {
+    const { trap, message } = this.state;
+    if (!trap || handKey !== `${trap.card}:0`) return null;
+    return {
+      tag: TrapPrompt,
+      key: `trap:${trap.card}`,
+      props: { card: trap.card, name: trap.name, message, onCancel: this.cancelTrap },
     };
   }
 
@@ -140,6 +178,8 @@ export class HandPanel extends Component {
       props: { class: "hand-panel__cards" },
       children: handKeys(hand).flatMap((handKey, index) => {
         const card = this.renderCard(hand[index], handKey);
+        const prompt = this.trapPrompt(handKey);
+        if (prompt) return [card, prompt];
         if (handKey !== open || !openBlock) return [card];
         const choices = {
           tag: ChoiceList,

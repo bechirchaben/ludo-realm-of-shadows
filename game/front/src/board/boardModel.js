@@ -7,7 +7,7 @@
 
 import { CAMPS, CHARACTERS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
 import { blockadeCamps } from "./boardState.js";
-import { basePlace, circuitPlace, homeNumber, homePlace } from "./pawnPath.js";
+import { basePlace, circuitPlace, homeNumber, homePlace, squareNumber } from "./pawnPath.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 const charactersById = new Map(CHARACTERS.map((character) => [character.id, character]));
@@ -49,13 +49,14 @@ export const blockadeNames = (stop, pawns) =>
  * Nom complet d'un arrêt du plateau, avec son contenu actuel.
  * @param {{name: string, kind?: string, emptyName?: string}} stop
  * @param {Array<{characterId: string, campId: string, movable?: boolean}>} pawns
+ * @param {string[]} [notes] ce qu'on sait de plus sur la case (traps/trapBoard.js : pièges)
  */
-export function stopLabel(stop, pawns) {
+export function stopLabel(stop, pawns, notes = []) {
   // Écurie : l'emplacement n'a pas d'autre nom que le personnage qui l'occupe.
   if (stop.emptyName) {
     return pawns.length === 0 ? stop.emptyName : `${describeContents(pawns)}, à l'écurie`;
   }
-  return [stop.name, ...blockadeNames(stop, pawns), describeContents(pawns)].join(", ");
+  return [stop.name, ...notes, ...blockadeNames(stop, pawns), describeContents(pawns)].join(", ");
 }
 
 /** Côté du centre par lequel arrive un chemin de finition. */
@@ -74,7 +75,8 @@ function circuitCells(geometry) {
   return geometry.circuit.map((cell) => {
     const campId = startCamps.get(cell.index) ?? null;
     const isSafe = safeIndexes.has(cell.index);
-    const parts = [`Case ${cell.index + 1}`];
+    // Le numéro de la case du circuit est sa case commune (docs/api.md, « Le plateau »).
+    const parts = [`Case ${squareNumber(cell.index)}`];
     if (campId) parts.push(`départ du camp ${campsById.get(campId).name}`);
     if (isSafe) parts.push("case sécurisée");
     return {

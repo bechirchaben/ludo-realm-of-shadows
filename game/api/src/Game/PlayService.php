@@ -134,6 +134,7 @@ final class PlayService
                 $action->face,
                 $action->target['playerId'] ?? null,
                 $action->target['pawn'] ?? null,
+                $action->square,
             )),
         };
     }

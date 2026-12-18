@@ -15,11 +15,13 @@ use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\ArcaneShield;
 use Ludo\Rules\Powers\PowerOption;
 use Ludo\Rules\Powers\PowerTarget;
+use Ludo\Rules\Traps\Trap;
 
 /**
  * Prépare ce que voit UN joueur (champ « game » du contrat). C'est ici que les
  * informations cachées sont retirées : les mains des autres (seulement leur
- * nombre de cartes) et l'ordre du paquet (seulement son nombre de cartes).
+ * nombre de cartes), leurs pièges (rien du tout) et l'ordre du paquet (seulement
+ * son nombre de cartes).
  */
 final class GameView
 {
@@ -46,6 +48,8 @@ final class GameView
             ],
             // Les cartes de ce joueur seulement, jamais celles des autres.
             'hand' => Card::names($state->presentPlayer($viewerId)?->hand ?? []),
+            // Ses pièges seulement, et seulement pendant la partie (règle 26).
+            'traps' => $state->status === GameStatus::Playing ? $this->trapsOf($state, $viewerId) : [],
             // Le paquet n'est montré que pendant la partie : null en attente et à la fin.
             'deck' => $state->status !== GameStatus::Playing || $state->deck === null ? null : [
                 'remaining' => count($state->deck),
@@ -79,8 +83,22 @@ final class GameView
             'left' => $player->left,
             'handCount' => count($player->hand),
             'cursed' => $player->cursed,
+            'skipNext' => $player->skipNext,
             'pawns' => $pawns,
         ];
+    }
+
+    /**
+     * Pièges posés par ce joueur, rangés par case : jamais ceux des autres.
+     *
+     * @return list<array{card: string, square: int}>
+     */
+    private function trapsOf(GameState $state, int $viewerId): array
+    {
+        $own = array_filter($state->traps, fn (Trap $trap) => $trap->ownerId === $viewerId);
+        usort($own, fn (Trap $a, Trap $b) => $a->square <=> $b->square);
+
+        return array_map(fn (Trap $trap) => ['card' => $trap->card->value, 'square' => $trap->square], $own);
     }
 
     /**
@@ -155,8 +173,9 @@ final class GameView
     }
 
     /**
-     * Aperçu d'une carte jouable : ses faces (Dé pipé) ou ses cibles avec leur
-     * résultat (Lancer maudit, Poussée de force).
+     * Aperçu d'une carte jouable : ses faces (Dé pipé), ses cibles avec leur
+     * résultat (Lancer maudit, Poussée de force) ou ses cases (pièges : calculées
+     * sans les pièges des autres joueurs, voir TrapPlacement).
      *
      * @return array<string, mixed>
      */
@@ -179,6 +198,7 @@ final class GameView
                     'resisted' => $target->push->resisted,
                 ], $option->targets),
             ],
+            Card::PitTrap, Card::SpikeTrap => ['card' => $option->card->value, 'squares' => $option->squares],
         };
     }
 }

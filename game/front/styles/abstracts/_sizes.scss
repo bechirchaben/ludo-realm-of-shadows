@@ -74,6 +74,16 @@ $deck-layer-offset: 3px;
 // Fenêtre des attaques : plus large que celle de confirmation (carte et texte côte à côte).
 $attack-dialog-max-width: 34rem;
 
+// Pièges : bande rayée en haut d'une carte piège (hauteur, largeur d'une rayure) ;
+// mon piège sur une case du plateau, en part de la case : retrait du cadre, épaisseur
+// du cadre et de la croix, taille de l'image du centre.
+$trap-stripe-height: 0.5rem;
+$trap-stripe-width: 0.375rem;
+$trap-mark-inset: 0.06;
+$trap-mark-border: 0.09;
+$trap-mark-cross: 0.06;
+$trap-mark-icon: 0.46;
+
 // Dé : côté et épaisseur du bord.
 $dice-size: 5.5rem;
 $dice-border: 3px;

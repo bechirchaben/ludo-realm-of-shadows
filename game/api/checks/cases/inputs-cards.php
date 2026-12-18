@@ -21,6 +21,11 @@ return [
         $check->same(['pawn' => 2, 'playerId' => 5], ActionInput::fromBody($push)->target, 'Poussée de force');
         // Une face hors de 1 à 6 est un entier valide : c'est la règle qui la refuse (ILLEGAL_CARD).
         $check->same(7, ActionInput::fromBody(['type' => 'card', 'version' => 4, 'card' => 'loadedDice', 'face' => 7])->face, 'face 7');
+        // Pièges : une case entière ; hors de 0 à 55, c'est la règle qui la refuse (ILLEGAL_CARD).
+        $pit = ActionInput::fromBody(['type' => 'card', 'version' => 4, 'card' => 'pitTrap', 'square' => 17]);
+        $check->same([Card::PitTrap, 17, null, null], [$pit->card, $pit->square, $pit->face, $pit->target], 'Fosse piégée');
+        $spike = ActionInput::fromBody(['type' => 'card', 'version' => 4, 'card' => 'spikeTrap', 'square' => 56]);
+        $check->same([Card::SpikeTrap, 56], [$spike->card, $spike->square], 'Case à pics, case 56');
     },
     'Action « card » invalide refusée, avec les champs en cause' => function (Checker $check): void {
         $cases = [
@@ -41,6 +46,14 @@ return [
             [['card' => null], ['card']],
             [[], ['card']],
             [['card' => 'joker', 'pawn' => 0], ['pawn', 'card']],
+            [['card' => 'pitTrap'], ['square']],
+            [['card' => 'pitTrap', 'square' => '17'], ['square']],
+            [['card' => 'pitTrap', 'square' => 17.5], ['square']],
+            [['card' => 'spikeTrap', 'square' => null], ['square']],
+            [['card' => 'spikeTrap', 'square' => [17]], ['square']],
+            [['card' => 'spikeTrap', 'square' => 17, 'face' => 1], ['face']],
+            [['card' => 'pitTrap', 'square' => 17, 'target' => ['playerId' => 5]], ['target']],
+            [['card' => 'loadedDice', 'face' => 6, 'square' => 17], ['square']],
         ];
 
         foreach ($cases as [$fields, $invalid]) {

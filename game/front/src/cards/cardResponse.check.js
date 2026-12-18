@@ -15,7 +15,7 @@ function check(description, test) {
 
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, handCount) => ({
-  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount, cursed: false,
+  id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount, cursed: false, skipNext: false,
   pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false })),
 });
 
@@ -40,6 +40,7 @@ const game = {
   },
   lastRoll: null,
   hand: ["loadedDice", "doubleSprint", "cursedRoll", "forcePush"],
+  traps: [],
   deck: { remaining: 0, discarded: 4 },
 };
 const change = (edit) => {

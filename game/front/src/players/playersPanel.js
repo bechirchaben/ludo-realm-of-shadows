@@ -1,21 +1,23 @@
 // Panneau des joueurs : nom, camp (couleur, motif et nom), personnages par
-// zone, nombre de cartes (jamais lesquelles), Lancer maudit qui l'attend, rang, et
+// zone, nombre de cartes (jamais lesquelles), Lancer maudit ou tour sauté qui l'attend, rang, et
 // joueur dont c'est le tour.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { CURSED_TEXT, handCountText } from "../cards/cardMessages.js";
 import { CAMPS, MAX_PLAYERS } from "../config/constants.js";
+import { SKIP_TEXT } from "../traps/trapMessages.js";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
 
 const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 
 const text = (tag, className, content) => ({ tag, props: { class: className }, children: [content] });
 
-/** Cartes en main (le nombre seulement) et Lancer maudit, une fois la partie lancée. */
+/** Cartes en main (le nombre seulement), Lancer maudit et Fosse piégée, une fois la partie lancée. */
 function cardLines(player, isPlaying) {
   if (!isPlaying) return [];
   const lines = [text("p", "player__details", `Cartes\u00a0: ${handCountText(player.handCount)}`)];
   if (player.cursed) lines.push(text("p", "player__cursed", CURSED_TEXT));
+  if (player.skipNext) lines.push(text("p", "player__skip", SKIP_TEXT));
   return lines;
 }
 

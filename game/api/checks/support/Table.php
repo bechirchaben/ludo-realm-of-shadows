@@ -81,11 +81,18 @@ final class Table
 
     /**
      * Carte du joueur actif : 'loadedDice' (avec $face), 'doubleSprint',
-     * 'cursedRoll' (place visée) ou 'forcePush' (place et personnage visés).
+     * 'cursedRoll' (place visée), 'forcePush' (place et personnage visés), ou un
+     * piège 'pitTrap' et 'spikeTrap' (case $square du circuit commun).
      */
-    public function card(string $card, ?int $face = null, ?int $targetSeat = null, ?int $targetPawn = null): self
-    {
-        $play = new CardPlay(Card::from($card), $face, $targetSeat === null ? null : $targetSeat * 10, $targetPawn);
+    public function card(
+        string $card,
+        ?int $face = null,
+        ?int $targetSeat = null,
+        ?int $targetPawn = null,
+        ?int $square = null,
+    ): self {
+        $targetId = $targetSeat === null ? null : $targetSeat * 10;
+        $play = new CardPlay(Card::from($card), $face, $targetId, $targetPawn, $square);
 
         return $this->apply($this->engine->card($this->state, $this->activeSeat() * 10, $play));
     }
@@ -100,11 +107,12 @@ final class Table
         ?int $targetSeat = null,
         ?int $targetPawn = null,
         string $code = RuleException::ILLEGAL_CARD,
+        ?int $square = null,
     ): string {
         $before = serialize($this->state);
 
         try {
-            $this->card($card, $face, $targetSeat, $targetPawn);
+            $this->card($card, $face, $targetSeat, $targetPawn, $square);
         } catch (RuleException $exception) {
             if ($exception->ruleCode === $code && serialize($this->state) === $before) {
                 return $exception->getMessage();
@@ -144,11 +152,11 @@ final class Table
     }
 
     /**
-     * Nombre total de cartes : paquet, défausse et mains. Toujours 11.
+     * Nombre total de cartes : paquet, défausse, mains et pièges posés. Toujours 15.
      */
     public function cardTotal(): int
     {
-        $total = count($this->state->deck ?? []) + count($this->state->discard);
+        $total = count($this->state->deck ?? []) + count($this->state->discard) + count($this->state->traps);
 
         foreach ($this->state->players as $player) {
             $total += count($player->hand);

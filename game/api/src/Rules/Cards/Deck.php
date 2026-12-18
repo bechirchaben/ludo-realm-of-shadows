@@ -23,7 +23,7 @@ final class Deck
     public const string CAPTURE = 'capture';
 
     /**
-     * Les 11 cartes du paquet, mélangées.
+     * Les 15 cartes du paquet (GameRules::DAY_DECK), mélangées.
      *
      * @return list<Card>
      */
@@ -130,6 +130,16 @@ final class Deck
      */
     public static function discard(GameState $state, PlayerState $player, Card $card): void
     {
+        self::take($player, $card);
+        $state->discard[] = $card;
+    }
+
+    /**
+     * Retire une carte de la main du joueur (la première de cette sorte), sans la
+     * défausser : un piège posé reste sur le plateau.
+     */
+    public static function take(PlayerState $player, Card $card): void
+    {
         $index = array_search($card, $player->hand, true);
 
         if ($index === false) {
@@ -137,15 +147,25 @@ final class Deck
         }
 
         array_splice($player->hand, $index, 1);
-        $state->discard[] = $card;
     }
 
     /**
-     * Toute la main du joueur part dans la défausse (il quitte la partie).
+     * Le joueur ne jouera plus (il quitte la partie ou vient d'être classé) : sa
+     * main et ses pièges posés partent dans la défausse (règles 16 et 28). Ses
+     * pièges disparaissent sans rien dire : ils étaient secrets.
      */
-    public static function discardHand(GameState $state, PlayerState $player): void
+    public static function discardAll(GameState $state, PlayerState $player): void
     {
         array_push($state->discard, ...$player->hand);
         $player->hand = [];
+
+        foreach ($state->traps as $index => $trap) {
+            if ($trap->ownerId === $player->id) {
+                $state->discard[] = $trap->card;
+                unset($state->traps[$index]);
+            }
+        }
+
+        $state->traps = array_values($state->traps);
     }
 }

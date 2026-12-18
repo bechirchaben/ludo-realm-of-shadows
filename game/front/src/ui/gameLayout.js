@@ -21,7 +21,8 @@ import { NoticeLine } from "./noticeLine.js";
 
 const BOARD_HELP = "Au clavier : Tab pour entrer dans le plateau, flèches pour passer d'une case à "
   + "l'autre, Entrée ou Espace (ou un clic) pour jouer le personnage de la case s'il est "
-  + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle.";
+  + "jouable, sinon pour entendre son contenu, Échap pour fermer une infobulle. Pendant la pose d'un "
+  + "piège : Entrée sur une case encadrée pose le piège, Échap annule.";
 
 const box = (className, children) => ({ tag: "div", props: { class: className }, children });
 
@@ -29,7 +30,7 @@ const box = (className, children) => ({ tag: "div", props: { class: className },
  * Composant. L'ordre de lecture et de tabulation est celui du code : le plateau, puis
  * ce qu'on peut faire, puis ce qu'on peut lire. Sur tablette et téléphone, c'est aussi
  * l'ordre à l'écran, sauf l'aide du plateau, affichée après les panneaux. Sur grand
- * écran, la colonne d'action est à gauche du plateau (layout/_app.scss).
+ * écran, la colonne d'action est à droite du plateau (layout/_app.scss).
  * @param {{
  *   store: object,
  *   campId: string|null,
@@ -52,6 +53,7 @@ export function GameLayout({ store, campId, actions }) {
     onPlay: actions.play,
     onPreview: actions.preview,
     onInspect: actions.inspect,
+    onPlaceTrap: actions.placeTrap,
     onSelectionChange: actions.select,
     onAmbiguous: actions.chooseInPanel,
     onShown: actions.boardShown,
@@ -66,10 +68,19 @@ export function GameLayout({ store, campId, actions }) {
   // Carte jouée ou pouvoir utilisé alors que le focus y était : il revient au dé.
   const backToDice = () => requestFocus("dice");
   const hand = {
-    store, onPlayCard: actions.playCard, onPreviewCard: actions.previewCard, onFocusLost: backToDice,
+    store,
+    onPlayCard: actions.playCard,
+    onPreviewCard: actions.previewCard,
+    onStartTrap: actions.startTrap,
+    onCancelTrap: actions.cancelTrap,
+    onFocusLost: backToDice,
   };
   const powers = {
-    store, onUsePower: actions.usePower, onPreviewPower: actions.previewPower, onFocusLost: backToDice,
+    store,
+    onUsePower: actions.usePower,
+    onPreviewPower: actions.previewPower,
+    onOpen: actions.cancelTrap,
+    onFocusLost: backToDice,
   };
   return {
     tag: "div",

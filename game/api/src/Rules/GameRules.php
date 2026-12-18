@@ -60,13 +60,18 @@ final class GameRules
     /** Vol à la tire : distance maximale entre le Voleur et l'adversaire visé. */
     public const int STEAL_RANGE = 4;
 
-    // Cartes Jour (règles 16 à 22)
-    /** Paquet Jour : nombre d'exemplaires de chaque carte, par nom dans l'API. */
+    // Cartes Jour (règles 16 à 22) et pièges (règles 24 à 29)
+    /**
+     * Paquet Jour : nombre d'exemplaires de chaque carte, par nom dans l'API (15 cartes).
+     * Une partie lancée avant les pièges garde ses 11 cartes (sans les deux pièges).
+     */
     public const array DAY_DECK = [
         'loadedDice' => 3,
         'doubleSprint' => 2,
         'cursedRoll' => 3,
         'forcePush' => 3,
+        'pitTrap' => 2,
+        'spikeTrap' => 2,
     ];
     /** Cartes reçues par chaque joueur au lancement de la partie. */
     public const int STARTING_HAND = 2;
@@ -79,6 +84,8 @@ final class GameRules
     public const int FORCE_PUSH_DISTANCE = 2;
     /** Lancer maudit : la face est divisée par ce nombre (arrondi en dessous, au moins MIN_FACE). */
     public const int CURSE_DIVISOR = 2;
+    /** Case à pics : nombre de cases dont le personnage piégé recule. */
+    public const int SPIKE_TRAP_DISTANCE = 5;
 
     // Dé
     public const int MIN_FACE = 1;

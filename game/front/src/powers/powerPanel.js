@@ -24,6 +24,7 @@ export class PowerPanel extends Component {
     store: "object", // game/gameStore.js : game et controls (powers, isBusy)
     onUsePower: "function", // (nom d'une cible, voir powers/powerOptions.js)
     onPreviewPower: "function", // (nom de la cible survolée ou qui a le focus, ou null)
+    onOpen: "function", // les cibles d'un héros s'ouvrent (la pose d'un piège s'arrête)
     onFocusLost: "function", // la tuile ou la cible qui avait le focus a disparu
   };
 
@@ -57,7 +58,9 @@ export class PowerPanel extends Component {
 
   toggle(pawn) {
     if (this.state.isBusy) return;
-    this.setState({ open: this.state.open === pawn ? null : pawn });
+    const opens = this.state.open !== pawn;
+    if (opens) this.props.onOpen();
+    this.setState({ open: opens ? pawn : null });
   }
 
   close = () => {

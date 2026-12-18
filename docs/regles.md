@@ -10,7 +10,7 @@ proposées dans le document « Règles du jeu : décisions à trancher » (numé
 | 1 | Traits des héros, blocage, relance après une capture | Fait (15/12/2026) |
 | 2 | Pouvoirs des héros (un par tour) | Fait (17/12/2026) |
 | 3 | Cartes Jour, Vol à la tire du Voleur | Fait (18/12/2026) |
-| 4 | Pièges | À faire |
+| 4 | Pièges (cartes Fosse piégée et Case à pics) | Fait (18/12/2026) |
 | 5 | Tour Nocturne et cartes Nuit | À faire |
 
 ## Le but
@@ -46,7 +46,7 @@ Un trait agit tout seul, sans rien faire.
 | **Cheval** | *Trot* : avec un 1, un 3 ou un 5, il avance d'une case de plus sur le circuit. Si cette case de plus est impossible (blocage adverse, deux de vos héros déjà dessus, ou entrée du couloir), il avance normalement |
 | **Chevalier** | *Armure lourde* : il n'est capturé que par un déplacement fait avec un **6**. Avec une autre face, l'adversaire s'arrête à côté de lui, sur la même case, et le Chevalier n'est pas capturé |
 | **Mage** | *Protection arcanique* : posé sur une étoile ou un départ, il protège ses héros à 3 cases ou moins (lui compris) contre les pouvoirs adverses. Pas contre une capture normale |
-| **Voleur** | *Marche ombragée* : arrive avec les pièges et le Tour Nocturne (étapes 4 et 5) |
+| **Voleur** | *Marche ombragée* : les pièges ne lui font rien (il ne les déclenche pas). La partie « Tour Nocturne » arrive à l'étape 5 |
 
 ## Pouvoirs des héros
 
@@ -82,6 +82,27 @@ de départ ou plus loin que la case devant son couloir, ou s'il mettait un trois
 | **Poussée de force** (×3) | Un héros adverse, n'importe où, recule de 2 cases. Comme le Coup de bouclier : s'il tombe sur quelqu'un, il le capture (sauf étoile ou départ, sauf Chevalier) |
 
 Pas de Poussée de force sur un héros posé sur une étoile ou un départ, ni sur un héros protégé par son Mage.
+
+## Pièges
+
+Deux cartes du paquet Jour (décisions de Florian du 18/12/2026) se **posent sur le plateau** au lieu d'agir tout de suite :
+
+| Carte | Effet quand un adversaire s'arrête dessus |
+|---|---|
+| **Fosse piégée** (×2) | Son tour s'arrête tout de suite (pas de relance, même avec un 6 ou une capture) **et son prochain tour est sauté** |
+| **Case à pics** (×2) | Son héros recule de **5 cases** (jamais derrière sa case de départ), sans capturer personne. S'il avait gagné une relance, il la garde |
+
+- **Poser** : comme une carte (une par tour, avant de lancer), en choisissant une case du circuit **vide**, qui n'est ni
+  une étoile ni un départ, et où vous n'avez pas déjà un piège. La carte quitte votre main et reste sur le plateau.
+- **Secret** : seul celui qui l'a posé voit son piège. Si un autre joueur a déjà caché un piège sur la case choisie, la
+  pose est refusée (« un piège est déjà caché ici ») : il faut choisir une autre case.
+- **Qui tombe dedans** : seulement un **adversaire** de celui qui l'a posé, qui **s'arrête pile** sur la case à la fin
+  d'un déplacement fait avec le dé. Passer dessus, y être repoussé ou y arriver par un Échange ne fait rien.
+- **Le Voleur** ne déclenche pas les pièges : le piège reste en place, et reste secret.
+- La Protection du Mage ne protège pas des pièges ; le Saut du Cheval ne sert pas pour eux.
+- Un piège qui fonctionne disparaît et sa carte va dans la défausse. Tout le monde voit alors ce qui s'est passé. Si
+  celui qui l'a posé quitte la partie ou a rentré ses 4 héros, ses pièges disparaissent aussi.
+- Le paquet passe à **15 cartes**.
 
 ## Arrivée
 

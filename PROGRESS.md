@@ -31,6 +31,16 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Règles maison, étape 4 : pièges** (18/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) : cartes Fosse
+  piégée et Case à pics (×2 chacune, paquet de 15) posées sur une case du plateau, visibles seulement par leur poseur ;
+  déclenchées quand un adversaire s'y arrête après un lancer (pas le Voleur) ; la Fosse arrête le tour et fait sauter le
+  suivant, la Case à pics fait reculer de 5 sans capture. Migration `20261218_1200_traps.sql`. Vérifié : 248 contrôles des
+  règles (dont des simulations qui comparent la vue de chaque joueur avec et sans les pièges des autres), 95 contrôles de
+  l'API, contrôles de l'écran, essais Edge (pose à la souris et au clavier, refus, fenêtre de la victime, recul après
+  « J'ai compris »), relecture avec un contrôle indépendant sur 40 000 positions sans écart, vraie partie à 3 joueurs
+  (pièges posés et déclenchés, écrans d'accord, consoles vides). Pas vérifié : lecteur d'écran réel, vrai téléphone.
+  Sur le plateau, mes pièges barrent toute la case (contour, croix, image de la fosse ou des pics au centre), à la
+  demande de Florian, qui l'a essayé le 18/12/2026.
 - **Règles maison, étape 3 : cartes Jour et Vol à la tire** (18/12/2026, demande de Florian, à valider par Bach et
   @OTCHO00) : paquet de 11 cartes (Dé pipé, Sprint double, Lancer maudit, Poussée de force), 2 cartes au départ, pioche
   automatique, main de 4, une carte par tour avant le lancer, Vol à la tire du Voleur (`docs/regles.md`). Un fichier PHP
@@ -149,6 +159,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - À valider en équipe : 60 s sans coup automatique (au lieu de 45 s avec), 2 joueurs au minimum (au lieu de 3),
   trois 6 gardant les déplacements déjà faits, emplacement de `framework-docker/`.
 - ADR demandés par le sujet : base de données (PostgreSQL), synchronisation (interrogation courte), authentification.
+
+- Pièges, idée de Florian (18/12/2026) : une petite animation sur le plateau après « J'ai compris » qui montre que
+  le héros est tombé dans le piège.
 
 - Faire valider en équipe la version du Tour Nocturne proposée par Florian (2 tours, pièges cachés, chacun ne voit
   que ses pions) : voir `docs/decisions.md`, puis corriger `docs/regles.md` (Bach).

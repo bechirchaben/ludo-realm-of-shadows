@@ -13,6 +13,9 @@ enum EventType: string
     case PowerUsed = 'powerUsed';
     case CardDrawn = 'cardDrawn';
     case CardPlayed = 'cardPlayed';
+    case TrapSet = 'trapSet';
+    case TrapTriggered = 'trapTriggered';
+    case TurnSkipped = 'turnSkipped';
     case DeckShuffled = 'deckShuffled';
     case BonusTurn = 'bonusTurn';
     case TimedOut = 'timedOut';
@@ -34,6 +37,9 @@ enum EventType: string
             self::CardDrawn,
             self::DeckShuffled,
             self::BonusTurn,
+            // Un piège se déclenche et un tour est sauté sans que personne le demande.
+            self::TrapTriggered,
+            self::TurnSkipped,
         ], true);
     }
 }

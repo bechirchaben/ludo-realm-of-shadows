@@ -6,7 +6,8 @@ namespace Ludo\Rules\Cards;
 
 /**
  * Les cartes du Paquet Jour, avec leur nom dans l'API. Ce que fait chaque carte
- * est dans le fichier qui porte son nom (LoadedDice.php, DoubleSprint.php…).
+ * est dans le fichier qui porte son nom (LoadedDice.php, DoubleSprint.php…) ;
+ * la pose et le déclenchement des pièges sont dans le dossier Traps.
  */
 enum Card: string
 {
@@ -14,6 +15,8 @@ enum Card: string
     case DoubleSprint = 'doubleSprint';
     case CursedRoll = 'cursedRoll';
     case ForcePush = 'forcePush';
+    case PitTrap = 'pitTrap';
+    case SpikeTrap = 'spikeTrap';
 
     /**
      * Nom français de la carte, pour les messages.
@@ -25,7 +28,17 @@ enum Card: string
             self::DoubleSprint => 'le Sprint double',
             self::CursedRoll => 'le Lancer maudit',
             self::ForcePush => 'la Poussée de force',
+            self::PitTrap => 'la Fosse piégée',
+            self::SpikeTrap => 'la Case à pics',
         };
+    }
+
+    /**
+     * Un piège se pose sur une case du circuit au lieu d'agir tout de suite.
+     */
+    public function isTrap(): bool
+    {
+        return $this === self::PitTrap || $this === self::SpikeTrap;
     }
 
     /**

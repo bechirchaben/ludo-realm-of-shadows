@@ -28,13 +28,14 @@ import { findPlayer } from "./gameState.js";
  *   setTitle: (title: string) => void,
  *   canAnimate: () => boolean,
  *   takesFocus: boolean,
- *   news?: {report: (event: object, game: object) => void, settle: (game: object) => void}
+ *   news?: {report: Function, settle: Function, readTrap: Function}
  * }} options controls : game/turnControls.js ; setTitle : titre de l'onglet ;
- *   news : nouvelles des cartes (cards/cardNews.js : pioches et attaques reçues) ;
+ *   news : nouvelles des cartes (cards/cardNews.js : pioches, attaques reçues, piège
+ *   tombé sur moi) ;
  *   takesFocus : on vient de l'accueil, le focus est à replacer. Après un
  *   rechargement, on ne le déplace pas.
  */
-const NO_NEWS = Object.freeze({ report() {}, settle() {} });
+const NO_NEWS = Object.freeze({ report() {}, settle() {}, readTrap: async () => {} });
 
 export function createGameView({ store, controls, announce, setTitle, canAnimate, takesFocus, news = NO_NEWS }) {
   let shownGame = null;
@@ -98,6 +99,18 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
     await animateCaptures(event.captured, game, signal);
   }
 
+  /**
+   * Piège déclenché : sur moi, la fenêtre « Vous avez été touché ! » s'ouvre d'abord et
+   * on attend « J'ai compris » (le héros reste sur la case du piège). Puis, pour une Case
+   * à pics, le héros recule d'un seul geste, comme repoussé.
+   */
+  async function animateTrap(event, game, signal) {
+    if (!findPlayer(game, event.playerId)) return;
+    await news.readTrap(event, game, signal);
+    if (event.to === event.from) return;
+    await slideAll([{ playerId: event.playerId, pawn: event.pawn, progress: event.to }], game, PAWN_POWER_MS, signal);
+  }
+
   return {
     canAnimate,
     begin: () => controls.pause(),
@@ -109,6 +122,7 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       }
       if (event.type === "powerUsed") await animatePower(event, game, signal);
       if (event.type === "cardPlayed") await animateCard(event, game, signal);
+      if (event.type === "trapTriggered") await animateTrap(event, game, signal);
     },
 
     report(event, { game }) {

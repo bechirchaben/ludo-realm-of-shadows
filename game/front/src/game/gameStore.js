@@ -27,6 +27,7 @@ export const createGameStore = () => createStore({
     // Ses choix s'ouvrent sous la tuile du héros ou sous la carte (ui/choiceList.js).
     powers: [],
     cards: [],
+    trap: null, // pose d'un piège : { card, name, places } (cases permises du plateau), ou null
     message: null, // refus ou panne (ui/panelMessage.js)
     version: null, // version de la partie à laquelle correspondent ces commandes
   },
@@ -40,7 +41,7 @@ export const createGameStore = () => createStore({
   leaveText: leaveConsequence(null), // ce que l'on perd en quittant
 
   // --- Demandes ---
-  focus: null, // { on: "waiting" | "turn" | "dice" | "choice" | "result" | "leave", pawn? }
+  focus: null, // { on: "waiting" | "turn" | "dice" | "choice" | "board" | "result" | "leave", pawn? }
   leaveRequest: null, // {} : ouvrir la fenêtre « Quitter »
   announcement: null, // { text } à lire par les lecteurs d'écran
   drawn: null, // { count, version } : je viens de piocher (animation de la main)

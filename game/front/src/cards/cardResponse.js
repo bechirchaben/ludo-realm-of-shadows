@@ -1,5 +1,6 @@
 // Lecture des cartes envoyées par le serveur (docs/api.md : `hand`, `deck`,
-// `players[].handCount`, `players[].cursed`, champs de cartes de `turn`, événements
+// `players[].handCount`, `players[].cursed`, champs de cartes de `turn` (dont les cases
+// d'un piège, lues par traps/trapResponse.js), événements
 // `cardDrawn`, `cardPlayed`, `deckShuffled`, `bonusTurn`). Module pur, vérifié par
 // cardResponse.check.js. Ce qu'il faut lire pour chaque carte vient de cardList.js
 // (`choice`). Une carte que l'écran ne connaît pas est laissée de côté dans les
@@ -10,6 +11,7 @@ import {
   areDistinct, arePawnRefs, expect, isPawnRef, readPawnRef, readPawnRefs,
 } from "../api/readHelpers.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
+import { readSquares } from "../traps/trapResponse.js";
 import { findCard } from "./cardList.js";
 
 const isFace = (value) => isInteger(value, 1, DICE_FACES);
@@ -52,10 +54,14 @@ const TARGET_READERS = Object.freeze({
   },
 });
 
-/** Une carte jouable maintenant, avec ses faces ou ses cibles. */
+/** Une carte jouable maintenant, avec ses faces, ses cibles ou ses cases ; null : aucune case. */
 function readPlayable(item, playerIds) {
   const { choice } = findCard(item.card);
   if (choice === "none") return { card: item.card };
+  if (choice === "square") {
+    const squares = readSquares(item.squares);
+    return squares && { card: item.card, squares };
+  }
   if (choice === "face") {
     expect(Array.isArray(item.faces) && item.faces.length > 0 && item.faces.every(isFace)
       && areDistinct(item.faces), "faces d'une carte");
@@ -77,7 +83,7 @@ export function readTurnCards(turn, { playerIds, isMine, hand }) {
   expect(isBoolean(cardPlayed) && (loadedFace === null || isFace(loadedFace))
     && isBoolean(bonus) && isBoolean(sprintPending)
     && Array.isArray(cards) && cards.every((item) => isObject(item) && isCardName(item.card)), "cartes du tour");
-  const playable = cards.filter(hasKnownCard).map((item) => readPlayable(item, playerIds));
+  const playable = cards.filter(hasKnownCard).map((item) => readPlayable(item, playerIds)).filter(Boolean);
   const names = playable.map(({ card }) => card);
   expect(areDistinct(names) && names.every((name) => hand.includes(name)), "cartes jouables");
   // Proposées seulement à moi, avant mon premier lancer, si je n'ai pas encore joué de carte.
@@ -109,9 +115,10 @@ export const CARD_EVENT_READERS = Object.freeze({
       && (cards === null || (Array.isArray(cards) && cards.length === count && cards.every(isCardName)));
     return valid ? { count, cards: cards && [...cards], reason } : null;
   },
+  // Un piège posé n'est jamais un `cardPlayed` (voir `trapSet`).
   cardPlayed: (event) => {
     const card = findCard(event.card);
-    const fields = card ? PLAYED_READERS[card.choice](event) : null;
+    const fields = card && Object.hasOwn(PLAYED_READERS, card.choice) ? PLAYED_READERS[card.choice](event) : null;
     return fields ? { card: card.id, ...fields } : null;
   },
   deckShuffled: ({ count }) => (isInteger(count, 1) ? { count } : null),

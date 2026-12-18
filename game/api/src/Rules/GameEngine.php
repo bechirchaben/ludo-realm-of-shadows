@@ -14,6 +14,7 @@ use Ludo\Rules\Cards\LoadedDice;
 use Ludo\Rules\Powers\Power;
 use Ludo\Rules\Powers\PowerEffect;
 use Ludo\Rules\Powers\PowerFinder;
+use Ludo\Rules\Traps\TrapTrigger;
 
 /**
  * L'arbitre : applique les règles du Ludo.
@@ -140,9 +141,12 @@ final class GameEngine
         }
 
         // Une seule relance, même pour un 6 qui capture. Aucune pour un joueur qui
-        // vient de tout rentrer : il n'a plus rien à jouer.
+        // vient de tout rentrer (il n'a plus rien à jouer), ni pour celui qui
+        // tombe dans une Fosse piégée (règle 27).
         $hasFinished = $player->hasFinished();
-        $extraRoll = !$hasFinished && ($turn->faceGivesExtraRoll() || $move->captured !== []);
+        $trap = TrapTrigger::find($next, $player, $pawn);
+        $canRollAgain = $turn->faceGivesExtraRoll() || $move->captured !== [];
+        $extraRoll = !$hasFinished && $trap?->endsTurn() !== true && $canRollAgain;
 
         $events = [new GameEvent(EventType::Moved, $playerId, $move->eventData($extraRoll))];
 
@@ -151,10 +155,15 @@ final class GameEngine
             array_push($events, ...Deck::draw($next, $player, GameRules::CAPTURE_DRAW, Deck::CAPTURE, $this->random));
         }
 
+        // Le piège agit après le déplacement, ses captures et sa carte de capture.
+        if ($trap !== null) {
+            $events[] = TrapTrigger::spring($next, $player, $pawn, $trap);
+        }
+
         if ($hasFinished) {
             $player->rank = Ranking::best($next);
-            // Classé, il ne jouera plus : ses cartes vont à la défausse (règle 16).
-            Deck::discardHand($next, $player);
+            // Classé, il ne jouera plus : ses cartes et ses pièges vont à la défausse (règles 16 et 28).
+            Deck::discardAll($next, $player);
             $events[] = new GameEvent(EventType::Finished, $playerId, ['rank' => $player->rank]);
             $gameOver = Ranking::closeIfDecided($next);
             array_push($events, ...($gameOver === null ? TurnCycle::next($next, $nowMs, $this->random) : [$gameOver]));

@@ -14,10 +14,12 @@ import { progressSteps } from "../board/pawnPath.js";
 
 /**
  * Un personnage glisse d'un seul geste : pouvoir (le Vol à la tire ne déplace
- * personne) ou Poussée de force.
+ * personne), Poussée de force ou recul d'une Case à pics. L'attente de la fenêtre
+ * d'un piège tombé sur moi n'est pas comptée : c'est le joueur qui la ferme.
  */
 const isSlide = (event) => (event.type === "powerUsed" && event.power !== "steal")
-  || (event.type === "cardPlayed" && event.card === "forcePush");
+  || (event.type === "cardPlayed" && event.card === "forcePush")
+  || (event.type === "trapTriggered" && event.to !== event.from);
 
 /** Durée des animations d'une liste d'événements. */
 export function animationDuration(events) {

@@ -6,16 +6,12 @@ namespace Ludo\Game;
 
 use App\Lib\Database\Database;
 use Ludo\Http\ApiError;
-use Ludo\Rules\Cards\Card;
 use Ludo\Rules\GameState;
-use Ludo\Rules\GameStatus;
 use Ludo\Rules\PlayerState;
-use Ludo\Rules\Turn;
-use Ludo\Rules\TurnStep;
 
 /**
  * Lit et enregistre l'état des parties (tables games, players et pawns). Les cartes
- * (paquet, défausse, mains) sont rangées en JSON : des listes de noms de cartes.
+ * (paquet, défausse, mains) et les pièges sont rangés en JSON (voir GameRows).
  */
 final class GameRepository
 {
@@ -105,7 +101,7 @@ final class GameRepository
     {
         $rows = $this->db->fetchAll(
             'SELECT g.*, p.id AS player_id, p.seat, p.name, p.rank, p.left_at IS NOT NULL AS has_left,
-                    p.hand, p.cursed, w.pawn, w.progress
+                    p.hand, p.cursed, p.skip_next, w.pawn, w.progress
              FROM games g
              JOIN players p ON p.game_id = g.id AND p.seat IS NOT NULL
              JOIN pawns w ON w.player_id = p.id
@@ -118,48 +114,10 @@ final class GameRepository
             return null;
         }
 
-        $players = [];
-
-        // Une ligne par personnage : on regroupe par joueur.
-        foreach ($rows as $row) {
-            $seat = $row['seat'];
-            $players[$seat] ??= new PlayerState(
-                $row['player_id'],
-                $seat,
-                $row['name'],
-                [],
-                $row['rank'],
-                $row['has_left'],
-                self::cards($row['hand']),
-                $row['cursed'],
-            );
-            $players[$seat]->pawns[] = $row['progress'];
-        }
-
         $game = $rows[0];
-        $turn = $game['turn_seat'] === null ? null : new Turn(
-            $game['turn_seat'],
-            $game['turn_deadline_ms'],
-            TurnStep::from($game['turn_step']),
-            $game['turn_face'],
-            $game['turn_sixes'],
-            $game['turn_rolled'],
-            $game['turn_power_used'],
-            $game['turn_card_played'],
-            $game['turn_loaded_face'],
-            $game['turn_bonus'],
-            $game['turn_sprint_pending'],
-        );
+        $state = GameRows::state($rows);
 
-        return new GameRecord($game['id'], $game['code'], $game['version'], new GameState(
-            GameStatus::from($game['status']),
-            $players,
-            $turn,
-            $game['last_roll_seat'],
-            $game['last_roll_face'],
-            $game['deck'] === null ? null : self::cards($game['deck']),
-            $game['discard'] === null ? [] : self::cards($game['discard']),
-        ), $game['next_game_id']);
+        return new GameRecord($game['id'], $game['code'], $game['version'], $state, $game['next_game_id']);
     }
 
     /**
@@ -192,7 +150,7 @@ final class GameRepository
              SET version = version + 1, status = ?, turn_seat = ?, turn_step = ?, turn_face = ?, turn_sixes = ?,
                  turn_rolled = ?, turn_power_used = ?, turn_card_played = ?, turn_loaded_face = ?, turn_bonus = ?,
                  turn_sprint_pending = ?, turn_deadline_ms = ?, last_roll_seat = ?, last_roll_face = ?,
-                 deck = ?::jsonb, discard = ?::jsonb, updated_at = now()
+                 deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, updated_at = now()
              WHERE id = ? AND version = ?',
             [
                 $after->status->value,
@@ -209,8 +167,9 @@ final class GameRepository
                 $turn?->deadlineMs,
                 $after->lastRollSeat,
                 $after->lastRollFace,
-                $after->deck === null ? null : self::json($after->deck),
-                $after->deck === null ? null : self::json($after->discard),
+                $after->deck === null ? null : GameRows::cardsJson($after->deck),
+                $after->deck === null ? null : GameRows::cardsJson($after->discard),
+                GameRows::trapsJson($after->traps),
                 $before->id,
                 $before->version,
             ],
@@ -256,10 +215,12 @@ final class GameRepository
             $this->db->run('UPDATE players SET left_at = now() WHERE id = ?', [$after->id]);
         }
 
-        if ($after->hand !== $before->hand || $after->cursed !== $before->cursed) {
+        $cardsChanged = $after->hand !== $before->hand || $after->cursed !== $before->cursed;
+
+        if ($cardsChanged || $after->skipNext !== $before->skipNext) {
             $this->db->run(
-                'UPDATE players SET hand = ?::jsonb, cursed = ? WHERE id = ?',
-                [self::json($after->hand), $after->cursed, $after->id],
+                'UPDATE players SET hand = ?::jsonb, cursed = ?, skip_next = ? WHERE id = ?',
+                [GameRows::cardsJson($after->hand), $after->cursed, $after->skipNext, $after->id],
             );
         }
 
@@ -271,25 +232,5 @@ final class GameRepository
                 );
             }
         }
-    }
-
-    /**
-     * Liste de cartes lue dans la base (JSON).
-     *
-     * @return list<Card>
-     */
-    private static function cards(string $json): array
-    {
-        return Card::fromNames(json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * Liste de cartes à enregistrer dans la base (JSON).
-     *
-     * @param list<Card> $cards
-     */
-    private static function json(array $cards): string
-    {
-        return json_encode(Card::names($cards), JSON_THROW_ON_ERROR);
     }
 }

@@ -16,36 +16,50 @@ use Ludo\Rules\GameState;
 final class CardInvariants
 {
     private const array SAFE_SQUARES = [0, 9, 14, 23, 28, 37, 42, 51];
-    private const array DECK = ['cursedRoll' => 3, 'doubleSprint' => 2, 'forcePush' => 3, 'loadedDice' => 3];
+    /** Le paquet de 15 cartes, et celui de 11 des parties lancées avant les pièges. */
+    private const array DECK = [
+        'cursedRoll' => 3, 'doubleSprint' => 2, 'forcePush' => 3, 'loadedDice' => 3, 'pitTrap' => 2, 'spikeTrap' => 2,
+    ];
+    private const array OLD_DECK = ['cursedRoll' => 3, 'doubleSprint' => 2, 'forcePush' => 3, 'loadedDice' => 3];
 
     public function __construct(private readonly Checker $check)
     {
     }
 
     /**
-     * Les 11 cartes sont toujours là (paquet, défausse, mains), 4 au plus par main,
-     * aucune pour un joueur classé ou parti tant que la partie continue.
+     * Les 15 cartes (11 pour une partie ancienne) sont toujours là : paquet,
+     * défausse, mains et pièges posés. 4 au plus par main, aucune carte ni aucun
+     * piège pour un joueur classé ou parti tant que la partie continue.
+     *
+     * @param bool $oldGame partie lancée avant les pièges : ses 11 cartes, sans piège.
+     *        Le paquet attendu est donné ici, jamais deviné d'après l'état : une partie
+     *        de 15 cartes qui aurait perdu ses pièges ne doit pas passer pour ancienne
      */
-    public function cardsKept(GameState $state): void
+    public function cardsKept(GameState $state, bool $oldGame = false): void
     {
-        $names = array_map(fn ($card) => $card->value, [...$state->deck ?? [], ...$state->discard]);
+        $traps = array_map(fn ($trap) => $trap->card, $state->traps);
+        $names = array_map(fn ($card) => $card->value, [...$state->deck ?? [], ...$state->discard, ...$traps]);
 
         foreach ($state->players as $seat => $player) {
             $this->check->true(count($player->hand) <= 4, "main de la place $seat : 4 cartes au plus");
             // Classé ou parti pendant la partie : plus aucune carte.
             $isOut = $state->status->value === 'playing' && $player->rank !== null;
             $this->check->true(!$isOut || $player->hand === [], "main vide de la place $seat, classée");
+            $owned = array_filter($state->traps, fn ($trap) => $trap->ownerId === $player->id);
+            $this->check->true(!$isOut || $owned === [], "aucun piège de la place $seat, classée");
             array_push($names, ...array_map(fn ($card) => $card->value, $player->hand));
         }
 
         $counts = array_count_values($names);
         ksort($counts);
-        $this->check->same(self::DECK, $counts, 'les 11 cartes du paquet');
+        $expected = $oldGame ? self::OLD_DECK : self::DECK;
+        $this->check->same($expected, $counts, $oldGame ? 'les 11 cartes' : 'les 15 cartes');
     }
 
     /**
      * Les cartes proposées (turn.cards) sont exactement celles que les règles
-     * permettent : [nom, faces, cibles], une cible étant [place, personnage, arrivée].
+     * permettent : [nom, faces, cibles, cases], une cible étant [place, personnage,
+     * arrivée]. Les cases d'un piège ne tiennent pas compte des pièges des autres.
      */
     public function sameOptions(GameState $state): void
     {
@@ -53,6 +67,7 @@ final class CardInvariants
             $option->card->value,
             $option->faces,
             array_map(fn ($t) => [intdiv($t->playerId, 10), $t->pawn, $t->push?->targetTo], $option->targets),
+            $option->squares,
         ], $state->cards());
 
         $this->check->same($this->expectedOptions($state), $actual, 'cartes proposées');
@@ -95,7 +110,7 @@ final class CardInvariants
     }
 
     /**
-     * @return list<array{string, list<int>, list<array{int, int|null, int|null}>}>
+     * @return list<array{string, list<int>, list<array{int, int|null, int|null}>, list<int>}>
      */
     private function expectedOptions(GameState $state): array
     {
@@ -110,13 +125,15 @@ final class CardInvariants
 
         foreach ($hand as $name) {
             $option = match ($name) {
-                'loadedDice' => [$name, [1, 2, 3, 4, 5, 6], []],
-                'doubleSprint' => $turn->bonus ? null : [$name, [], []],
-                'cursedRoll' => [$name, [], $this->curseTargets($state)],
-                'forcePush' => [$name, [], $this->pushTargets($state)],
+                'loadedDice' => [$name, [1, 2, 3, 4, 5, 6], [], []],
+                'doubleSprint' => $turn->bonus ? null : [$name, [], [], []],
+                'cursedRoll' => [$name, [], $this->curseTargets($state), []],
+                'forcePush' => [$name, [], $this->pushTargets($state), []],
+                'pitTrap', 'spikeTrap' => [$name, [], [], $this->trapSquares($state, $turn->seat * 10)],
             };
+            $needsChoice = !in_array($name, ['loadedDice', 'doubleSprint'], true);
 
-            if ($option !== null && (in_array($name, ['loadedDice', 'doubleSprint'], true) || $option[2] !== [])) {
+            if ($option !== null && (!$needsChoice || $option[2] !== [] || $option[3] !== [])) {
                 $expected[] = $option;
             }
         }
@@ -161,6 +178,33 @@ final class CardInvariants
         }
 
         return $targets;
+    }
+
+    /**
+     * Cases où ce joueur peut poser un piège : ni protégées, ni occupées par un
+     * personnage, ni déjà piégées PAR LUI. Les pièges des autres ne comptent pas.
+     *
+     * @return list<int>
+     */
+    public function trapSquares(GameState $state, int $playerId): array
+    {
+        $taken = self::SAFE_SQUARES;
+
+        foreach ($state->players as $seat => $player) {
+            foreach ($player->pawns as $progress) {
+                if ($progress !== null && $progress <= 54) {
+                    $taken[] = $this->square($seat, $progress);
+                }
+            }
+        }
+
+        foreach ($state->traps as $trap) {
+            if ($trap->ownerId === $playerId) {
+                $taken[] = $trap->square;
+            }
+        }
+
+        return array_values(array_diff(range(0, 55), $taken));
     }
 
     /**

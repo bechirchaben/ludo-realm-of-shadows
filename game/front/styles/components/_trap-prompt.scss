@@ -1,0 +1,44 @@
+@use "../abstracts" as *;
+
+// Pose d'un piège (src/traps/trapPrompt.js), juste après sa carte, sur toute la largeur
+// de la main : la consigne, le refus éventuel du serveur, « Annuler ».
+.trap-prompt {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 2px solid var(--trap);
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+
+  &__text,
+  &__refusal {
+    margin-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    font-weight: 700;
+  }
+
+  // Refus : en gras, avec un trait épais à gauche (pas seulement une couleur).
+  &__refusal {
+    padding-inline-start: 0.5rem;
+    border-inline-start: 0.25rem solid var(--text);
+    font-weight: 700;
+  }
+
+  &__cancel {
+    @include outline-button(var(--text-secondary), var(--text));
+
+    justify-self: end;
+    min-height: $control-min-height;
+    padding: 0.25rem 0.75rem;
+    border-radius: $radius;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}

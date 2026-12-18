@@ -62,7 +62,7 @@
 ## Partie de Ludo (détaillée)
 
 > Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage, le 17/12/2026 par les pouvoirs des héros, puis
-> par les cartes Jour (`docs/regles.md`). **Sans** pièges ni Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
+> par les cartes Jour et les pièges (`docs/regles.md`). **Sans** Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
 
@@ -163,7 +163,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   "players": [
     {
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
-      "handCount": 2, "cursed": false,
+      "handCount": 2, "cursed": false, "skipNext": false,
       "pawns": [
         { "pawn": 0, "character": "horse", "progress": 12, "shielded": false },
         { "pawn": 1, "character": "knight", "progress": null, "shielded": false },
@@ -187,6 +187,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
   },
   "lastRoll": { "playerId": 3, "face": 6 },
   "hand": ["loadedDice", "forcePush"],
+  "traps": [{ "card": "pitTrap", "square": 17 }],
   "deck": { "remaining": 6, "discarded": 1 }
 }
 ```
@@ -213,6 +214,8 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `hand` | **Les cartes du joueur `you` seulement**, dans l'ordre où il les a reçues (0 à 4 noms de cartes, règle 16). Jamais celles des autres |
 | `players[].handCount` | Nombre de cartes en main de chaque joueur (0 à 4) : c'est tout ce qu'on sait des mains adverses |
 | `players[].cursed` | Vrai si un Lancer maudit attend ce joueur : son prochain lancer sera divisé par 2 (règle 21) |
+| `players[].skipNext` | Vrai si ce joueur est tombé dans une Fosse piégée : son prochain tour sera sauté (règle 27) |
+| `traps` | **Les pièges posés par le joueur `you` seulement**, rangés par `square` (règle 26). Jamais ceux des autres. Liste vide si aucun ; `[]` aussi quand la partie n'est pas en cours |
 | `deck` | `remaining` : cartes encore dans le Paquet Jour ; `discarded` : cartes dans la défausse. `null` quand la partie n'est pas en cours (`waiting`, `finished`) |
 | `turn.cardPlayed` | Vrai si le joueur a déjà joué une carte pendant ce tour |
 | `turn.cards` | Cartes jouables **maintenant** par le joueur `you` (voir « Cartes Jour ») ; vide pour les autres joueurs, et sauf pendant `roll` avant le premier lancer du tour si `cardPlayed` est faux |
@@ -255,7 +258,10 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
 | `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash`, `swap` ou `steal` ; pour `steal`, en plus `stolen`, voir plus bas). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
 | `cardDrawn` | `count`, `cards`, `reason` | Ce joueur reçoit `count` cartes (`reason` : `start` au lancement, `turn` au début de son tour, `capture` après une capture). `cards` : leurs noms **pour lui seul**, `null` pour les autres joueurs |
-| `cardPlayed` | `card`, et selon la carte `face`, `target`, `targetFrom`, `targetTo`, `captured`, `resisted` | Une carte jouée, visible de tous (règles 18 à 22) |
+| `cardPlayed` | `card`, et selon la carte `face`, `target`, `targetFrom`, `targetTo`, `captured`, `resisted` | Une carte jouée, visible de tous (règles 18 à 22). Pas pour les pièges : voir `trapSet` |
+| `trapSet` | `card`, `square` | Ce joueur pose un piège (règle 25). `card` et `square` : **pour lui seul**, `null` pour les autres |
+| `trapTriggered` | `ownerId`, `card`, `square`, `pawn`, `from`, `to`, `turnLost` | Un piège se déclenche, visible de tous (règle 27). `playerId` : la victime ; `ownerId` : celui qui l'avait posé ; `pawn` : le personnage piégé ; `from` / `to` : sa position avant et après (`to` = `from` pour une Fosse) ; `turnLost` : vrai pour une Fosse. Vient après le `moved` du même déplacement et après ses éventuels `deckShuffled` et `cardDrawn` de capture |
+| `turnSkipped` | — | Le tour de ce joueur est sauté à cause d'une Fosse piégée (règle 27) : pas de pioche, la main passe tout de suite |
 | `deckShuffled` | `count` | La défausse est mélangée pour refaire le Paquet Jour (`playerId` : celui qui allait piocher) |
 | `bonusTurn` | — | Ce joueur commence le tour en plus de son Sprint double |
 | `timedOut` | — | Le temps de ce joueur est écoulé |
@@ -280,7 +286,7 @@ voleur et le volé, `null` pour les autres.
 - Pouvoir : `{ "type": "power", "version": 42, "power": "swap", "pawn": 2, "target": { "playerId": 5, "pawn": 0 } }`.
 - Carte : `{ "type": "card", "version": 42, "card": "loadedDice", "face": 6 }`. Champs selon la carte, et aucun autre :
   `loadedDice` → `face` (1 à 6) ; `doubleSprint` → rien ; `cursedRoll` → `target: { "playerId" }` ; `forcePush` →
-  `target: { "playerId", "pawn" }`.
+  `target: { "playerId", "pawn" }` ; `pitTrap` et `spikeTrap` → `square` (entier JSON ; hors de 0 à 55 : 422 `ILLEGAL_CARD`).
   `power` : `shieldBash`, `swap` ou `steal` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). Le Saut du Cheval
   n'a pas d'action à lui : c'est un `move` dont l'élément de `turn.moves` a `jump` vrai.
 - `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
@@ -377,7 +383,8 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
 ### Cartes Jour
 
 Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes dans l'API : `loadedDice` (Dé pipé),
-`doubleSprint` (Sprint double), `cursedRoll` (Lancer maudit), `forcePush` (Poussée de force).
+`doubleSprint` (Sprint double), `cursedRoll` (Lancer maudit), `forcePush` (Poussée de force), et depuis l'étape 4
+`pitTrap` (Fosse piégée) et `spikeTrap` (Case à pics), voir « Pièges ».
 
 **`turn.cards`** : un élément par **sorte** de carte de la main qu'on peut jouer maintenant (deux Dés pipés : un seul
 élément), dans l'ordre de `hand`, avec ses cibles permises et leur résultat déjà calculé. Le navigateur les affiche.
@@ -393,11 +400,11 @@ Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes d
 ]
 ```
 
-16. **Paquet Jour** : 11 cartes, Dé pipé ×3, Sprint double ×2, Lancer maudit ×3, Poussée de force ×3 (les pièges et
-    Éclipse viendront aux étapes 4 et 5). Le serveur le mélange au lancement de la partie et chaque joueur reçoit
+16. **Paquet Jour** : 15 cartes, Dé pipé ×3, Sprint double ×2, Lancer maudit ×3, Poussée de force ×3, Fosse piégée ×2,
+    Case à pics ×2 (Éclipse viendra à l'étape 5). Une partie lancée avant l'étape 4 garde ses 11 cartes. Le serveur le mélange au lancement de la partie et chaque joueur reçoit
     **2 cartes** (`cardDrawn`, `reason: "start"`). **Main : 4 cartes au plus** ; avec 4 cartes, on ne pioche pas (la
     carte reste dans le paquet). Paquet vide au moment de piocher : la défausse est mélangée pour le refaire
-    (`deckShuffled`) ; si elle est vide aussi, on ne pioche pas. Les cartes jouées vont à la défausse. Un joueur qui
+    (`deckShuffled`) ; si elle est vide aussi, on ne pioche pas. Les cartes jouées vont à la défausse (un piège posé y va quand il se déclenche ou disparaît, règles 27 et 28). Un joueur qui
     quitte la partie **ou qui vient d'être classé** (événement `finished`) met sa main dans la défausse (`handCount` 0). Les tirages (mélange, pioche, vol) sont faits par le serveur
     (`random_int`) et enregistrés dans `actions`.
 17. **Pioche** : automatique, **1 carte au début de chaque tour** (tour en plus du Sprint double compris), pas après
@@ -425,8 +432,50 @@ Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes d
     élément de `targets` par adversaire volable (son premier personnage à portée) ; `to` et `targetTo` ne changent pas,
     `captured` et `resisted` sont vides. Le serveur accepte tout personnage de ce joueur qui remplit les conditions.
 
-**Information cachée** : `hand` et le contenu des cartes piochées ou volées ne sont envoyés **qu'au joueur concerné**
-(et au volé pour `stolen`), dans l'état comme dans les événements. L'ordre du paquet n'est jamais envoyé.
+### Pièges
+
+Règles 24 à 29 (étape 4, décisions de Florian du 18/12/2026).
+
+**Case commune** (`square`, 0 à 55) : la case du circuit vue par tous, `(14 × (place − 1) + progress) % 56` (voir « Le
+plateau »). Cases protégées : 0, 9, 14, 23, 28, 37, 42, 51.
+
+Dans `turn.cards`, un piège a la liste des cases où le joueur peut le poser **d'après ce qu'il sait** :
+
+```json
+{ "card": "pitTrap", "squares": [1, 2, 3, 5, 6] }
+```
+
+24. **Cartes** : `pitTrap` (Fosse piégée) et `spikeTrap` (Case à pics), 2 exemplaires chacune. Elles suivent la règle 18
+    (une carte par tour, pendant `roll`, avant le premier lancer).
+25. **Poser** (`square`) : une case commune **non protégée**, où il n'y a **aucun personnage** et **pas déjà un piège de
+    ce joueur**. `squares` ne tient compte que de cela (rangées par numéro) : il ne retire **jamais** les cases des pièges
+    des autres joueurs, sinon il les révélerait. Si un autre joueur a déjà un piège sur la case : 422 `ILLEGAL_CARD`
+    (`message` : « Un piège est déjà caché sur cette case. »), rien n'est enregistré ; le joueur peut réessayer
+    ailleurs pendant ce tour (Florian accepte qu'il apprenne ainsi où est ce piège). La carte quitte la main et devient un
+    piège du plateau (ni défausse ni paquet). Événement `trapSet`.
+26. **Secret** : la position et la sorte d'un piège ne sont envoyées **qu'à celui qui l'a posé** (`traps`, `trapSet`),
+    jusqu'à son déclenchement. Aucun autre champ ne les laisse deviner (`turn.moves`, `turn.cards`, `turn.powers`
+    n'en parlent pas).
+27. **Déclenchement** : quand un personnage d'un **adversaire** du poseur **termine un `move`** (déplacement après un
+    lancer, trot, recul de l'arrivée et Saut compris) **sur la case du piège**, sur le circuit. Pas pour : les personnages du
+    poseur ; le Voleur (`thief`, Marche ombragée : le piège reste, rien n'est dit) ; un passage sans arrêt ; une arrivée
+    par Coup de bouclier, Poussée de force, Case à pics ou Échange. La Protection arcanique (`shielded`) ne protège pas.
+    Le déplacement est d'abord résolu normalement (captures, armure, carte de capture), puis le piège : `trapTriggered`,
+    le piège disparaît et sa carte va à la défausse.
+    - **Fosse piégée** : le tour de la victime s'arrête tout de suite, **sans relance** (même après un 6 ou une capture :
+      `extraRoll` du `moved` est alors faux), et `skipNext` devient vrai. Son **prochain tour** (y compris un tour en plus
+      de Sprint double, qui donne alors `bonusTurn` puis `turnSkipped`) est sauté : événement `turnSkipped`, pas de
+      pioche, pas de minuteur, la main passe au suivant ; `skipNext` repasse à faux. Un Lancer maudit qui l'attendait
+      reste. Pour un joueur parti ou classé, `skipNext` peut rester vrai, sans effet.
+    - **Case à pics** : le personnage piégé recule de **5 cases** sur son propre parcours (`to` = `from` − 5, jamais
+      moins que 0), en passant par-dessus tout, **sans capturer personne** (il peut finir sur une case occupée, une pile
+      de 3 alliés est alors possible). La relance éventuelle de ce déplacement est gardée.
+28. **Poseur parti ou classé** : ses pièges disparaissent sans événement (ils étaient secrets) et leurs cartes vont à
+    la défausse.
+29. Le Saut d'obstacle du Cheval ne concerne que les blocages ; passer sur un piège ne fait déjà rien.
+
+**Information cachée** : `hand`, `traps` et le contenu des cartes piochées, volées ou posées ne sont envoyés **qu'au
+joueur concerné** (et au volé pour `stolen`), dans l'état comme dans les événements. L'ordre du paquet n'est jamais envoyé.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
 
@@ -440,7 +489,7 @@ Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes d
 | 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
 | 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, déplacer pendant `roll`, ou pouvoir ou carte après le premier lancer du tour |
 | 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face (face, couloir, blocage ou case pleine) |
-| 8 | 422 | `ILLEGAL_CARD` | Carte refusée (pas dans la main, déjà une carte jouée ce tour, cible ou face interdite) ; `message` dit pourquoi |
+| 8 | 422 | `ILLEGAL_CARD` | Carte refusée (pas dans la main, déjà une carte jouée ce tour, cible, face ou case interdite, piège déjà caché sur la case) ; `message` dit pourquoi |
 | 8 | 422 | `ILLEGAL_POWER` | Pouvoir refusé (déjà utilisé ce tour, mauvais personnage, personnage hors du circuit, cible inconnue, hors de portée, protégée ou interdite) ; `message` dit pourquoi. `target.pawn` hors de 0 à 3 : 422 `INVALID_ACTION` |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
@@ -457,8 +506,8 @@ Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FO
 
 ### Prévu pour la suite
 
-Les pièges (étape 4) et le Tour Nocturne avec le Paquet Nuit (étape 5) ajouteront des cartes, des types d'action et
-d'événement. La pioche reste automatique : pas d'étape `draw`.
+Le Tour Nocturne avec le Paquet Nuit (étape 5) ajoutera des cartes, des types d'action et d'événement (et les pièges
+environnementaux de la nuit). La pioche reste automatique : pas d'étape `draw`.
 
 ## Administration (outils no code)
 

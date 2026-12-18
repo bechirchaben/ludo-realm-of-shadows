@@ -75,6 +75,11 @@
       color: var(--surface);
     }
 
+    &--trap {
+      background-color: var(--trap);
+      color: var(--on-trap);
+    }
+
     // Un personnage protégé : son étincelle, comme sur le plateau.
     &--ward {
       --pawn-size: var(--cell);

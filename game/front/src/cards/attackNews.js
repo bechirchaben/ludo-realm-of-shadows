@@ -1,10 +1,12 @@
 // Attaques reçues, pour la fenêtre « Vous avez été touché ! » (cards/attackDialog.js) :
-// une carte d'attaque jouée contre moi (Lancer maudit, Poussée de force) ou le Vol à
-// la tire d'un Voleur adverse. Module pur, vérifié par attackNews.check.js.
+// une carte d'attaque jouée contre moi (Lancer maudit, Poussée de force), le Vol à
+// la tire d'un Voleur adverse, ou un piège où mon héros vient de tomber. Module pur,
+// vérifié par attackNews.check.js.
 //
 // La fenêtre raconte, elle ne rejoue rien : le journal a déjà annoncé chaque attaque
 // et l'état du serveur en tient déjà compte. Elle s'ouvre au début de MON tour suivant,
-// une seule fois par attaque. Pour cela, une petite mémoire, gardée par l'onglet :
+// une seule fois par attaque ; un piège, lui, se montre tout de suite (isTrapOnMe), car
+// il tombe pendant mon tour. Pour cela, une petite mémoire, gardée par l'onglet :
 //   pending  attaques reçues, pas encore montrées (événements tels que reçus)
 //   shown    identifiants des attaques déjà montrées ou dépassées
 
@@ -12,6 +14,7 @@ import { ATTACKS_MEMORY_MAX } from "../config/constants.js";
 import { findPlayer, isMyTurn } from "../game/gameState.js";
 import { captureSentences } from "../game/moveMessages.js";
 import { ownedName } from "../game/pawnNames.js";
+import { trapStory } from "../traps/trapMessages.js";
 import { capitalize, plural } from "../utils/words.js";
 import { cardName, findCard } from "./cardList.js";
 
@@ -24,6 +27,9 @@ export function isAttackOnMe(event, you) {
   return event.type === "powerUsed" && event.power === "steal";
 }
 
+/** Vrai si un piège vient de se déclencher sous un de mes héros (je suis la victime). */
+export const isTrapOnMe = (event, you) => event.type === "trapTriggered" && event.playerId === you;
+
 /** Une action du serveur ne donne qu'une carte jouée ou qu'un pouvoir : sa version et son type suffisent. */
 export const attackId = (event) => `${event.version}:${event.type}`;
 
@@ -31,6 +37,16 @@ export const attackId = (event) => `${event.version}:${event.type}`;
 const endsMyTurn = (event, you) => event.playerId === you && (event.type === "rolled" || event.type === "timedOut");
 
 const remember = (shown, ids) => [...shown, ...ids].slice(-ATTACKS_MEMORY_MAX);
+
+/**
+ * Piège tombé sur moi, à montrer tout de suite : la mémoire où il est marqué « montré »,
+ * ou null s'il ne me concerne pas ou a déjà été montré (une seule fois).
+ */
+export function takeTrap(memory, event, you) {
+  const id = attackId(event);
+  if (!isTrapOnMe(event, you) || memory.shown.includes(id)) return null;
+  return { pending: memory.pending, shown: remember(memory.shown, [id]) };
+}
 
 /**
  * Retient les attaques reçues dans des événements, dans l'ordre. Une attaque déjà
@@ -108,20 +124,25 @@ const STORIES = Object.freeze({
  * Ce que la fenêtre montre d'une attaque : l'image (la carte jouée, ou le Voleur), son
  * nom et la phrase, ex. « Bob vous a lancé un Lancer maudit : … », « Le Voleur de Bob
  * vous a volé la carte Sprint double (Vol à la tire). »
- * @returns {{id: string, icon: string, name: string, text: string}}
+ * @returns {{id: string, kind: string, icon: string, name: string, text: string}} kind : sorte de
+ *   la carte montrée (cards/cardList.js), « attack » ou « trap »
  */
 export function describeAttack(event, game) {
   const id = attackId(event);
+  if (event.type === "trapTriggered") {
+    return { id, kind: "trap", icon: event.card, name: cardName(event.card), text: trapStory(event, game) };
+  }
   if (event.type === "cardPlayed") {
     const card = findCard(event.card);
     // Carte d'attaque sans phrase à elle (ajoutée plus tard) : une phrase générale.
     const story = STORIES[event.card] ?? (() => `${nameOf(game, event.playerId)} a joué ${cardName(event.card)} contre vous.`);
-    return { id, icon: card ? card.id : "moon", name: cardName(event.card), text: story(event, game) };
+    return { id, kind: "attack", icon: card ? card.id : "moon", name: cardName(event.card), text: story(event, game) };
   }
   const thief = capitalize(ownedName(game, { playerId: event.playerId, pawn: event.pawn }));
   const known = findCard(event.stolen);
   return {
     id,
+    kind: "attack",
     icon: "thief",
     name: "Vol à la tire",
     text: `${thief} vous a volé ${known ? `la carte ${known.name}` : "une carte"} (Vol à la tire).`,

@@ -1,10 +1,11 @@
-// La liste des cartes Jour (docs/regles.md, « Cartes Jour » ; docs/api.md, règles 16
-// à 22). C'est le seul endroit où une carte est décrite : ajouter une carte, c'est
+// La liste des cartes Jour (docs/regles.md, « Cartes Jour » et « Pièges » ; docs/api.md,
+// règles 16 à 25). C'est le seul endroit où une carte est décrite : ajouter une carte, c'est
 // ajouter une ligne ici. Les autres modules de ce dossier lisent cette liste.
 //
 //   id      nom de la carte dans l'API
 //   name    nom affiché
-//   kind    sorte de carte (CARD_KINDS) : "attack" vise un adversaire, "self" sert à soi
+//   kind    sorte de carte (CARD_KINDS) : "attack" vise un adversaire, "self" sert à soi,
+//           "trap" se cache sur le plateau
 //   short   effet en une phrase, écrit sur la carte dans la main
 //   text    description complète, dans l'aide « Les cartes Jour »
 //   choice  ce qu'il faut choisir pour la jouer, donc ce qu'il faut afficher :
@@ -12,6 +13,7 @@
 //             "none"   rien                       → un seul bouton
 //             "player" un adversaire              → un bouton par joueur (son pseudo)
 //             "pawn"   un personnage adverse      → un bouton par personnage, avec aperçu
+//             "square" une case du circuit         → on la choisit sur le plateau (traps/)
 //   prompt  ce qu'on choisit, écrit après le nom dans le titre du bloc de la carte
 //           (« Lancer maudit : choisissez l'adversaire ») ; null : le nom seul
 //   button  texte du bouton unique d'une carte sans choix ("none"). Les autres boutons
@@ -21,7 +23,7 @@
 // Le pictogramme de chaque carte porte son id (board/icons.js).
 
 /** Sortes de cartes : le mot écrit sur la carte, avec son pictogramme (jamais la couleur seule). */
-export const CARD_KINDS = Object.freeze({ attack: "Attaque", self: "Pour vous" });
+export const CARD_KINDS = Object.freeze({ attack: "Attaque", self: "Pour vous", trap: "Piège" });
 
 export const CARDS = Object.freeze([
   Object.freeze({
@@ -69,6 +71,30 @@ export const CARDS = Object.freeze([
     prompt: "choisissez le héros à repousser",
     button: null,
     copies: 3,
+  }),
+  Object.freeze({
+    id: "pitTrap",
+    name: "Fosse piégée",
+    kind: "trap",
+    short: "Cachée sur une case : l'adversaire qui s'y arrête perd son tour.",
+    text: "cachée sur une case vide du circuit (ni étoile ni départ), vue de vous seul. L'adversaire qui "
+      + "s'y arrête avec le dé arrête son tour, sans relance, et passe le suivant.",
+    choice: "square",
+    prompt: "choisissez la case du piège",
+    button: null,
+    copies: 2,
+  }),
+  Object.freeze({
+    id: "spikeTrap",
+    name: "Case à pics",
+    kind: "trap",
+    short: "Cachée sur une case : l'adversaire qui s'y arrête recule de 5 cases.",
+    text: "cachée sur une case vide du circuit (ni étoile ni départ), vue de vous seul. Le héros adverse "
+      + "qui s'y arrête avec le dé recule de 5 cases, sans capturer personne.",
+    choice: "square",
+    prompt: "choisissez la case du piège",
+    button: null,
+    copies: 2,
   }),
 ]);
 

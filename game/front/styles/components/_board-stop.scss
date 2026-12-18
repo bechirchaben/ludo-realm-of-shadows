@@ -149,6 +149,26 @@
     z-index: 4;
   }
 
+  // Pose d'un piège (src/board/board.js) : cases permises, cadre ambre plein et rayures
+  // (un motif en plus de la couleur). Le nom de la case le dit aussi.
+  &__stop--trap-spot {
+    cursor: pointer;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--cell) * 0.08);
+      border: max(2px, calc(var(--cell) * 0.07)) solid var(--trap);
+      border-radius: calc(var(--cell) * 0.2);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--trap) 45%, transparent) 0 max(2px, calc(var(--cell) * 0.08)),
+        transparent 0 max(4px, calc(var(--cell) * 0.16))
+      );
+      pointer-events: none;
+    }
+  }
+
   // Arrivée déjà partagée : juste autour des personnages, sans toucher le numéro.
   &__stop--target#{&}__cell--finish#{&}__stop--shared::after {
     inset: calc(var(--cell) * -0.03);

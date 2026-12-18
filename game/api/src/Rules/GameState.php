@@ -9,6 +9,7 @@ use Ludo\Rules\Cards\CardFinder;
 use Ludo\Rules\Cards\CardOption;
 use Ludo\Rules\Powers\PowerFinder;
 use Ludo\Rules\Powers\PowerOption;
+use Ludo\Rules\Traps\Trap;
 
 /**
  * Photo complète d'une partie, sans rien savoir de la base ni du réseau.
@@ -21,6 +22,8 @@ final class GameState
      * @param list<Card>|null $deck Paquet Jour, la carte du dessus en premier ; null
      *        tant que la partie n'est pas lancée. Son ordre n'est jamais envoyé
      * @param list<Card> $discard défausse, dans l'ordre où les cartes y sont arrivées
+     * @param list<Trap> $traps pièges posés sur le plateau, dans l'ordre de pose ; au plus
+     *        un par case. Secrets : chacun ne voit que les siens (voir GameView)
      */
     public function __construct(
         public GameStatus $status,
@@ -30,6 +33,7 @@ final class GameState
         public ?int $lastRollFace = null,
         public ?array $deck = null,
         public array $discard = [],
+        public array $traps = [],
     ) {
     }
 
@@ -82,6 +86,21 @@ final class GameState
         }
 
         return $host;
+    }
+
+    /**
+     * Piège posé sur cette case du circuit commun (0 à 55), ou null. Information
+     * secrète : réservée aux règles, jamais envoyée telle quelle.
+     */
+    public function trapAt(?int $square): ?Trap
+    {
+        foreach ($this->traps as $trap) {
+            if ($trap->square === $square) {
+                return $trap;
+            }
+        }
+
+        return null;
     }
 
     /**

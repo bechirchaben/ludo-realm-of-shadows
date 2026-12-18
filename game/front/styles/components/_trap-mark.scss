@@ -1,0 +1,45 @@
+@use "../abstracts" as *;
+
+// Mon piège caché sur une case du plateau (src/board/boardView.js) : la case entière est
+// « barrée », un cadre épais et une grande croix d'un coin à l'autre, avec au centre
+// l'image de sa carte (fosse ou pics) pour les distinguer d'un coup d'œil. Rien de rond
+// ni de plein : il ne ressemble pas à un pion. Il passe sous les personnages (placés
+// après lui), qui restent lisibles ; le cadre et la croix dépassent autour d'eux.
+// Couleur du texte du thème (presque noir le jour, presque blanc la nuit) : au moins
+// 3:1 sur les cases du circuit dans les deux thèmes. Seul celui qui l'a posé le voit.
+.trap-mark {
+  // Épaisseur d'un trait de la croix, de part et d'autre de la diagonale.
+  --cross: max(0.75px, calc(var(--cell) * #{$trap-mark-cross} / 2));
+
+  position: absolute;
+  inset: calc(var(--cell) * #{$trap-mark-inset});
+  display: grid;
+  place-items: center;
+  border: max(2px, calc(var(--cell) * #{$trap-mark-border})) solid var(--text);
+  border-radius: calc(var(--cell) * 0.08);
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - var(--cross)),
+      var(--text) calc(50% - var(--cross)) calc(50% + var(--cross)),
+      transparent calc(50% + var(--cross))
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - var(--cross)),
+      var(--text) calc(50% - var(--cross)) calc(50% + var(--cross)),
+      transparent calc(50% + var(--cross))
+    );
+  pointer-events: none;
+
+  // L'image du piège, petite, sur la couleur de la case : elle coupe la croix au centre
+  // sans la cacher.
+  &__icon {
+    box-sizing: border-box;
+    width: calc(var(--cell) * #{$trap-mark-icon});
+    height: calc(var(--cell) * #{$trap-mark-icon});
+    padding: max(1px, calc(var(--cell) * 0.02));
+    background-color: var(--path);
+    color: var(--trap);
+  }
+}

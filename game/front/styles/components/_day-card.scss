@@ -2,8 +2,9 @@
 
 // Carte Jour (src/cards/cardFace.js), dans la main et dans la fenêtre des attaques :
 // sa sorte en toutes lettres, son image, son nom, son effet, puis son état.
-// Deux sortes, jamais reconnues à la couleur seule : le mot (« Attaque », « Pour
-// vous »), l'image, et le bord (double pour une attaque, plein pour soi).
+// Trois sortes, jamais reconnues à la couleur seule : le mot (« Attaque », « Pour
+// vous », « Piège »), l'image, et le bord (double pour une attaque, plein pour soi,
+// ambre avec une bande rayée en haut, comme un ruban de chantier, pour un piège).
 //   jouable  : un bouton qui brille ; ouvert : ses choix sont juste après
 //   --off    : grisée, non cliquable, avec la raison écrite
 .day-card {
@@ -33,6 +34,29 @@
 
     border-style: double;
     border-width: 5px;
+  }
+
+  // Piège : couleur ambre de la charte. Son étiquette garde le texte de la page sur la
+  // surface (le blanc sur l'ambre du thème jour n'atteint pas 4,5:1), cerclée d'ambre.
+  &--trap {
+    --kind: var(--trap);
+    --on-kind: var(--on-trap);
+    --stripe: var(--trap);
+
+    padding-block-start: calc(0.5rem + #{$trap-stripe-height});
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--stripe) 0 $trap-stripe-width,
+      transparent $trap-stripe-width calc(#{$trap-stripe-width} * 2)
+    );
+    background-repeat: no-repeat;
+    background-size: 100% $trap-stripe-height;
+
+    .day-card__kind {
+      border: 2px solid var(--trap);
+      background-color: var(--surface);
+      color: var(--text);
+    }
   }
 
   &__kind {
@@ -116,6 +140,8 @@
 
   // Indisponible : bord en tirets, image grise. Le texte garde tout son contraste.
   &--off {
+    --stripe: var(--text-secondary);
+
     border-style: dashed;
     border-width: 2px;
     border-color: var(--text-secondary);

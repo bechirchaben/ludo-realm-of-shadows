@@ -5,6 +5,7 @@
 // Information cachée : une carte n'est nommée que si le serveur l'a envoyée, donc
 // seulement à celui qui la pioche (ou au voleur et au volé, voir powerMessages.js).
 
+import { squareNumber } from "../board/pawnPath.js";
 import { findPlayer } from "../game/gameState.js";
 import { captureSentences } from "../game/moveMessages.js";
 import { ownedName } from "../game/pawnNames.js";
@@ -29,6 +30,7 @@ const CHOICE_TEXTS = Object.freeze({
   none: (game, card) => card.button,
   player: (game, card, { playerId }) => findPlayer(game, playerId).name,
   pawn: (game, card, target) => pushChoice(game, target),
+  square: (game, card, square) => `Case ${squareNumber(square)}`,
 });
 
 /**

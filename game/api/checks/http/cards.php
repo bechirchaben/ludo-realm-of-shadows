@@ -58,7 +58,7 @@ return [
             $check->same($handInBase($world, $me), $state['hand'], "main du joueur $player");
             $check->same([3, 2, 2], array_column($state['players'], 'handCount'), 'nombre de cartes de chacun');
             $check->same([false, false, false], array_column($state['players'], 'cursed'), 'personne n’est maudit');
-            $check->same(['remaining' => 4, 'discarded' => 0], $state['deck'], 'paquet compté');
+            $check->same(['remaining' => 8, 'discarded' => 0], $state['deck'], 'paquet compté');
             // Joueur actif : une entrée par sorte de carte, sauf la Poussée de force (personne
             // sur le circuit). Les autres : rien, pour ne rien révéler de leur main.
             $playable = $player === 0 ? array_values(array_unique(array_diff($state['hand'], ['forcePush']))) : [];

@@ -5,6 +5,8 @@
 //   current                  case atteinte avec la touche Tab
 //   targets                  cases d'arrivée montrées en aperçu (déplacement ou pouvoir)
 //   activeCampId, isMyTurn   camp qui joue (null : aucun), et si c'est le mien
+//   traps                    { marks, spots } : mes pièges et, pendant une pose, les cases
+//                            permises (traps/trapBoard.js)
 //   keepElement              retient un élément de la page sous un nom
 // Aucune règle du jeu ici.
 //
@@ -12,6 +14,8 @@
 // --row, --col et --span (lues par components/_board.scss).
 
 import { GRID_SIZE } from "../config/constants.js";
+import { trapNotes } from "../traps/trapBoard.js";
+import { TRAP_SPOT_NOTE } from "../traps/trapMessages.js";
 import { capitalize } from "../utils/words.js";
 import { blockadeNames, pawnLabel, stopLabel } from "./boardModel.js";
 import { byArrival, pawnsAt } from "./boardState.js";
@@ -55,19 +59,22 @@ function Stop({ stop, classes, position, campId, view, children }) {
   const isShared = pawns.length > 1;
   const blockades = blockadeNames(stop, pawns).map(capitalize);
   const names = pawns.map(pawnLabel);
+  const notes = trapNotes(stop.place, view.traps);
+  const isTrapSpot = view.traps.spots.includes(stop.place);
   const allClasses = [
     "board__stop",
     ...classes,
     isShared && "board__stop--shared",
     pawns.some((pawn) => pawn.movable) && "board__stop--playable",
     view.targets.includes(stop.place) && "board__stop--target",
+    isTrapSpot && "board__stop--trap-spot",
   ];
   return {
     tag: "button",
     props: {
       type: "button",
       class: allClasses.filter(Boolean).join(" "),
-      "aria-label": stopLabel(stop, pawns),
+      "aria-label": stopLabel(stop, pawns, notes),
       dataPlace: stop.place,
       dataCamp: campId,
       tabindex: stop.place === view.current ? "0" : "-1",
@@ -80,7 +87,9 @@ function Stop({ stop, classes, position, campId, view, children }) {
       decoration("board__pawns", byArrival(pawns).map((pawn) => ({
         tag: Pawn, key: pawn.key, props: { pawn, elementRef: view.keepElement(pawn.key) },
       }))),
-      decoration("board__tooltip", [[...blockades, ...names].join("\n") || null]),
+      // Mon piège y est écrit aussi (« Votre Fosse piégée ») ; pas la case permise, déjà encadrée.
+      decoration("board__tooltip", [[...blockades, ...names, ...notes.filter((note) => note !== TRAP_SPOT_NOTE)
+        .map(capitalize)].join("\n") || null]),
     ],
   };
 }
@@ -90,6 +99,18 @@ const STAR = {
   props: { class: "board__star", dataIcon: "star" },
   children: [{ tag: Icon, props: { name: "star" } }],
 };
+
+/**
+ * Mon piège caché sur une case : la case entière est « barrée » (contour épais et grande
+ * croix), avec au centre l'image de sa carte (fosse ou pics). Il passe sous les
+ * personnages, qui restent lisibles (components/_trap-mark.scss). Le nom de la case le
+ * dit pour les lecteurs d'écran : le dessin est décoratif.
+ */
+const trapMark = (card) => ({
+  tag: "span",
+  props: { class: "trap-mark", "aria-hidden": "true", dataCard: card },
+  children: [{ tag: "span", props: { class: "trap-mark__icon" }, children: [{ tag: Icon, props: { name: card } }] }],
+});
 
 /** Case du circuit ou d'un chemin de finition (« couloir »). */
 export function Cell({ cell, view }) {
@@ -115,6 +136,7 @@ export function Cell({ cell, view }) {
       // Couloir : de 2 à 6, le dé qui mène à la case.
       isHome && decoration("board__number", [String(cell.number)]),
       cell.isSafe && STAR,
+      view.traps.marks.has(cell.place) && trapMark(view.traps.marks.get(cell.place)),
     ],
   };
 }

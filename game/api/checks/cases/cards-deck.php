@@ -18,7 +18,7 @@ $summary = fn (Table $table): array => array_map(fn (GameEvent $event) => [
 ], $table->events);
 
 return [
-    'Lancement : 11 cartes mélangées, 2 pour chacun, puis 1 pour l\'hôte' => function (Checker $check): void {
+    'Lancement : 15 cartes mélangées, 2 pour chacun, puis 1 pour l\'hôte' => function (Checker $check): void {
         $table = new Table();
         $types = [['started', 10], ['cardDrawn', 10], ['cardDrawn', 20], ['cardDrawn', 30], ['cardDrawn', 40], ['cardDrawn', 10]];
         $check->same($types, array_map(fn (GameEvent $e) => [$e->type->value, $e->playerId], $table->events), 'événements');
@@ -28,7 +28,7 @@ return [
             'raisons',
         );
         $check->same([3, 2, 2, 2], array_map(fn (int $seat) => count($table->hand($seat)), [1, 2, 3, 4]), 'mains');
-        $check->same([2, 0, 11], [count($table->state->deck), count($table->state->discard), $table->cardTotal()], 'paquet');
+        $check->same([6, 0, 15], [count($table->state->deck), count($table->state->discard), $table->cardTotal()], 'paquet');
 
         // Les cartes sont prises sur le dessus du paquet, dans l'ordre gardé pour le rejeu.
         $deck = $table->events[0]->replay['deck'];
@@ -138,7 +138,7 @@ return [
         $check->same(['moved', 'finished', 'cardDrawn'], $table->eventTypes(), 'événements');
         $check->same([], $table->hand(1), 'main du joueur classé');
         $check->same($hand, array_map(fn ($card) => $card->value, $table->state->discard), 'défausse');
-        $check->same(11, $table->cardTotal(), 'aucune carte perdue');
+        $check->same(15, $table->cardTotal(), 'aucune carte perdue');
     },
     'Un joueur qui quitte la partie met sa main dans la défausse' => function (Checker $check): void {
         $table = (new Table())->setCards(

@@ -64,6 +64,16 @@ const ICONS = Object.freeze({
     evenodd: false,
     d: "M2 12 10 4V8.5H15V15.5H10V20Z M17 8.5H19V15.5H17Z M20.5 8.5H22V15.5H20.5Z",
   },
+  // Fosse piégée : le sol coupé par un trou en entonnoir, une flèche qui y tombe en creux.
+  pitTrap: {
+    evenodd: true,
+    d: "M1 7h22v3H18.5L16 22H8L5.5 10H1Z M10.75 11h2.5v4.5H16L12 20 8 15.5h2.75Z",
+  },
+  // Case à pics : trois pointes sur une dalle.
+  spikeTrap: {
+    evenodd: false,
+    d: "M2 19h20v3H2Z M3 19 6.5 7 10 19Z M8.5 19 12 3 15.5 19Z M14 19 17.5 7 21 19Z",
+  },
   // Croissant de lune : le dos des cartes Jour (charte « Clair de lune »).
   moon: {
     evenodd: false,

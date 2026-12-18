@@ -9,12 +9,17 @@ const SESSION_LOST_CODES = Object.freeze(["UNAUTHENTICATED", "GAME_NOT_FOUND"]);
 
 /** Le serveur a répondu par un refus (format d'erreur unique, docs/api.md). */
 export class ApiError extends Error {
-  constructor(status, code, details = {}) {
+  /**
+   * @param {string|null} serverMessage `error.message` du serveur (texte pour le joueur,
+   *   ex. la raison d'un ILLEGAL_CARD), ou null s'il n'en a pas envoyé
+   */
+  constructor(status, code, details = {}, serverMessage = null) {
     super(`Refus du serveur : ${status} ${code}`);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.details = details;
+    this.serverMessage = serverMessage;
   }
 
   /** Jeton refusé ou partie inconnue. */
@@ -35,7 +40,8 @@ export class NetworkError extends Error {
 export function toApiError(status, body) {
   const error = isObject(body) && isObject(body.error) ? body.error : {};
   const code = typeof error.code === "string" ? error.code : `HTTP_${status}`;
-  return new ApiError(status, code, isObject(error.details) ? error.details : {});
+  const message = typeof error.message === "string" && error.message.trim() !== "" ? error.message : null;
+  return new ApiError(status, code, isObject(error.details) ? error.details : {}, message);
 }
 
 const NETWORK_MESSAGE = "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.";

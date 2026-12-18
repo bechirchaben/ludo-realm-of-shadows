@@ -12,18 +12,18 @@ return [
         $game = $world->newGame(1);
         $state = $world->state($game);
         $check->same(
-            ['id', 'code', 'status', 'version', 'you', 'hostId', 'rematch', 'players', 'turn', 'lastRoll', 'hand', 'deck'],
+            ['id', 'code', 'status', 'version', 'you', 'hostId', 'rematch', 'players', 'turn', 'lastRoll', 'hand', 'traps', 'deck'],
             array_keys($state),
             'champs de « game »',
         );
         $check->same(1, preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $state['code']), 'code de partie');
         $check->same([$game['players'][0], $game['players'][0]], [$state['you'], $state['hostId']], 'créateur = hôte');
         $check->same(['waiting', null, null], [$state['status'], $state['turn'], $state['lastRoll']], 'état');
-        $check->same([[], null], [$state['hand'], $state['deck']], 'pas encore de cartes');
+        $check->same([[], [], null], [$state['hand'], $state['traps'], $state['deck']], 'pas encore de cartes ni de pièges');
         $check->same(false, $state['rematch'], 'pas encore relancée');
         $check->same([
             'id' => $game['players'][0], 'seat' => 1, 'camp' => 'red', 'name' => 'Joueur 1', 'rank' => null,
-            'left' => false, 'handCount' => 0, 'cursed' => false,
+            'left' => false, 'handCount' => 0, 'cursed' => false, 'skipNext' => false,
             'pawns' => [
                 ['pawn' => 0, 'character' => 'horse', 'progress' => null, 'shielded' => false],
                 ['pawn' => 1, 'character' => 'knight', 'progress' => null, 'shielded' => false],

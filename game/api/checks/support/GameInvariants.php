@@ -58,8 +58,9 @@ final class GameInvariants
      *
      * @param GameState $before état juste avant le déplacement
      * @param bool $loadedFace la face vient d'un Dé pipé : un 6 ne donne pas de relance
+     * @param bool $pit le personnage est tombé dans une Fosse piégée : pas de relance
      */
-    public function validMove(GameState $before, Table $table, bool $loadedFace = false): void
+    public function validMove(GameState $before, Table $table, bool $loadedFace = false, bool $pit = false): void
     {
         $data = $table->events[0]->data;
         $seat = $before->turn->seat;
@@ -97,12 +98,13 @@ final class GameInvariants
         );
 
         $square = Board::circuitSquare($seat, $data['to']);
-        $arrivals = $square === null ? 1 : $this->countBySquare($table->state, $seat)[$square];
+        // Une Case à pics a pu le faire repartir de cette case : il n'y est alors plus.
+        $arrivals = $square === null ? 1 : $this->countBySquare($table->state, $seat)[$square] ?? 0;
         $this->check->true($arrivals <= 2, "au plus deux sur la case d'arrivée");
 
         $hasFinished = in_array('finished', $table->eventTypes(), true);
         $this->check->same(
-            !$hasFinished && (($face === 6 && !$loadedFace) || $data['captured'] !== []),
+            !$hasFinished && !$pit && (($face === 6 && !$loadedFace) || $data['captured'] !== []),
             $data['extraRoll'],
             'relance annoncée',
         );

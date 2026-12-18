@@ -18,8 +18,12 @@ $groups = [
     'trot', 'armor', 'blockade', 'blockade-limits', 'extra-roll', 'trait-combos',
     'powers-turn', 'powers-jump', 'powers-bash', 'powers-swap', 'powers-arcane',
     'cards-deck', 'cards-play', 'cards-dice', 'cards-sprint', 'cards-push', 'cards-steal',
+    'traps-set', 'traps-trigger', 'traps-turns',
     'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation', 'card-simulation',
 ];
+
+// Des noms de groupes en arguments ne lancent que ceux-là : php run.php traps-set traps-turns
+$groups = count($argv) > 1 ? array_values(array_intersect($groups, array_slice($argv, 1))) : $groups;
 
 foreach ($groups as $group) {
     echo PHP_EOL, $group, PHP_EOL;

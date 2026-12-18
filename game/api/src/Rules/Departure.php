@@ -27,8 +27,8 @@ final class Departure
             unset($state->players[$player->seat]);
         } else {
             $player->left = true;
-            // Ses cartes ne serviront plus.
-            Deck::discardHand($state, $player);
+            // Ses cartes et ses pièges ne serviront plus.
+            Deck::discardAll($state, $player);
         }
 
         if ($state->status === GameStatus::Playing && $player->rank === null) {

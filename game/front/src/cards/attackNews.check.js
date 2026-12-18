@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { createGameStore } from "../game/gameStore.js";
 import {
-  EMPTY_MEMORY, attackId, describeAttack, isAttackOnMe, noteAttacks, readMemory, takeAttacks,
+  EMPTY_MEMORY, attackId, describeAttack, isAttackOnMe, isTrapOnMe, noteAttacks, readMemory, takeAttacks, takeTrap,
 } from "./attackNews.js";
 import { createCardNews } from "./cardNews.js";
 
@@ -36,6 +36,11 @@ const steal = (by, on, version, stolen) => ({
   type: "powerUsed", version, playerId: by, power: "steal", pawn: 3, target: { playerId: on, pawn: 2 }, stolen,
 });
 const rolled = (by, version) => ({ type: "rolled", version, playerId: by, face: 3 });
+// Le Mage (2) de `on` tombe dans un piège de `owner`.
+const trap = (on, owner, version, card = "pitTrap") => ({
+  type: "trapTriggered", version, playerId: on, ownerId: owner, card, square: 30, pawn: 2,
+  from: 30, to: card === "pitTrap" ? 30 : 25, turnLost: card === "pitTrap",
+});
 
 check("une attaque contre moi seulement : jamais pour l'attaquant ni pour les autres", () => {
   assert.equal(isAttackOnMe(curse(2, 1, 10), 1), true);
@@ -96,6 +101,7 @@ check("phrases : qui, quoi, l'effet et sa durée, la capture, la carte volée", 
   const seen = game(1);
   assert.deepEqual(describeAttack(curse(2, 1, 10), seen), {
     id: "10:cardPlayed",
+    kind: "attack",
     icon: "cursedRoll",
     name: "Lancer maudit",
     text: "Bob vous a lancé un Lancer maudit\u00a0: votre prochain lancer sera divisé par 2 "
@@ -145,5 +151,55 @@ check("nouvelles : ma pioche seulement, et la fenêtre une seule fois même apr�
   blocked.report(curse(2, 1, 20), game(2));
   blocked.settle(game(1)); // sans erreur
 });
+
+check("piège sur moi : montré tout de suite, une seule fois, jamais aux autres ni gardé pour plus tard", () => {
+  assert.equal(isTrapOnMe(trap(1, 2, 20), 1), true);
+  assert.equal(isTrapOnMe(trap(1, 2, 20), 2), false, "le poseur");
+  assert.equal(isTrapOnMe(trap(3, 2, 20), 1), false, "un autre joueur");
+  assert.equal(isAttackOnMe(trap(1, 2, 20), 1), false, "pas en attente du début de mon tour");
+  const memory = takeTrap(EMPTY_MEMORY, trap(1, 2, 20), 1);
+  assert.deepEqual(memory.shown, ["20:trapTriggered"]);
+  assert.equal(takeTrap(memory, trap(1, 2, 20), 1), null, "déjà montré");
+  assert.equal(takeTrap(EMPTY_MEMORY, trap(3, 2, 20), 1), null);
+  assert.equal(noteAttacks(EMPTY_MEMORY, [trap(1, 2, 20)], 1), EMPTY_MEMORY);
+});
+
+check("piège sur moi : la carte piège, qui l'a posé et l'effet", () => {
+  assert.deepEqual(describeAttack(trap(1, 2, 20), game(1)), {
+    id: "20:trapTriggered",
+    kind: "trap",
+    icon: "pitTrap",
+    name: "Fosse piégée",
+    text: "Votre Mage est tombé dans la Fosse piégée de Bob\u00a0: votre tour s'arrête et votre prochain tour sera sauté.",
+  });
+  assert.equal(describeAttack(trap(1, 3, 21, "spikeTrap"), game(1)).text,
+    "Votre Mage est tombé sur la Case à pics de Chloé\u00a0: il recule de 5 cases.");
+});
+
+// Nouvelles d'un piège : la fenêtre tout de suite, et l'animation attend « J'ai compris ».
+const store = createGameStore();
+const news = createCardNews({ store, load: () => null, save: () => {} });
+news.report(trap(3, 1, 30), game(3));
+assert.equal(store.getState().attackNews, null, "piège tombé sur Chloé : rien pour moi");
+const controller = new AbortController();
+let isRead = false;
+const reading = news.readTrap(trap(1, 2, 31), game(1), controller.signal).then(() => { isRead = true; });
+assert.equal(store.getState().attackNews.now, true);
+assert.deepEqual(store.getState().attackNews.attacks.map(attackId), ["31:trapTriggered"]);
+await Promise.resolve();
+assert.equal(isRead, false, "attend la fermeture de la fenêtre");
+news.report(trap(1, 2, 31), game(1)); // raconté ensuite : pas une seconde fois
+store.setState({ attackNews: null }); // « J'ai compris »
+await reading;
+assert.equal(isRead, true);
+await news.readTrap(trap(1, 2, 31), game(1), controller.signal); // déjà montré : n'attend pas
+news.report(trap(1, 2, 32, "spikeTrap"), game(1)); // sans animation : ouverte sans attendre
+assert.deepEqual(store.getState().attackNews.attacks.map(attackId), ["32:trapTriggered"]);
+const aborted = new AbortController();
+const waiting = news.readTrap(trap(1, 2, 33), game(1), aborted.signal);
+aborted.abort(); // onglet caché : l'animation n'attend plus
+await waiting;
+passed += 1;
+console.log("OK  nouvelles d'un piège : fenêtre tout de suite, le recul attend « J'ai compris »");
 
 console.log(`\n${passed} vérifications réussies.`);

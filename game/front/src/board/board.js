@@ -6,10 +6,15 @@
 //   1. avant le rendu, on note où le personnage est à l'écran (`slide`) ;
 //   2. on change sa case dans l'état, et le framework l'affiche à sa nouvelle place ;
 //   3. après le rendu, on l'anime depuis l'ancienne position (`didUpdate`).
+//
+// Pendant la pose d'un piège (game/turnControls.js), une case permise activée à la
+// souris ou au clavier pose le piège ; une autre case dit qu'elle n'est pas permise.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { isWithdrawn } from "../game/departure.js";
 import { activePlayer, isMyTurn } from "../game/gameState.js";
+import { trapMarks, trapNotes } from "../traps/trapBoard.js";
+import { NOT_A_SPOT_TEXT } from "../traps/trapMessages.js";
 import { buildBoardGeometry } from "./boardGeometry.js";
 import { buildBoardModel, stopLabel } from "./boardModel.js";
 import { createStopGrid, isArrow, nextStop } from "./boardNavigation.js";
@@ -18,9 +23,16 @@ import { Base, Cell } from "./boardView.js";
 import { slideFrom } from "./pawnSlide.js";
 
 const NO_CHOICES = [];
+const NO_PLACES = [];
+const NO_TRAPS = [];
+
+// Infobulle affichée (components/_board-stop.scss) : case survolée ou qui a le focus, non vide.
+const SHOWN_TOOLTIP = ".board__stop:is(:hover, :focus-visible) > .board__tooltip:not(:empty)";
 
 /** Ce que le plateau montre et qui vient tel quel du store. */
 const readStore = ({ game, controls, targets }) => ({
+  trapSpots: controls.trap?.places ?? NO_PLACES, // pose d'un piège : cases permises
+  traps: game?.traps ?? NO_TRAPS, // mes pièges posés
   activeCampId: (game && activePlayer(game)?.camp) ?? null,
   isMyTurn: game !== null && isMyTurn(game),
   choices: controls.isBusy ? NO_CHOICES : controls.choices, // personnages jouables
@@ -37,6 +49,7 @@ export class Board extends Component {
     onPreview: "function", // (numéro du personnage, ou null)
     onAmbiguous: "function", // (numéros) : plusieurs personnages jouables sur la case
     onInspect: "function", // (nom de la case) : case activée, sans personnage jouable
+    onPlaceTrap: "function", // (case du plateau) : pose d'un piège sur une case permise
     onSelectionChange: "function", // (nom) : le contenu de la case activée a changé
     onShown: "function", // le plateau est prêt
   };
@@ -69,13 +82,21 @@ export class Board extends Component {
     const { store, onShown } = this.props;
     const { signal } = this;
     this.seen = store.getState();
+    // Pose d'un piège qui commence : le focus va sur la première case permise.
+    store.subscribe(({ focus }) => {
+      if (focus?.on === "board" && focus !== this.seenFocus) this.focusTrapSpot(store.getState().controls.trap);
+      this.seenFocus = focus;
+    }, { signal });
     // subscribe et pas followStore : deux demandes de glissement à la suite ne
     // donnent qu'un rendu, et la première serait perdue.
     store.subscribe(this.follow, { signal });
     // Sur tout le document : la souris peut survoler une case alors que le focus est
     // ailleurs. Fermer une infobulle au clavier : RGAA 10.13, WCAG 1.4.13.
+    // Une infobulle visible fermée : Échap a servi, la pose d'un piège n'est pas annulée.
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") this.setState({ isTooltipClosed: true });
+      if (event.key !== "Escape") return;
+      if (!this.state.isTooltipClosed && this.root?.querySelector(SHOWN_TOOLTIP)) event.preventDefault();
+      this.setState({ isTooltipClosed: true });
     }, { signal });
     onShown();
   }
@@ -114,8 +135,18 @@ export class Board extends Component {
     if (this.inspected) this.props.onSelectionChange(this.nameOf(this.inspected));
   }
 
+  /** Ce que le plateau sait des pièges : mes pièges, et les cases permises d'une pose. */
+  trapView() {
+    return { marks: trapMarks(this.state.traps), spots: this.state.trapSpots };
+  }
+
   /** Nom d'une case et de ce qu'elle contient. */
-  nameOf = (stop) => stopLabel(stop, pawnsAt(this.state.pawns, stop.place));
+  nameOf = (stop) => stopLabel(stop, pawnsAt(this.state.pawns, stop.place), trapNotes(stop.place, this.trapView()));
+
+  focusTrapSpot(trap) {
+    const element = trap && this.elements.get(trap.places[0]);
+    if (element) element.focus();
+  }
 
   /** Case visée par un événement, ou null. */
   stopOf(event) {
@@ -170,8 +201,14 @@ export class Board extends Component {
   handleClick = (event) => {
     const stop = this.stopOf(event);
     if (!stop) return;
-    const { onPlay, onAmbiguous, onInspect } = this.props;
+    const { onPlay, onAmbiguous, onInspect, onPlaceTrap } = this.props;
     this.makeCurrent(stop); // certains navigateurs ne donnent pas le focus au clic
+    const { trapSpots } = this.state;
+    if (trapSpots.length > 0) {
+      if (trapSpots.includes(stop.place)) onPlaceTrap(stop.place);
+      else onInspect(`${this.nameOf(stop)}. ${NOT_A_SPOT_TEXT}`);
+      return;
+    }
     const movable = this.movableAt(stop);
     if (movable.length === 0) {
       this.inspected = stop;
@@ -208,16 +245,18 @@ export class Board extends Component {
   };
 
   render() {
-    const { pawns, choices, current, targets, activeCampId, isTooltipClosed } = this.state;
+    const { pawns, choices, current, targets, activeCampId, isTooltipClosed, trapSpots } = this.state;
     const view = {
       pawns: markMovable(pawns, choices),
       current, targets, activeCampId, isMyTurn: this.state.isMyTurn, keepElement: this.keepElement,
+      traps: this.trapView(),
     };
     return {
       tag: "div",
       props: {
         id: "board",
-        class: isTooltipClosed ? "board board--tooltips-dismissed" : "board",
+        class: ["board", isTooltipClosed && "board--tooltips-dismissed", trapSpots.length > 0 && "board--placing"]
+          .filter(Boolean).join(" "),
         role: "group",
         "aria-label": "Plateau de jeu",
         "aria-describedby": "board-help",
@@ -230,6 +269,7 @@ export class Board extends Component {
         onPointermove: this.handlePointerMove,
         onPointerleave: this.clearPreview,
         onPointerover: this.handlePointerOver,
+        ref: (element) => { this.root = element; },
       },
       children: [
         ...this.model.cells.map((cell) => ({ tag: Cell, props: { cell, view } })),

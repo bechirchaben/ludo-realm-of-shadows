@@ -32,6 +32,8 @@ final class ActionInput
         'doubleSprint' => [],
         'cursedRoll' => ['target'],
         'forcePush' => ['target'],
+        'pitTrap' => ['square'],
+        'spikeTrap' => ['square'],
     ];
 
     /** Champs attendus dans « target », ni plus ni moins : un personnage, ou un joueur (Lancer maudit). */
@@ -41,7 +43,7 @@ final class ActionInput
     /**
      * @param Power|null $power seulement pour l'action « power »
      * @param array{playerId: int, pawn?: int}|null $target personnage visé, ou joueur visé
-     * @param Card|null $card seulement pour l'action « card », comme $face
+     * @param Card|null $card seulement pour l'action « card », comme $face et $square
      */
     private function __construct(
         public readonly string $type,
@@ -51,6 +53,7 @@ final class ActionInput
         public readonly ?array $target = null,
         public readonly ?Card $card = null,
         public readonly ?int $face = null,
+        public readonly ?int $square = null,
     ) {
     }
 
@@ -115,13 +118,19 @@ final class ActionInput
             $invalid[] = 'face';
         }
 
+        // Un entier : une case hors de 0 à 55 est refusée par la règle (ILLEGAL_CARD).
+        $square = $body['square'] ?? null;
+        if (in_array('square', $expected, true) && !is_int($square)) {
+            $invalid[] = 'square';
+        }
+
         if ($invalid !== []) {
             throw ApiError::invalidAction($invalid);
         }
 
         $hasTarget = in_array('target', $expected, true);
 
-        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face);
+        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face, $square);
     }
 
     /**

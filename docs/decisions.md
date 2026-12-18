@@ -171,6 +171,20 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-18 — Pièges (étape 4)
+
+- **Besoin** (Florian) : ajouter les cartes pièges du PDF (Fosse piégée, Case à pics).
+- **Décisions de Florian** (18/12/2026, **à valider par Bach et @OTCHO00**) : 2 exemplaires de chaque (paquet de 15) ;
+  un piège ne se déclenche que si un **adversaire s'arrête pile dessus** après un lancer ; seul le poseur le voit ; pas
+  sur une étoile ni un départ ; la Fosse arrête le tour (sans relance) **et** fait sauter le suivant ; la Case à pics fait
+  reculer de 5 **sans capture** et laisse la relance ; une arrivée par recul ou Échange ne déclenche rien ; le Voleur
+  ne déclenche pas les pièges ; la Protection du Mage et le Saut du Cheval ne les concernent pas ; un piège déclenché va
+  à la défausse, ceux d'un joueur parti ou classé disparaissent.
+- **Case déjà piégée par un autre** : la pose est refusée ; Florian accepte que le joueur apprenne ainsi où est ce piège
+  (« la probabilité est faible »). La liste des cases permises ne retire jamais les pièges des autres, sinon elle les
+  révélerait tous dans le navigateur.
+- **Écarté** : remplacer le piège déjà posé (proposé, non retenu) ; déclencher en passant dessus.
+
 ## 2026-12-18 — Présentation des cartes et des pouvoirs
 
 - **Besoin** (Florian, zone styles) : comprendre d'un coup d'œil ses cartes, ses pouvoirs disponibles, et les cartes

@@ -1,14 +1,18 @@
 // Commandes du joueur : lancer le dé, jouer une carte ou utiliser un pouvoir avant
-// le lancer et choisir un personnage, depuis le panneau ou depuis le plateau. Elles ne
+// le lancer et choisir un personnage, depuis le panneau ou depuis le plateau. Une
+// carte piège se pose en deux temps : sa carte ouvre la pose, puis une case du
+// plateau est choisie parmi celles permises par le serveur (`turn.cards[].squares`). Elles ne
 // répondent que si l'écran montre le dernier état connu, si aucun envoi n'est en
 // cours et si le serveur attend cette action de ce joueur. Ce qui est possible est
 // écrit dans le store (champs `controls` et `targets`). Vérifié par
 // turnControls.check.js.
 
+import { ApiError } from "../api/apiErrors.js";
 import { placeOf } from "../board/pawnPath.js";
 import { cardOptions } from "../cards/cardOptions.js";
 import { powerOptions } from "../powers/powerOptions.js";
-import { errorMessage } from "../ui/panelMessage.js";
+import { trapRefusalText } from "../traps/trapMessages.js";
+import { errorMessage, panelMessage } from "../ui/panelMessage.js";
 import { canRoll, me, pawnOf, playableMoves } from "./gameState.js";
 import { choiceText } from "./moveMessages.js";
 
@@ -34,6 +38,7 @@ export function createTurnControls({ store, send, announce }) {
   let game = null;
   let playing = false;
   let sending = false;
+  let trapCard = null; // carte piège en cours de pose, ou null
 
   const isReady = () => game !== null && !playing && !sending;
   /** Déplacement que ce personnage peut faire maintenant, ou undefined. */
@@ -43,6 +48,10 @@ export function createTurnControls({ store, send, announce }) {
   const powerOf = (key) => (isReady() ? findOption(powerOptions(game), key) : undefined);
   /** Bouton de carte proposé sous ce nom (voir cards/cardOptions.js), ou undefined. */
   const cardOf = (key) => (isReady() ? findOption(cardOptions(game), key) : undefined);
+
+  /** Bloc de la carte piège en cours de pose, s'il est encore proposé. */
+  const trapBlock = () => (trapCard && isReady()
+    ? cardOptions(game).find(({ key }) => key === trapCard) : undefined);
 
   const setControls = (change) =>
     store.setState(({ controls }) => ({ controls: { ...controls, ...change } }));
@@ -56,6 +65,8 @@ export function createTurnControls({ store, send, announce }) {
       return;
     }
     const player = me(game);
+    const trap = trapBlock();
+    if (!trap) trapCard = null; // jouée, ou plus proposée (tour fini)
     setControls({
       isBusy: false,
       canRoll: canRoll(game),
@@ -67,10 +78,16 @@ export function createTurnControls({ store, send, announce }) {
       })),
       powers: shownBlocks(powerOptions(game), player.camp),
       cards: shownBlocks(cardOptions(game), player.camp),
+      // Pose d'un piège : les cases permises du plateau.
+      trap: trap ? { card: trap.key, name: trap.name, places: trap.options.map(({ places }) => places[0]) } : null,
     });
   }
 
-  async function act(action) {
+  /**
+   * Envoie une action. `refusalText` : (message du serveur) → texte d'un refus
+   * ILLEGAL_CARD, ou null pour le message habituel (pose d'un piège, règle 25).
+   */
+  async function act(action, refusalText = null) {
     const { version } = game;
     sending = true;
     setControls({ message: null });
@@ -78,7 +95,11 @@ export function createTurnControls({ store, send, announce }) {
     try {
       await send({ ...action, version });
     } catch (error) {
-      const message = errorMessage(error, game.version, store.getState().reconnections);
+      const isRefused = refusalText !== null && error instanceof ApiError && error.code === "ILLEGAL_CARD";
+      const text = isRefused ? refusalText(error.serverMessage) : null;
+      const message = text
+        ? panelMessage(text, game.version)
+        : errorMessage(error, game.version, store.getState().reconnections);
       setControls({ message });
       if (message) announce(message.text);
     } finally {
@@ -106,6 +127,30 @@ export function createTurnControls({ store, send, announce }) {
     if (option) act({ type: "card", ...option.action });
   }
 
+  /**
+   * Ouvre (ou referme) la pose de cette carte piège, si le serveur la propose.
+   * @returns {boolean} vrai si la pose est ouverte
+   */
+  function startTrap(cardId) {
+    trapCard = trapCard === cardId ? null : cardId;
+    if (!trapBlock()) trapCard = null;
+    setControls({ message: null });
+    refresh();
+    return trapCard !== null;
+  }
+
+  /** Pose le piège sur cette case du plateau, si le serveur la permet. Refus : on peut en choisir une autre. */
+  function placeTrap(place) {
+    const option = trapBlock()?.options.find(({ places }) => places[0] === place);
+    if (option) act({ type: "card", ...option.action }, trapRefusalText);
+  }
+
+  function cancelTrap() {
+    if (trapCard === null) return;
+    trapCard = null;
+    refresh();
+  }
+
   /** Aperçu de la case d'arrivée, donnée par le serveur (null : aucun personnage). */
   function preview(pawn) {
     const move = moveOf(pawn);
@@ -131,6 +176,9 @@ export function createTurnControls({ store, send, announce }) {
     previewPower,
     playCard,
     previewCard,
+    startTrap,
+    placeTrap,
+    cancelTrap,
     /** Des événements se jouent : commandes en attente. */
     pause() {
       playing = true;

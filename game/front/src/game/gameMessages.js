@@ -1,13 +1,15 @@
 // Phrases de la partie, pour le journal, les annonces et l'écran. Module pur.
 // Elles disent seulement ce que le serveur a écrit dans les événements et l'état.
 // Celles d'un déplacement sont dans moveMessages.js, celles d'un pouvoir dans
-// powers/powerMessages.js, celles des cartes dans cards/cardMessages.js.
+// powers/powerMessages.js, celles des cartes dans cards/cardMessages.js, celles des
+// pièges dans traps/trapMessages.js.
 
 import { describeCardEvent } from "../cards/cardMessages.js";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../config/constants.js";
 import { describeRoll } from "../dice/rollResponse.js";
 import { rankLabel } from "../players/playerStats.js";
 import { describePower } from "../powers/powerMessages.js";
+import { describeTrapEvent } from "../traps/trapMessages.js";
 import { ofName, plural } from "../utils/words.js";
 import { departuresText, gameOverText } from "./departure.js";
 import { activePlayer, canStart, findPlayer, isHost, isMyTurn } from "./gameState.js";
@@ -41,6 +43,10 @@ export function describeEvent(event, game) {
     case "deckShuffled":
     case "bonusTurn":
       return describeCardEvent(event, game);
+    case "trapSet":
+    case "trapTriggered":
+    case "turnSkipped":
+      return describeTrapEvent(event, game);
     case "timedOut":
       return isYou ? "Temps écoulé : votre tour est terminé." : `Temps écoulé pour ${name}.`;
     case "finished":
@@ -59,14 +65,16 @@ export function describeEvent(event, game) {
 
 /**
  * Événement marquant, répété près du tour : capture, Chevalier qui résiste, arrivée,
- * pouvoir utilisé, carte jouée, tour en plus, tour arrêté par un troisième 6, temps écoulé, joueur classé,
- * joueur parti en cours de partie.
+ * pouvoir utilisé, carte jouée, tour en plus, piège déclenché, tour sauté, tour arrêté par un
+ * troisième 6, temps écoulé, joueur classé, joueur parti en cours de partie.
  */
 export function isHighlight(event) {
   switch (event.type) {
     case "powerUsed":
     case "cardPlayed":
     case "bonusTurn":
+    case "trapTriggered":
+    case "turnSkipped":
       return true;
     case "moved":
       return event.arrived || event.captured.length > 0 || event.resisted.length > 0;

@@ -18,6 +18,12 @@ export const homePlace = (campId, step) => `home-${campId}-${step}`;
 export const basePlace = (campId, pawn) => `base-${campId}-${pawn}`;
 
 /**
+ * Numéro affiché d'une case du circuit (« Case 18 ») : la case commune du contrat
+ * (`square`, 0 à 55, la même pour tous les joueurs) compte à partir de 0, l'écran à partir de 1.
+ */
+export const squareNumber = (square) => square + 1;
+
+/**
  * Emplacement d'un personnage.
  * @param {string} campId
  * @param {number} pawn numéro du personnage (0 à 3)

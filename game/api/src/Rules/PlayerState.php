@@ -16,6 +16,7 @@ final class PlayerState
      * @param bool $left a quitté la partie, en cours ou finie
      * @param list<Card> $hand ses cartes, dans l'ordre où il les a reçues (secrètes)
      * @param bool $cursed un Lancer maudit attend son prochain lancer
+     * @param bool $skipNext tombé dans une Fosse piégée : son prochain tour sera sauté
      */
     public function __construct(
         public readonly int $id,
@@ -26,6 +27,7 @@ final class PlayerState
         public bool $left = false,
         public array $hand = [],
         public bool $cursed = false,
+        public bool $skipNext = false,
     ) {
     }
 

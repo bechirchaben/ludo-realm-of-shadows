@@ -17,6 +17,7 @@ import {
 import { CARD_EVENT_READERS, readDeck, readHand, readPlayerCards, readTurnCards } from "../cards/cardResponse.js";
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
 import { readPowerEvent, readPowers } from "../powers/powerResponse.js";
+import { readSkipNext, readTraps, TRAP_EVENT_READERS } from "../traps/trapResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 import { areDistinct, arePawnRefs, expect, isPawn, readPawnRefs } from "./readHelpers.js";
 
@@ -41,7 +42,7 @@ function readPlayer(player) {
   expect(pawns.length === CHARACTERS.length && areDistinct(pawns.map(({ pawn }) => pawn)),
     "personnages d'un joueur");
   const { id, seat, camp, name, rank, left } = player;
-  return { id, seat, camp, name, rank, left, pawns, ...readPlayerCards(player) };
+  return { id, seat, camp, name, rank, left, pawns, ...readPlayerCards(player), ...readSkipNext(player) };
 }
 
 /**
@@ -98,7 +99,7 @@ export function readGame(game) {
   const { id, code, status, version, you, hostId, rematch } = game;
   return {
     id, code, status, version, you, hostId, rematch, players, turn, lastRoll: readLastRoll(game.lastRoll),
-    hand, deck: readDeck(game.deck, status),
+    hand, traps: readTraps(game.traps), deck: readDeck(game.deck, status),
   };
 }
 
@@ -130,6 +131,7 @@ const EVENT_READERS = Object.freeze({
   },
   powerUsed: readPowerEvent,
   ...CARD_EVENT_READERS,
+  ...TRAP_EVENT_READERS,
 });
 
 /**

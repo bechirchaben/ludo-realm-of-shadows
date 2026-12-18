@@ -11,6 +11,11 @@ const NOTE = "Vous piochez une carte au début de chaque tour, et une de plus qu
   + "jouer une carte par tour, en plus du pouvoir du tour. Les adversaires voient seulement combien "
   + "vous avez de cartes.";
 
+const TRAPS_NOTE = "Pièges\u00a0: choisissez la case sur le plateau. Un piège ne frappe qu'un adversaire "
+  + "qui s'arrête pile dessus avec le dé (pas en passant, ni repoussé, ni par un Échange), puis il "
+  + "disparaît. Le Voleur ne les déclenche pas. Si un adversaire a déjà caché un piège sur la case, "
+  + "la pose est refusée\u00a0: choisissez-en une autre.";
+
 /** Une carte : petite image, nom et sorte en gras, description. */
 const line = (card) => ({
   tag: "li",
@@ -39,6 +44,7 @@ export function CardsHelp() {
       { tag: "summary", props: { class: "traits__title" }, children: ["Les cartes Jour"] },
       { tag: "ul", props: { class: "traits__list" }, children: CARDS.map(line) },
       { tag: "p", props: { class: "traits__text traits__note" }, children: [NOTE] },
+      { tag: "p", props: { class: "traits__text traits__note" }, children: [TRAPS_NOTE] },
     ],
   };
 }
