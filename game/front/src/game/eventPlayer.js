@@ -11,6 +11,7 @@ import {
   PAWN_STEP_MS,
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
+import { trapHitMs } from "../traps/trapHit.js";
 
 /**
  * Un personnage glisse d'un seul geste : pouvoir (le Vol à la tire ne déplace
@@ -25,9 +26,11 @@ const isSlide = (event) => (event.type === "powerUsed" && event.power !== "steal
 export function animationDuration(events) {
   return events.reduce((total, event) => {
     if (event.type === "rolled") return total + DICE_ROLL_ANIMATION_MS;
+    // Piège : la chute ou le tremblement, puis le recul éventuel (plus bas).
+    const hitTime = event.type === "trapTriggered" ? trapHitMs(event) : 0;
     const captureTime = event.captured?.length > 0 ? PAWN_CAPTURE_MS : 0;
-    if (isSlide(event)) return total + PAWN_POWER_MS + captureTime;
-    if (event.type !== "moved") return total;
+    if (isSlide(event)) return total + hitTime + PAWN_POWER_MS + captureTime;
+    if (event.type !== "moved") return total + hitTime;
     return total + progressSteps(event.from, event.to, event.bounced).length * PAWN_STEP_MS
       + captureTime;
   }, 0);
@@ -39,9 +42,11 @@ export function animationDuration(events) {
  *   begin: () => void,
  *   animate: (event: object, update: object, signal: AbortSignal) => Promise<void>,
  *   report: (event: object, update: object) => void,
- *   settle: (update: object, isLatest: boolean) => void
+ *   settle: (update: object, isLatest: boolean) => void,
+ *   dispose?: () => void
  * }} view begin : bloque les commandes ; report : raconte un événement ;
- *   settle : affiche l'état (isLatest : rien d'autre n'attend)
+ *   settle : affiche l'état (isLatest : rien d'autre n'attend) ; dispose : libère ce
+ *   que la vue attend encore
  */
 export function createEventPlayer(view) {
   const queue = [];
@@ -97,6 +102,7 @@ export function createEventPlayer(view) {
     disposed = true;
     queue.length = 0;
     controller.abort();
+    view.dispose?.();
   }
 
   return { push, skip, dispose };

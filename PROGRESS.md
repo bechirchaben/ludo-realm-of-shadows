@@ -41,6 +41,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   (pièges posés et déclenchés, écrans d'accord, consoles vides). Pas vérifié : lecteur d'écran réel, vrai téléphone.
   Sur le plateau, mes pièges barrent toute la case (contour, croix, image de la fosse ou des pics au centre), à la
   demande de Florian, qui l'a essayé le 18/12/2026.
+  Animation du héros piégé (19/12/2026, idée de Florian) : dans la Fosse il rétrécit et s'enfonce puis remonte,
+  sonné ; sur la Case à pics il tremble avec un éclair ambre puis recule. Chez la victime, elle se joue après « J'ai
+  compris » ; en mode « moins d'animations », la case clignote seulement. Vérifié : contrôles de l'écran, essais Edge
+  sur le faux serveur (26 points, victime et autre joueur, mode réduit, onglet caché), relecture OK avec réserves
+  corrigées. Pas vérifié : thème nuit et téléphone en photo, vraie partie complète.
 - **Règles maison, étape 3 : cartes Jour et Vol à la tire** (18/12/2026, demande de Florian, à valider par Bach et
   @OTCHO00) : paquet de 11 cartes (Dé pipé, Sprint double, Lancer maudit, Poussée de force), 2 cartes au départ, pioche
   automatique, main de 4, une carte par tour avant le lancer, Vol à la tire du Voleur (`docs/regles.md`). Un fichier PHP
@@ -159,9 +164,6 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - À valider en équipe : 60 s sans coup automatique (au lieu de 45 s avec), 2 joueurs au minimum (au lieu de 3),
   trois 6 gardant les déplacements déjà faits, emplacement de `framework-docker/`.
 - ADR demandés par le sujet : base de données (PostgreSQL), synchronisation (interrogation courte), authentification.
-
-- Pièges, idée de Florian (18/12/2026) : une petite animation sur le plateau après « J'ai compris » qui montre que
-  le héros est tombé dans le piège.
 
 - Faire valider en équipe la version du Tour Nocturne proposée par Florian (2 tours, pièges cachés, chacun ne voit
   que ses pions) : voir `docs/decisions.md`, puis corriger `docs/regles.md` (Bach).

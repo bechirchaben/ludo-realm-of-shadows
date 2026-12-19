@@ -9,6 +9,7 @@
 //
 // Pendant la pose d'un piège (game/turnControls.js), une case permise activée à la
 // souris ou au clavier pose le piège ; une autre case dit qu'elle n'est pas permise.
+// Un héros pris dans un piège s'enfonce ou tremble, ou sa case clignote (pawnHit.js).
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { isWithdrawn } from "../game/departure.js";
@@ -20,6 +21,7 @@ import { buildBoardModel, stopLabel } from "./boardModel.js";
 import { createStopGrid, isArrow, nextStop } from "./boardNavigation.js";
 import { markMovable, movePawns, pawnKey, pawnsAt, syncPawns } from "./boardState.js";
 import { Base, Cell } from "./boardView.js";
+import { playHit } from "./pawnHit.js";
 import { slideFrom } from "./pawnSlide.js";
 
 const NO_CHOICES = [];
@@ -44,7 +46,7 @@ const isUnderPointer = ({ left, right, top, bottom }, { clientX, clientY }) =>
 
 export class Board extends Component {
   static propTypes = {
-    store: "object", // game/gameStore.js : game, controls, targets et slides
+    store: "object", // game/gameStore.js : game, controls, targets, slides et trapHit
     onPlay: "function", // (numéro du personnage)
     onPreview: "function", // (numéro du personnage, ou null)
     onAmbiguous: "function", // (numéros) : plusieurs personnages jouables sur la case
@@ -62,7 +64,7 @@ export class Board extends Component {
 
   departures = new Map(); // glissements à lancer après le rendu : personnage → { from, ms }
 
-  animations = []; // glissements lancés
+  animations = []; // glissements et pièges lancés, arrêtés quand l'état du serveur arrive
 
   inspected = null; // dernière case activée
 
@@ -108,10 +110,11 @@ export class Board extends Component {
     this.departures.clear();
   }
 
-  follow = ({ slides, game }) => {
+  follow = ({ slides, trapHit, game }) => {
     const before = this.seen;
-    this.seen = { slides, game };
+    this.seen = { slides, trapHit, game };
     if (slides !== before.slides) this.slide(slides);
+    if (trapHit && trapHit !== before.trapHit) this.hit(trapHit);
     if (game !== before.game) this.showGame(game);
   };
 
@@ -123,6 +126,18 @@ export class Board extends Component {
       if (element) this.departures.set(key, { from: element.getBoundingClientRect(), ms });
     }
     this.setState(({ pawns }) => ({ pawns: movePawns(pawns, slides) }));
+  }
+
+  /**
+   * Héros pris dans un piège. Le clignotement de sa case n'est pas arrêté par l'état
+   * du serveur, qui arrive juste après lui : il ne déplace rien et s'arrête seul.
+   */
+  hit({ campId, pawn, place, motion, ms }) {
+    const isFlash = motion === "flash";
+    const element = this.elements.get(isFlash ? place : pawnKey(campId, pawn));
+    if (!element) return;
+    const animations = playHit(element, motion, ms);
+    if (!isFlash) this.animations.push(...animations);
   }
 
   /** L'état du serveur a toujours le dernier mot, même si un personnage glissait. */

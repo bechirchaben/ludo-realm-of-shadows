@@ -3,7 +3,10 @@
 //   node game/front/src/game/gameView.check.js
 
 import assert from "node:assert/strict";
-import { JOURNAL_LENGTH, PAWN_CAPTURE_MS, PAWN_POWER_MS, PAWN_STEP_MS } from "../config/constants.js";
+import {
+  JOURNAL_LENGTH, PAWN_CAPTURE_MS, PAWN_POWER_MS, PAWN_STEP_MS, TRAP_FALL_MS, TRAP_FLASH_MS, TRAP_SHAKE_MS,
+} from "../config/constants.js";
+import { wait } from "../utils/wait.js";
 import { animationDuration } from "./eventPlayer.js";
 import { createGameStore } from "./gameStore.js";
 import { createGameView } from "./gameView.js";
@@ -35,8 +38,9 @@ const update = (game, ...events) => ({ game, events, receivedAt: 120 });
 
 /** Signal déjà coupé : les attentes passent tout de suite. */
 const skipped = AbortSignal.abort();
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-function harness({ takesFocus = false } = {}) {
+function harness({ takesFocus = false, news } = {}) {
   const store = createGameStore();
   const log = [];
   const view = createGameView({
@@ -46,6 +50,7 @@ function harness({ takesFocus = false } = {}) {
     setTitle: (title) => log.push(`titre ${title}`),
     canAnimate: () => true,
     takesFocus,
+    news,
   });
   return { view, store, log, state: () => store.getState() };
 }
@@ -200,6 +205,98 @@ await check("déplacement interrompu, ou joueur inconnu : rien ne glisse", async
   await view.animate(event, update(playing(3)), skipped);
   await view.animate({ ...event, playerId: 9 }, update(playing(3)), new AbortController().signal);
   assert.deepEqual(state().slides, []);
+});
+
+await check("piège : la Fosse fait tomber le héros, la Case à pics le fait trembler puis reculer", async () => {
+  const { view, store } = harness();
+  const seen = [];
+  store.subscribe(({ trapHit, slides }) => seen.push({ trapHit, slides }));
+  const pit = {
+    type: "trapTriggered", playerId: 2, ownerId: 1, card: "pitTrap", square: 30, pawn: 1, from: 2, to: 2, turnLost: true,
+  };
+  const spikes = { ...pit, card: "spikeTrap", to: 0, turnLost: false };
+  const game = playing(3);
+  await view.animate(pit, update(game), new AbortController().signal);
+  await view.animate(spikes, update(game), new AbortController().signal);
+  const hit = { campId: "green", pawn: 1, place: "circuit-30" };
+  assert.deepEqual(seen.map(({ trapHit }) => trapHit), [
+    { ...hit, motion: "fall", ms: TRAP_FALL_MS }, { ...hit, motion: "shake", ms: TRAP_SHAKE_MS },
+    { ...hit, motion: "shake", ms: TRAP_SHAKE_MS },
+  ]);
+  assert.deepEqual(seen.at(-1).slides, [{ campId: "green", pawn: 1, progress: 0, ms: PAWN_POWER_MS }]);
+  // Raconté juste après son animation : pas de clignotement en plus.
+  const shown = store.getState().trapHit;
+  view.report(spikes, update(game));
+  assert.equal(store.getState().trapHit, shown);
+  assert.equal(animationDuration([pit, spikes]), TRAP_FALL_MS + TRAP_SHAKE_MS + PAWN_POWER_MS);
+});
+
+await check("piège sans animation (réduite, coupée) : la case clignote, rien ne bouge", async () => {
+  const { view, state } = harness();
+  const pit = {
+    type: "trapTriggered", playerId: 1, ownerId: 2, card: "pitTrap", square: 5, pawn: 0, from: 5, to: 5, turnLost: true,
+  };
+  await view.animate(pit, update(playing(3)), skipped);
+  assert.equal(state().trapHit, null, "coupée avant de commencer");
+  view.report(pit, update(playing(3)));
+  await tick(); // piège sur moi : après la fenêtre, ici déjà fermée
+  assert.deepEqual(state().trapHit, { campId: "red", pawn: 0, place: "circuit-5", motion: "flash", ms: TRAP_FLASH_MS });
+  assert.deepEqual(state().slides, []);
+  view.report({ ...pit, playerId: 9 }, update(playing(3)));
+  assert.equal(state().trapHit.place, "circuit-5", "victime inconnue : rien");
+});
+
+const trapOn = (playerId) => ({
+  type: "trapTriggered", playerId, ownerId: 3 - playerId, card: "pitTrap", square: 5, pawn: 0, from: 5, to: 5, turnLost: true,
+});
+await check("piège coupé pendant la fenêtre : la case clignote ; coupé pendant la chute : rien de plus", async () => {
+  // La fenêtre de la victime attend « J'ai compris » : seule une coupure la fait passer.
+  const waiting = { report() {}, settle() {}, readTrap: (event, game, signal) => wait(60000, signal) };
+  const { view, state } = harness({ news: waiting });
+  const event = trapOn(2);
+  const reading = new AbortController();
+  const animation = view.animate(event, update(playing(3)), reading.signal);
+  reading.abort();
+  await animation;
+  assert.equal(state().trapHit, null, "aucune chute après une coupure");
+  view.report(event, update(playing(3)));
+  assert.equal(state().trapHit.motion, "flash");
+
+  const falling = harness();
+  const cut = new AbortController();
+  const fall = falling.view.animate(event, update(playing(3)), cut.signal);
+  await tick(); // la fenêtre (absente ici) est passée : la chute commence
+  assert.equal(falling.state().trapHit.motion, "fall");
+  const shown = falling.state().trapHit;
+  cut.abort();
+  await fall;
+  falling.view.report(event, update(playing(3)));
+  assert.equal(falling.state().trapHit, shown, "pas de clignotement en plus");
+});
+
+await check("piège sur moi sans animation : la case clignote seulement après la fermeture de la fenêtre", async () => {
+  const { view, store, state } = harness();
+  const flashes = [];
+  store.subscribe(({ trapHit }) => { if (trapHit && !flashes.includes(trapHit)) flashes.push(trapHit); });
+  const first = trapOn(1);
+  const second = { ...first, version: 4, square: 9 };
+  // cards/cardNews.js ouvre la fenêtre en racontant le piège.
+  store.setState({ attackNews: { attacks: [first], now: true } });
+  view.report(first, update(playing(3)));
+  view.report(second, update(playing(3)));
+  await tick();
+  assert.equal(state().trapHit, null, "fenêtre ouverte : rien ne clignote derrière");
+  store.setState({ attackNews: null });
+  await tick();
+  assert.deepEqual(flashes.map(({ place, motion }) => `${motion}@${place}`), ["flash@circuit-9"],
+    "un seul clignotement, le plus récent");
+  // Fin de partie avec une fenêtre ouverte : plus rien n'attend.
+  store.setState({ attackNews: { attacks: [first], now: true } });
+  view.report(first, update(playing(3)));
+  view.dispose();
+  store.setState({ attackNews: null });
+  await tick();
+  assert.equal(flashes.length, 1);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

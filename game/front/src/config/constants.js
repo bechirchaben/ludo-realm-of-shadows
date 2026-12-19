@@ -178,6 +178,12 @@ export const PAWN_CAPTURE_MS = 450;
 // Durée du déplacement d'un personnage repoussé ou échangé par un pouvoir : il
 // glisse d'un seul geste, sans passer case par case.
 export const PAWN_POWER_MS = 450;
+// Héros pris dans un piège : il s'enfonce dans une Fosse piégée et remonte, sonné,
+// ou tremble sur une Case à pics (avant de reculer, en PAWN_POWER_MS). Animations
+// réduites ou coupées : la case du piège clignote brièvement, sans mouvement.
+export const TRAP_FALL_MS = 800;
+export const TRAP_SHAKE_MS = 600;
+export const TRAP_FLASH_MS = 700;
 
 // Au-delà de cette durée d'animations en attente, on affiche directement
 // l'état du serveur : le retard ne s'accumule jamais.

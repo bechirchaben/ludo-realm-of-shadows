@@ -4,7 +4,9 @@
 
 import assert from "node:assert/strict";
 import { animationDuration, createEventPlayer } from "./eventPlayer.js";
-import { DICE_ROLL_ANIMATION_MS, PAWN_CAPTURE_MS, PAWN_STEP_MS } from "../config/constants.js";
+import {
+  DICE_ROLL_ANIMATION_MS, PAWN_CAPTURE_MS, PAWN_POWER_MS, PAWN_STEP_MS, TRAP_FALL_MS, TRAP_SHAKE_MS,
+} from "../config/constants.js";
 
 let passed = 0;
 async function check(description, test) {
@@ -26,6 +28,13 @@ await check("durée d'animation : dé, une durée par case, retour d'un capturé
   assert.equal(animationDuration([move(51, 52, [], true)]), 5 * PAWN_STEP_MS);
   assert.equal(animationDuration([move(54, 49, [], true)]), 5 * PAWN_STEP_MS);
   assert.equal(animationDuration([{ type: "joined" }]), 0);
+});
+
+await check("durée d'animation d'un piège : la chute ; le tremblement puis le recul", () => {
+  const trap = (card, from, to) => ({ type: "trapTriggered", card, from, to, turnLost: card === "pitTrap" });
+  assert.equal(animationDuration([trap("pitTrap", 20, 20)]), TRAP_FALL_MS);
+  assert.equal(animationDuration([trap("spikeTrap", 20, 15)]), TRAP_SHAKE_MS + PAWN_POWER_MS);
+  assert.equal(animationDuration([move(17, 20), trap("pitTrap", 20, 20)]), 3 * PAWN_STEP_MS + TRAP_FALL_MS);
 });
 
 /** File d'événements dont chaque animation se termine au tour suivant. */

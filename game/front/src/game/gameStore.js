@@ -47,4 +47,5 @@ export const createGameStore = () => createStore({
   drawn: null, // { count, version } : je viens de piocher (animation de la main)
   attackNews: null, // { attacks } : attaques reçues, à montrer (cards/attackNews.js)
   slides: [], // personnages à faire glisser : [{ campId, pawn, progress, ms }]
+  trapHit: null, // héros pris dans un piège : { campId, pawn, place, motion, ms } (traps/trapHit.js)
 });

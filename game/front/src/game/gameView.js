@@ -14,7 +14,9 @@ import {
   PAWN_STEP_MS,
 } from "../config/constants.js";
 import { progressSteps } from "../board/pawnPath.js";
-import { wait } from "../utils/wait.js";
+import { trapHit } from "../traps/trapHit.js";
+import { isTrapOnMe } from "../cards/attackNews.js";
+import { wait, waitFor } from "../utils/wait.js";
 import {
   describeEvent, isHighlight, newHostMessage, turnAnnouncement, turnTitle, waitingAnnouncement,
 } from "./gameMessages.js";
@@ -41,6 +43,8 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
   let shownGame = null;
   let messages = [];
   let lineCount = 0;
+  let hitShown = null; // dernier piège animé : il ne clignote pas en plus
+  let flashWait = null; // clignotement en attente de la fermeture de ma fenêtre (AbortController)
 
   function addToJournal(text) {
     lineCount += 1;
@@ -101,14 +105,44 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
 
   /**
    * Piège déclenché : sur moi, la fenêtre « Vous avez été touché ! » s'ouvre d'abord et
-   * on attend « J'ai compris » (le héros reste sur la case du piège). Puis, pour une Case
-   * à pics, le héros recule d'un seul geste, comme repoussé.
+   * on attend « J'ai compris » (le héros reste sur la case du piège). Puis le héros
+   * s'enfonce dans la Fosse piégée, ou tremble sur la Case à pics et recule d'un seul
+   * geste, comme repoussé. Chez les autres joueurs, rien n'attend : tout suit le fil.
    */
   async function animateTrap(event, game, signal) {
-    if (!findPlayer(game, event.playerId)) return;
+    const hit = trapHit(event, game);
+    if (!hit) return;
     await news.readTrap(event, game, signal);
+    if (signal.aborted) return;
+    hitShown = event;
+    store.setState({ trapHit: hit });
+    await wait(hit.ms, signal);
     if (event.to === event.from) return;
     await slideAll([{ playerId: event.playerId, pawn: event.pawn, progress: event.to }], game, PAWN_POWER_MS, signal);
+  }
+
+  /**
+   * Piège tombé sur moi, sans animation : la fenêtre « Vous avez été touché ! » s'ouvre
+   * tout de suite (cards/cardNews.js). Le clignotement attend qu'elle soit fermée, sinon il
+   * se jouerait derrière elle. Un seul en attente : le plus récent remplace l'autre.
+   */
+  function flashAfterDialog(flash) {
+    flashWait?.abort();
+    const controller = new AbortController();
+    flashWait = controller;
+    waitFor(store, (state) => state.attackNews === null, controller.signal).then(() => {
+      if (controller.signal.aborted) return;
+      flashWait = null;
+      store.setState({ trapHit: flash });
+    });
+  }
+
+  /** Piège raconté sans animation : sa case clignote, sans mouvement. */
+  function flashTrap(event, game) {
+    const flash = trapHit(event, game, "flash");
+    if (!flash) return;
+    if (isTrapOnMe(event, game.you)) flashAfterDialog(flash);
+    else store.setState({ trapHit: flash });
   }
 
   return {
@@ -127,6 +161,7 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
 
     report(event, { game }) {
       news.report(event, game);
+      if (event.type === "trapTriggered" && event !== hitShown) flashTrap(event, game);
       const message = describeEvent(event, game);
       if (!message) return;
       addToJournal(message);
@@ -160,6 +195,12 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       if (!isLatest) return;
       controls.resume(game);
       news.settle(game);
+    },
+
+    /** Fin de la partie à l'écran : plus rien n'attend la fenêtre. */
+    dispose() {
+      flashWait?.abort();
+      flashWait = null;
     },
   };
 }
