@@ -13,14 +13,21 @@ final class MoveFinder
 {
     /**
      * @param bool $canJump le pouvoir du tour est encore libre : le Cheval peut sauter
+     * @param bool $canTrot faux si la face vient d'un Dé pipé : le Cheval avance
+     *        alors exactement du chiffre choisi
      * @return list<Move> au plus un par personnage, dans l'ordre de leurs numéros
      */
-    public static function all(GameState $state, PlayerState $player, int $face, bool $canJump = false): array
-    {
+    public static function all(
+        GameState $state,
+        PlayerState $player,
+        int $face,
+        bool $canJump = false,
+        bool $canTrot = true,
+    ): array {
         $moves = [];
 
         foreach (array_keys($player->pawns) as $pawn) {
-            $move = self::one($state, $player, $pawn, $face, $canJump);
+            $move = self::one($state, $player, $pawn, $face, $canJump, $canTrot);
 
             if ($move !== null) {
                 $moves[] = $move;
@@ -42,15 +49,16 @@ final class MoveFinder
         int $pawn,
         int $face,
         bool $canJump = false,
+        bool $canTrot = true,
     ): ?Move {
         if (!array_key_exists($pawn, $player->pawns)) {
             return null;
         }
 
-        $move = self::find($state, $player, $pawn, $face, false);
+        $move = self::find($state, $player, $pawn, $face, false, $canTrot);
 
         if ($move === null && $canJump && $pawn === GameRules::HORSE && $player->pawns[$pawn] !== null) {
-            $move = self::find($state, $player, $pawn, $face, true);
+            $move = self::find($state, $player, $pawn, $face, true, $canTrot);
         }
 
         return $move;
@@ -60,14 +68,20 @@ final class MoveFinder
      * Même calcul avec ou sans saut : le saut change seulement ce qu'un trajet
      * a le droit de traverser (voir isAllowed).
      */
-    private static function find(GameState $state, PlayerState $player, int $pawn, int $face, bool $jump): ?Move
-    {
+    private static function find(
+        GameState $state,
+        PlayerState $player,
+        int $pawn,
+        int $face,
+        bool $jump,
+        bool $canTrot,
+    ): ?Move {
         $from = $player->pawns[$pawn];
         $path = Board::path($from, $face);
         $trot = false;
 
         // Trot : le trajet plus long remplace le trajet normal, s'il est permis.
-        if (self::canTrot($pawn, $from, $face)) {
+        if ($canTrot && self::canTrot($pawn, $from, $face)) {
             $longerPath = Board::path($from, $face + GameRules::TROT_BONUS);
             $trot = self::isAllowed($state, $player, $pawn, $longerPath, $jump);
             $path = $trot ? $longerPath : $path;

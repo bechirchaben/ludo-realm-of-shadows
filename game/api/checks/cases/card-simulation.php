@@ -45,7 +45,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             'loadedDice' => 0, 'doubleSprint' => 0, 'cursedRoll' => 0, 'forcePush' => 0, 'steal' => 0,
             'pitTrap' => 0, 'spikeTrap' => 0, 'Fosses déclenchées' => 0, 'Pics déclenchés' => 0,
             'tours sautés' => 0, 'pose refusée (piège caché)' => 0, 'Voleur sur un piège' => 0,
-            'Dé pipé 6' => 0, 'lancers maudits' => 0, 'maudit : 6 devient 3' => 0, 'tours en plus' => 0,
+            'Dé pipé 6' => 0, 'Cheval pipé à 1, 3 ou 5' => 0,
+            'lancers maudits' => 0, 'maudit : 6 devient 3' => 0, 'tours en plus' => 0,
             'défausse mélangée' => 0, 'captures par la Poussée' => 0, 'cartes après une capture' => 0,
             'pioche sautée (main pleine)' => 0, 'pioche impossible (rien à piocher)' => 0,
             'demandes au hasard acceptées' => 0, 'ILLEGAL_CARD' => 0, 'WRONG_STEP' => 0,
@@ -65,6 +66,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 $seat = $turn->seat;
                 $cards->sameOptions($before);
                 $powers->sameOptions($before);
+                // La face pipée n'est retenue que pendant l'étape « move ».
+                $check->true($turn->step->value === 'move' || !$turn->faceLoaded, 'pas de face pipée pendant « roll »');
                 $canAct = $turn->step->value === 'roll' && !$turn->hasRolled;
                 $dice = $random->getInt(1, 100);
 
@@ -119,6 +122,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $totals['lancers maudits'] += (int) $cursed;
                     $totals['maudit : 6 devient 3'] += (int) ($cursed && $face === 6);
                 } else {
+                    $check->same($faceLoaded, $turn->faceLoaded, 'face pipée retenue');
                     $movable = $table->movable();
                     $table->move($movable[$random->getInt(0, count($movable) - 1)]);
                     $sprung = $traps->afterMove($before, $table);
@@ -127,6 +131,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $totals['Pics déclenchés'] += (int) ($sprung === 'spikeTrap');
                     // Le Voleur arrêté sur le piège d'un autre : rien ne se passe.
                     $data = $table->events[0]->data;
+                    $isOddFace = $before->turn->face % 2 === 1;
+                    $totals['Cheval pipé à 1, 3 ou 5'] += (int) ($faceLoaded && $data['pawn'] === 0 && $isOddFace);
                     $square = $data['to'] <= 54 ? (14 * ($seat - 1) + $data['to']) % 56 : null;
                     $trap = $before->trapAt($square);
                     $totals['Voleur sur un piège'] += (int) ($data['pawn'] === 3 && $trap !== null && $trap->ownerId !== $seat * 10);

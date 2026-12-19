@@ -87,8 +87,9 @@ final class GameEngine
         $next->lastRollFace = $face;
 
         $isCancelled = $turn->sixesInARow === GameRules::MAX_SIXES_IN_A_ROW;
-        // Un saut du Cheval compte comme un déplacement possible.
-        $canMove = MoveFinder::all($next, $next->activePlayer(), $face, !$turn->powerUsed) !== [];
+        // Un saut du Cheval compte comme un déplacement possible ; pas de trot avec
+        // la face d'un Dé pipé.
+        $canMove = MoveFinder::all($next, $next->activePlayer(), $face, !$turn->powerUsed, $loadedFace === null) !== [];
 
         $event = new GameEvent(EventType::Rolled, $playerId, [
             'face' => $face,
@@ -104,6 +105,8 @@ final class GameEngine
         if ($canMove && !$isCancelled) {
             $turn->step = TurnStep::Move;
             $turn->face = $face;
+            // Retenu jusqu'au déplacement : il dira si le Cheval peut trotter.
+            $turn->faceLoaded = $loadedFace !== null;
         } elseif ($isCancelled || !$isSix) {
             array_push($events, ...TurnCycle::next($next, $nowMs, $this->random));
         }
@@ -124,7 +127,7 @@ final class GameEngine
         $next = $state->copy();
         $turn = $next->turn;
         $player = $next->activePlayer();
-        $move = MoveFinder::one($next, $player, $pawn, $turn->face, !$turn->powerUsed);
+        $move = MoveFinder::one($next, $player, $pawn, $turn->face, !$turn->powerUsed, !$turn->faceLoaded);
 
         if ($move === null) {
             $reason = MoveRefusal::explain($next, $player, $pawn, $turn->face);
@@ -168,9 +171,11 @@ final class GameEngine
             $gameOver = Ranking::closeIfDecided($next);
             array_push($events, ...($gameOver === null ? TurnCycle::next($next, $nowMs, $this->random) : [$gameOver]));
         } elseif ($extraRoll) {
-            // Relance : même joueur, même échéance (le minuteur ne repart pas).
+            // Relance : même joueur, même échéance (le minuteur ne repart pas). Le
+            // prochain lancer est un vrai lancer : le trot revient.
             $turn->step = TurnStep::Roll;
             $turn->face = null;
+            $turn->faceLoaded = false;
         } else {
             array_push($events, ...TurnCycle::next($next, $nowMs, $this->random));
         }

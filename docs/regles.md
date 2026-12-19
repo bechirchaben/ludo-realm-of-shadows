@@ -43,7 +43,7 @@ Un trait agit tout seul, sans rien faire.
 
 | Héros | Trait |
 |---|---|
-| **Cheval** | *Trot* : avec un 1, un 3 ou un 5, il avance d'une case de plus sur le circuit. Si cette case de plus est impossible (blocage adverse, deux de vos héros déjà dessus, ou entrée du couloir), il avance normalement |
+| **Cheval** | *Trot* : avec un 1, un 3 ou un 5 **tiré au dé**, il avance d'une case de plus sur le circuit (pas avec une face choisie par un Dé pipé). Si cette case de plus est impossible (blocage adverse, deux de vos héros déjà dessus, ou entrée du couloir), il avance normalement |
 | **Chevalier** | *Armure lourde* : il n'est capturé que par un déplacement fait avec un **6**. Avec une autre face, l'adversaire s'arrête à côté de lui, sur la même case, et le Chevalier n'est pas capturé |
 | **Mage** | *Protection arcanique* : posé sur une étoile ou un départ, il protège ses héros à 3 cases ou moins (lui compris) contre les pouvoirs adverses. Pas contre une capture normale |
 | **Voleur** | *Marche ombragée* : les pièges ne lui font rien (il ne les déclenche pas). La partie « Tour Nocturne » arrive à l'étape 5 |
@@ -76,7 +76,7 @@ de départ ou plus loin que la case devant son couloir, ou s'il mettait un trois
 
 | Carte | Effet |
 |---|---|
-| **Dé pipé** (×3) | Vous choisissez le résultat de votre prochain lancer (1 à 6). Un 6 choisi ne donne pas de relance. Il annule un Lancer maudit |
+| **Dé pipé** (×3) | Vous choisissez le résultat de votre prochain lancer (1 à 6). Un 6 choisi ne donne pas de relance. Le Cheval ne trotte pas : il avance exactement du chiffre choisi. Il annule un Lancer maudit |
 | **Sprint double** (×2) | À la fin de ce tour, vous rejouez un tour complet (pioche comprise, 60 s neuves). Pas pendant ce tour en plus |
 | **Lancer maudit** (×3) | Le prochain lancer d'un adversaire est divisé par 2 (arrondi en dessous, au moins 1 : un 6 devient 3) |
 | **Poussée de force** (×3) | Un héros adverse, n'importe où, recule de 2 cases. Comme le Coup de bouclier : s'il tombe sur quelqu'un, il le capture (sauf étoile ou départ, sauf Chevalier) |

@@ -255,7 +255,7 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
 | `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible`, `loaded`, `cursed` | Un lancer (`loaded` : face choisie par un Dé pipé ; `cursed` : face divisée par un Lancer maudit) |
-| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
+| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face, jamais quand la face vient d'un Dé pipé ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
 | `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash`, `swap` ou `steal` ; pour `steal`, en plus `stolen`, voir plus bas). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
 | `cardDrawn` | `count`, `cards`, `reason` | Ce joueur reçoit `count` cartes (`reason` : `start` au lancement, `turn` au début de son tour, `capture` après une capture). `cards` : leurs noms **pour lui seul**, `null` pour les autres joueurs |
 | `cardPlayed` | `card`, et selon la carte `face`, `target`, `targetFrom`, `targetTo`, `captured`, `resisted` | Une carte jouée, visible de tous (règles 18 à 22). Pas pour les pièges : voir `trapSet` |
@@ -351,7 +351,8 @@ du bout du bras (la suivante est le départ du camp suivant). La case commune d'
      peut revenir sur la case d'où il vient.
    - Quitter une case partagée avec un blocage adverse est permis ; y repasser pendant un recul ne l'est pas.
    - Deux personnages de joueurs différents sur une case ne forment pas un blocage.
-10. **Trot du Cheval** (`horse`) : sur le circuit, avec un 1, un 3 ou un 5, il avance de la face **plus une case** (`trot` vrai),
+10. **Trot du Cheval** (`horse`) : sur le circuit, avec un 1, un 3 ou un 5 tiré au dé (pas avec une face choisie par un
+    Dé pipé, règle 19), il avance de la face **plus une case** (`trot` vrai),
     si l'arrivée est au plus à 54 et si le trajet est permis (blocage, limite de 2). Sinon il avance de la face, comme les
     autres. Le joueur ne choisit pas. Pas de trot à la sortie de l'écurie ni dans le couloir. La face reste celle du dé : un
     5 qui avance de 6 cases ne perce pas l'armure du Chevalier et ne donne pas de relance.
@@ -415,8 +416,8 @@ Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes d
     la défausse. Les cartes `cursedRoll` et `forcePush` sans cible permise ne sont pas proposées.
 19. **Dé pipé** (`loadedDice`, `face` 1 à 6) : le prochain lancer de ce tour donne cette face (`loaded` vrai). Il annule
     un Lancer maudit qui attendait ce joueur (`cursed` repasse à faux). Un 6 choisi sort de l'écurie, avance de 6 et
-    perce l'armure du Chevalier, mais **ne donne pas de relance** et ne compte pas dans `sixesInARow`. Le trot
-    s'applique à la face choisie.
+    perce l'armure du Chevalier, mais **ne donne pas de relance** et ne compte pas dans `sixesInARow`. Le Cheval
+    ne trotte pas : il avance exactement de la face choisie (`trot` faux), même avec un 1, un 3 ou un 5 (19/12/2026).
 20. **Sprint double** (`doubleSprint`) : quand ce tour s'arrête (fin normale, troisième 6 ou temps écoulé), le même
     joueur **rejoue un tour complet** : pioche, carte, pouvoir, lancer, nouveau minuteur de 60 s (`bonusTurn`). Pas
     jouable pendant ce tour en plus (`turn.bonus`). Rien si le joueur a fini ou est parti entre-temps.

@@ -149,8 +149,8 @@ final class GameRepository
             'UPDATE games
              SET version = version + 1, status = ?, turn_seat = ?, turn_step = ?, turn_face = ?, turn_sixes = ?,
                  turn_rolled = ?, turn_power_used = ?, turn_card_played = ?, turn_loaded_face = ?, turn_bonus = ?,
-                 turn_sprint_pending = ?, turn_deadline_ms = ?, last_roll_seat = ?, last_roll_face = ?,
-                 deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, updated_at = now()
+                 turn_sprint_pending = ?, turn_face_loaded = ?, turn_deadline_ms = ?, last_roll_seat = ?,
+                 last_roll_face = ?, deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, updated_at = now()
              WHERE id = ? AND version = ?',
             [
                 $after->status->value,
@@ -164,6 +164,7 @@ final class GameRepository
                 $turn?->loadedFace,
                 $turn?->bonus ?? false,
                 $turn?->sprintPending ?? false,
+                $turn?->faceLoaded ?? false,
                 $turn?->deadlineMs,
                 $after->lastRollSeat,
                 $after->lastRollFace,

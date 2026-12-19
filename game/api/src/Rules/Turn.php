@@ -20,6 +20,8 @@ final class Turn
      * @param int|null $loadedFace face choisie par un Dé pipé pour le prochain lancer
      * @param bool $bonus ce tour est le tour en plus d'un Sprint double
      * @param bool $sprintPending un Sprint double a été joué : le même joueur rejouera
+     * @param bool $faceLoaded la face à jouer ($face) vient d'un Dé pipé : le Cheval
+     *        ne trotte pas (il avance exactement du chiffre choisi)
      */
     public function __construct(
         public readonly int $seat,
@@ -33,6 +35,7 @@ final class Turn
         public ?int $loadedFace = null,
         public readonly bool $bonus = false,
         public bool $sprintPending = false,
+        public bool $faceLoaded = false,
     ) {
     }
 

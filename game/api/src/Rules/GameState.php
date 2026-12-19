@@ -126,8 +126,11 @@ final class GameState
             return [];
         }
 
-        // Le Cheval peut sauter tant que le pouvoir du tour est libre.
-        return MoveFinder::all($this, $this->activePlayer(), $this->turn->face, !$this->turn->powerUsed);
+        // Le Cheval peut sauter tant que le pouvoir du tour est libre, et trotter
+        // sauf avec la face d'un Dé pipé.
+        $turn = $this->turn;
+
+        return MoveFinder::all($this, $this->activePlayer(), $turn->face, !$turn->powerUsed, !$turn->faceLoaded);
     }
 
     /**

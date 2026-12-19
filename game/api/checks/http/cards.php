@@ -105,6 +105,33 @@ return [
         $rolled = $world->act($game, 0, ['type' => 'roll', 'version' => 4])['json']['events'][0];
         $check->same([6, true, false, 0, false], [$rolled['face'], $rolled['loaded'], $rolled['cursed'], $rolled['sixesInARow'], $rolled['extraRoll']], 'lancer pipé');
     },
+    'Dé pipé 3 : le Cheval ne trotte pas, même entre deux demandes' => function (
+        HttpWorld $world,
+        Checker $check,
+    ) use ($setHand): void {
+        // Seul le Cheval (en 10) peut jouer : les trois autres sont arrivés.
+        $game = $world->newStartedGame(2);
+        $world->setPawns($game['players'][0], [10, 60, 60, 60]);
+        $setHand($world, $game['players'][0], ['loadedDice']);
+        $faceLoaded = fn (): bool => $world->db->fetchOne(
+            'SELECT turn_face_loaded FROM games WHERE id = ?',
+            [$game['id']],
+        )['turn_face_loaded'];
+
+        $card = ['type' => 'card', 'version' => 3, 'card' => 'loadedDice', 'face' => 3];
+        $check->same(200, $world->act($game, 0, $card)['status'], 'carte');
+        $check->same(false, $faceLoaded(), 'avant le lancer : rien de retenu');
+        $rolled = $world->act($game, 0, ['type' => 'roll', 'version' => 4])['json'];
+        $check->same([3, true], [$rolled['events'][0]['face'], $rolled['events'][0]['loaded']], 'lancer pipé');
+        $check->same(true, $faceLoaded(), 'la base retient que la face est pipée');
+        // Aperçu relu par une nouvelle demande : l'état vient donc de la base.
+        $preview = array_map(fn ($m) => [$m['to'], $m['trot']], $world->state($game)['turn']['moves']);
+        $check->same([[13, false]], $preview, 'aperçu sans trot');
+
+        $moved = $world->act($game, 0, ['type' => 'move', 'version' => 5, 'pawn' => 0])['json']['events'][0];
+        $check->same([13, false], [$moved['to'], $moved['trot']], 'déplacement sans trot');
+        $check->same(false, $faceLoaded(), 'tour suivant : rien de retenu');
+    },
     'Vol à la tire : la carte volée n’est montrée qu’au Voleur et au volé' => function (
         HttpWorld $world,
         Checker $check,

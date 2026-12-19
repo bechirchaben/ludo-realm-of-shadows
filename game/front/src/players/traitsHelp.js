@@ -23,7 +23,7 @@ const TRAITS = [
   {
     image: character("horse"),
     name: "Cheval, trot",
-    text: "avec un 1, un 3 ou un 5, il avance d'une case de plus sur le circuit, si c'est possible.",
+    text: "avec un 1, un 3 ou un 5 tiré au dé (pas avec un Dé pipé), il avance d'une case de plus sur le circuit, si c'est possible.",
   },
   {
     image: character("knight"),

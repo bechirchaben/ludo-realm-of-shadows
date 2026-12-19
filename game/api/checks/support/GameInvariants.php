@@ -57,7 +57,8 @@ final class GameInvariants
      * Vérifie le déplacement qui vient d'être joué sur cette table.
      *
      * @param GameState $before état juste avant le déplacement
-     * @param bool $loadedFace la face vient d'un Dé pipé : un 6 ne donne pas de relance
+     * @param bool $loadedFace la face vient d'un Dé pipé : un 6 ne donne pas de relance,
+     *        et le Cheval ne trotte pas
      * @param bool $pit le personnage est tombé dans une Fosse piégée : pas de relance
      */
     public function validMove(GameState $before, Table $table, bool $loadedFace = false, bool $pit = false): void
@@ -75,6 +76,9 @@ final class GameInvariants
 
         $this->check->true($isProposed, 'coup joué = déplacement proposé');
         $this->check->true(!$data['trot'] || ($data['pawn'] === 0 && $face % 2 === 1), 'trot du Cheval, face impaire');
+        $this->check->true(!$data['trot'] || !$loadedFace, 'pas de trot avec un Dé pipé');
+        // Avec un vrai lancer, le Cheval trotte dès que la case en plus est permise.
+        $this->check->same($this->trotExpected($before, $table, $loadedFace), $data['trot'], 'trot quand il est permis');
 
         $path = $this->walk($data['from'], $face + (int) $data['trot']);
         $this->check->same(end($path), $data['to'], 'case atteinte');
@@ -85,7 +89,7 @@ final class GameInvariants
             // d'arrêt dessus, et aucun autre moyen de jouer ce personnage.
             $this->check->same([0, false], [$data['pawn'], $before->turn->powerUsed], 'saut : Cheval, pouvoir libre');
             $this->check->true(count($blocked) === 1 && $blocked[0] < count($path) - 1, 'saut : un seul blocage passé');
-            $this->check->true($this->isStuckWithoutJump($before, $data['from'], $face), 'saut : seul moyen de jouer');
+            $this->check->true($this->isStuckWithoutJump($before, $data['from'], $face, $loadedFace), 'saut : seul moyen de jouer');
             $this->check->true(!$this->isSameTurn($table, $seat) || $table->state->turn->powerUsed, 'saut : pouvoir utilisé');
         } else {
             $this->check->same([], $blocked, 'aucun blocage traversé');
@@ -122,33 +126,71 @@ final class GameInvariants
 
     /**
      * Le Cheval (personnage 0) du joueur actif ne peut pas jouer sans sauter : son
-     * trajet normal, et celui du trot s'il y a droit, passent par un blocage adverse
-     * ou finissent sur une case où il a déjà deux alliés.
+     * trajet normal, et celui du trot s'il y a droit (pas avec un Dé pipé), passent
+     * par un blocage adverse ou finissent sur une case où il a déjà deux alliés.
      */
-    private function isStuckWithoutJump(GameState $before, int $from, int $face): bool
+    private function isStuckWithoutJump(GameState $before, int $from, int $face, bool $loadedFace): bool
     {
-        $seat = $before->turn->seat;
         $paths = [$this->walk($from, $face)];
 
-        if ($face % 2 === 1 && $from + $face + 1 <= 54) {
+        if ($this->mayTrot($from, $face, $loadedFace)) {
             $paths[] = $this->walk($from, $face + 1);
         }
 
         foreach ($paths as $path) {
-            $square = Board::circuitSquare($seat, end($path));
-            // Le Cheval lui-même ne compte pas : après un recul, il peut revenir d'où il vient.
-            $allies = $square === null ? 0 : count(array_filter(
-                $before->players[$seat]->pawns,
-                fn (?int $progress, int $pawn) => $pawn !== 0 && Board::circuitSquare($seat, $progress) === $square,
-                ARRAY_FILTER_USE_BOTH,
-            ));
-
-            if ($this->blockedSteps($before, $seat, $path) === [] && $allies < 2) {
+            if ($this->isFree($before, $path, false)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Le Cheval (personnage 0) devait-il trotter ? Seulement avec un vrai lancer de
+     * 1, 3 ou 5, si la case en plus est sur le circuit et si le trajet plus long est
+     * permis (avec un saut : un seul blocage passé, pas d'arrêt dessus).
+     */
+    private function trotExpected(GameState $before, Table $table, bool $loadedFace): bool
+    {
+        $data = $table->events[0]->data;
+
+        if ($data['pawn'] !== 0 || !$this->mayTrot($data['from'], $before->turn->face, $loadedFace)) {
+            return false;
+        }
+
+        return $this->isFree($before, $this->walk($data['from'], $before->turn->face + 1), $data['jump']);
+    }
+
+    /**
+     * Le trot est-il possible, sans regarder les autres personnages ?
+     */
+    private function mayTrot(?int $from, int $face, bool $loadedFace): bool
+    {
+        return !$loadedFace && $from !== null && $face % 2 === 1 && $from + $face + 1 <= 54;
+    }
+
+    /**
+     * Le Cheval du joueur actif peut-il suivre ce trajet ? Sans saut : aucun blocage
+     * adverse. Avec : exactement un, pas sur la case d'arrivée. Dans les deux cas,
+     * moins de deux alliés sur la case d'arrivée.
+     *
+     * @param list<int> $path
+     */
+    private function isFree(GameState $before, array $path, bool $jump): bool
+    {
+        $seat = $before->turn->seat;
+        $square = Board::circuitSquare($seat, end($path));
+        // Le Cheval lui-même ne compte pas : après un recul, il peut revenir d'où il vient.
+        $allies = $square === null ? 0 : count(array_filter(
+            $before->players[$seat]->pawns,
+            fn (?int $progress, int $pawn) => $pawn !== 0 && Board::circuitSquare($seat, $progress) === $square,
+            ARRAY_FILTER_USE_BOTH,
+        ));
+        $blocked = $this->blockedSteps($before, $seat, $path);
+        $isPassable = $jump ? count($blocked) === 1 && $blocked[0] < count($path) - 1 : $blocked === [];
+
+        return $isPassable && $allies < 2;
     }
 
     /**

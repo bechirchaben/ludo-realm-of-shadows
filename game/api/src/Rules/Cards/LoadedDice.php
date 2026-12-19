@@ -12,7 +12,8 @@ use Ludo\Rules\Turn;
  * Dé pipé (loadedDice, 3 cartes, règle 19) : vous choisissez le résultat de votre
  * prochain lancer de ce tour (1 à 6). Un 6 choisi sort de l'écurie, avance de 6 et
  * perce l'armure du Chevalier, mais ne donne pas de relance et ne compte pas dans
- * les 6 de suite. Le trot du Cheval s'applique à la face choisie. Il annule un
+ * les 6 de suite. Le Cheval ne trotte pas : il avance exactement de la face
+ * choisie (Turn::$faceLoaded le retient jusqu'au déplacement). Il annule un
  * Lancer maudit qui vous attendait.
  */
 final class LoadedDice

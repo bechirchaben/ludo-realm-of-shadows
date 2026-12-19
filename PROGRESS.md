@@ -56,7 +56,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   complète à 3 joueurs (1 366 actions : 135 Dés pipés, 16 Sprints doubles, 46 Lancers maudits, 62 Poussées, 14 vols),
   écrans toujours d'accord, consoles vides. Puis (18/12/2026, après l'essai de Florian) : main d'un joueur classé mise
   à la défausse, boutons regroupés par carte et par héros ; revérifié (222 contrôles, API 90, partie à 4 joueurs de
-  2 520 actions). Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran.
+  2 520 actions). Pas vérifié : Firefox, Safari, vrai téléphone, lecteur d'écran. Puis (19/12/2026, demande de Florian) :
+  avec un Dé pipé, le Cheval ne trotte plus (migration `20261219_1200_turn_face_loaded.sql`) ; vérifié par les
+  contrôles des règles et de l'API, et une relecture.
 - **Nouvelle présentation des cartes et des pouvoirs** (18/12/2026, idée de Florian, sans changer aucune règle) : colonne
   d'action à droite du plateau (tour et dé, paquet et main, « Pouvoirs des héros »), joueurs et journal à gauche ; vraies cartes
   jouables d'un clic avec animation de pioche ; une tuile par héros, grisée avec la raison écrite quand le pouvoir est

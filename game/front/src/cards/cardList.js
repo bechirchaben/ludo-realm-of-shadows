@@ -32,7 +32,7 @@ export const CARDS = Object.freeze([
     kind: "self",
     short: "Choisissez le résultat de votre prochain lancer.",
     text: "vous choisissez le résultat de votre prochain lancer (1 à 6). Un 6 choisi ne donne pas de relance. "
-      + "Il annule un Lancer maudit.",
+      + "Il annule un Lancer maudit. Le Cheval ne trotte pas : il avance exactement du chiffre choisi.",
     choice: "face",
     prompt: "choisissez votre prochain lancer",
     button: null,

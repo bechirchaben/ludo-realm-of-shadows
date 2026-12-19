@@ -132,6 +132,7 @@ final class GameRows
             $game['turn_loaded_face'],
             $game['turn_bonus'],
             $game['turn_sprint_pending'],
+            $game['turn_face_loaded'],
         );
     }
 }

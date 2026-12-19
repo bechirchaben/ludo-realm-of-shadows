@@ -54,10 +54,67 @@ return [
         // La capture donne sa relance, et une carte.
         $check->same([true, ['moved', 'cardDrawn']], [$table->events[0]->data['extraRoll'], $table->eventTypes()], 'relance');
     },
-    'Dé pipé 5 : le Cheval trotte' => function (Checker $check): void {
-        $table = (new Table([1 => [5, null, null, null]], [1, 3]))->setCards([1 => ['loadedDice']]);
-        $table->card('loadedDice', 5)->roll(2)->move(0);
-        $check->same([11, true], [$table->events[0]->data['to'], $table->events[0]->data['trot']], 'trot');
+    'Dé pipé 1, 3 ou 5 : le Cheval ne trotte pas, il avance du chiffre choisi' => function (Checker $check): void {
+        foreach ([1, 3, 5] as $face) {
+            $table = (new Table([1 => [5, null, null, null]], [1, 3]))->setCards([1 => ['loadedDice']]);
+            $table->card('loadedDice', $face)->roll(2);
+            $check->same(true, $table->state->turn->faceLoaded, "face $face retenue comme pipée");
+            $preview = array_map(fn ($move) => [$move->to, $move->trot], $table->state->moves());
+            $check->same([[5 + $face, false]], $preview, "aperçu, face $face");
+            $table->move(0);
+            $check->same([5 + $face, false], [$table->events[0]->data['to'], $table->events[0]->data['trot']], "face $face");
+        }
+    },
+    'La même face tirée au dé : le Cheval trotte' => function (Checker $check): void {
+        foreach ([1, 3, 5] as $face) {
+            $table = (new Table([1 => [5, null, null, null]], [1, 3]))->roll($face);
+            $check->same(false, $table->state->turn->faceLoaded, "face $face : vrai lancer");
+            $table->move(0);
+            $check->same([6 + $face, true], [$table->events[0]->data['to'], $table->events[0]->data['trot']], "face $face");
+        }
+    },
+    'Dé pipé, capture, puis relance avec un vrai 3 : le trot revient' => function (Checker $check): void {
+        // Mage de la place 3 en case 13 (progress 41) : le Cheval pipé à 3 le capture.
+        $table = (new Table([1 => [10, null, null, null], 3 => [null, null, 41, null]], [1, 3]))
+            ->setCards([1 => ['loadedDice']]);
+        $table->card('loadedDice', 3)->roll(6)->move(0);
+        $data = $table->events[0]->data;
+        $check->same([13, false, true], [$data['to'], $data['trot'], $data['extraRoll']], 'capture sans trot, relance');
+        $check->same([1, 'roll', false], [$table->activeSeat(), $table->step(), $table->state->turn->faceLoaded], 'relance');
+        $table->roll(3)->move(0);
+        $check->same([17, true], [$table->events[0]->data['to'], $table->events[0]->data['trot']], 'vrai 3 : trot');
+    },
+    'Saut d\'obstacle + Dé pipé : le saut reste permis, le trot non' => function (Checker $check): void {
+        // Blocage de la place 3 en case 12 (progress 40) ; le Cheval de la place 1 est en 10.
+        $start = [1 => [10, null, null, null], 3 => [40, 40, null, null]];
+        $horse = fn (Table $table): array => [
+            $table->events[0]->data['to'],
+            $table->events[0]->data['trot'],
+            $table->events[0]->data['jump'],
+        ];
+
+        $table = (new Table($start, [1, 3]))->setCards([1 => ['loadedDice']]);
+        $table->card('loadedDice', 3)->roll(5)->move(0);
+        $check->same([13, false, true], $horse($table), 'Dé pipé 3 : saut sans trot');
+
+        $table = (new Table($start, [1, 3]))->roll(3)->move(0);
+        $check->same([14, true, true], $horse($table), 'vrai 3 : saut et trot');
+    },
+    'Dé pipé : deux alliés sur la case visée, le Cheval ne peut pas les dépasser' => function (Checker $check): void {
+        // Chevalier et Mage en 13 : avec un vrai 3, le trot les dépasse (case 14).
+        $table = (new Table([1 => [10, 13, 13, null]], [1, 3]))->roll(3);
+        $check->same([0, 1, 2], $table->movable(), 'vrai 3 : le Cheval peut jouer');
+        $table->move(0);
+        $check->same([14, true], [$table->events[0]->data['to'], $table->events[0]->data['trot']], 'vrai 3 : trot');
+
+        $table = (new Table([1 => [10, 13, 13, null]], [1, 3]))->setCards([1 => ['loadedDice']]);
+        $table->card('loadedDice', 3)->roll(5);
+        $check->same([1, 2], $table->movable(), 'Dé pipé 3 : pas le Cheval');
+        $check->same(
+            "Deux de vos personnages sont déjà sur cette case : un troisième ne peut pas s'y arrêter.",
+            $table->refusal(0),
+            'refus expliqué',
+        );
     },
     'Dé pipé : annule le Lancer maudit' => function (Checker $check) use ($rolled): void {
         $table = (new Table([1 => [5, null, null, null]], [1, 3]))->setCards([1 => ['loadedDice']]);

@@ -171,6 +171,16 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-19 — Pas de trot avec le Dé pipé
+
+- **Besoin** (Florian) : avec le Dé pipé, on choisit exactement de combien on avance ; le trot du Cheval l'empêchait
+  d'avancer d'une seule case.
+- **Décision** (Florian, 19/12/2026, **à valider par Bach et @OTCHO00**) : quand la face vient d'un Dé pipé, le Cheval
+  ne trotte pas et avance exactement du chiffre choisi. Avec un vrai lancer, rien ne change.
+- **Remplace** : `docs/api.md`, règle 19 (« le trot s'applique à la face choisie », étape 3).
+- **Code** : le tour retient que la face est pipée (`Turn::$faceLoaded`, colonne `turn_face_loaded`, migration
+  `20261219_1200_turn_face_loaded.sql`) ; au déplacement, le serveur interdit alors le trot.
+
 ## 2026-12-18 — Pièges (étape 4)
 
 - **Besoin** (Florian) : ajouter les cartes pièges du PDF (Fosse piégée, Case à pics).
