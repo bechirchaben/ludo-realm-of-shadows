@@ -48,4 +48,5 @@ export const createGameStore = () => createStore({
   attackNews: null, // { attacks } : attaques reçues, à montrer (cards/attackNews.js)
   slides: [], // personnages à faire glisser : [{ campId, pawn, progress, ms }]
   trapHit: null, // héros pris dans un piège : { campId, pawn, place, motion, ms } (traps/trapHit.js)
+  phaseNews: null, // { phase } : la nuit tombe ou le jour se lève (bandeau, night/phaseBanner.js)
 });

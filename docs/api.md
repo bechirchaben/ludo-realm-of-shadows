@@ -62,7 +62,7 @@
 ## Partie de Ludo (détaillée)
 
 > Écrit le 13/12/2026 à la demande de Florian, complété le 14/12/2026 par les traits des héros et le blocage, le 17/12/2026 par les pouvoirs des héros, puis
-> par les cartes Jour et les pièges (`docs/regles.md`). **Sans** Tour Nocturne pour l'instant : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
+> par les cartes Jour, les pièges et le Tour Nocturne sans Paquet Sombre (`docs/regles.md`) : 2 à 4 joueurs, 60 s par tour. À valider par Bach. Noms de champs JSON en `camelCase`.
 
 ### Identité sans compte
 
@@ -165,18 +165,18 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
       "handCount": 2, "cursed": false, "skipNext": false,
       "pawns": [
-        { "pawn": 0, "character": "horse", "progress": 12, "shielded": false },
-        { "pawn": 1, "character": "knight", "progress": null, "shielded": false },
-        { "pawn": 2, "character": "mage", "progress": 57, "shielded": false },
-        { "pawn": 3, "character": "thief", "progress": 60, "shielded": false }
+        { "pawn": 0, "character": "horse", "progress": 12, "shielded": false, "hidden": false },
+        { "pawn": 1, "character": "knight", "progress": null, "shielded": false, "hidden": false },
+        { "pawn": 2, "character": "mage", "progress": 57, "shielded": false, "hidden": false },
+        { "pawn": 3, "character": "thief", "progress": 60, "shielded": false, "hidden": false }
       ]
     }
   ],
   "turn": {
     "playerId": 3, "step": "move", "face": 6, "sixesInARow": 1,
     "moves": [
-      { "pawn": 0, "to": 18, "bounced": false, "trot": false, "jump": false, "captured": [{ "playerId": 5, "pawn": 2 }] },
-      { "pawn": 1, "to": 0, "bounced": false, "trot": false, "jump": false, "captured": [] }
+      { "pawn": 0, "to": 18, "bounced": false, "trot": false, "shadow": false, "jump": false, "captured": [{ "playerId": 5, "pawn": 2 }] },
+      { "pawn": 1, "to": 0, "bounced": false, "trot": false, "shadow": false, "jump": false, "captured": [] }
     ],
     "powerUsed": false,
     "powers": [],
@@ -186,6 +186,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
     "remainingMs": 48200, "durationMs": 60000
   },
   "lastRoll": { "playerId": 3, "face": 6 },
+  "clock": { "phase": "day", "round": 4, "roundsLeft": 2 },
   "hand": ["loadedDice", "forcePush"],
   "traps": [{ "card": "pitTrap", "square": 17 }],
   "deck": { "remaining": 6, "discarded": 1 }
@@ -206,15 +207,17 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `turn` | `null` si la partie n'est pas en cours |
 | `turn.step` | `roll` (lancer attendu) ou `move` (choix du personnage attendu) |
 | `turn.face` | Face à jouer pendant `move`, `null` pendant `roll` |
-| `turn.moves` | Déplacements permis avec cette face, un par personnage jouable, dans l'ordre des `pawn` ; vide pendant `roll`. `to`, `bounced`, `trot` et `captured` : même sens que dans l'événement `moved`. `jump` vrai : ce déplacement du Cheval utilise son Saut d'obstacle, donc le pouvoir du tour (règle 12). Le navigateur **affiche** ces aperçus, il ne les recalcule pas |
+| `turn.moves` | Déplacements permis avec cette face, un par personnage jouable, dans l'ordre des `pawn` ; vide pendant `roll`. `to`, `bounced`, `trot` et `captured` : même sens que dans l'événement `moved`. `jump` vrai : ce déplacement du Cheval utilise son Saut d'obstacle, donc le pouvoir du tour (règle 12). `shadow` vrai : le Voleur avance de 2 cases de plus, la nuit (règle 36). La nuit, `moves` est vide pour les autres joueurs que celui qui joue, et `captured` / `resisted` ne citent jamais un personnage caché (règle 33). Le navigateur **affiche** ces aperçus, il ne les recalcule pas |
 | `turn.powerUsed` | Vrai si le joueur a déjà utilisé son pouvoir pendant ce tour (Saut compris) |
-| `turn.powers` | Pouvoirs utilisables **maintenant** (voir ci-dessous) ; vide sauf pendant `roll`, avant le premier lancer du tour, si `powerUsed` est faux. Seulement les personnages qui ont au moins une cible |
+| `turn.powers` | Pouvoirs utilisables **maintenant** (voir ci-dessous) ; vide sauf pendant `roll`, avant le premier lancer du tour, si `powerUsed` est faux. Seulement les personnages qui ont au moins une cible (sauf le Coup de bouclier à l'aveugle de la nuit, règle 35). La nuit, vide pour les autres joueurs que celui qui joue |
 | `turn.remainingMs` | Temps restant **calculé par le serveur** au moment de la réponse. Le navigateur fait défiler ce temps sans se fier à son horloge |
 | `lastRoll` | Dernier lancer de la partie, `null` avant le premier |
 | `hand` | **Les cartes du joueur `you` seulement**, dans l'ordre où il les a reçues (0 à 4 noms de cartes, règle 16). Jamais celles des autres |
 | `players[].handCount` | Nombre de cartes en main de chaque joueur (0 à 4) : c'est tout ce qu'on sait des mains adverses |
 | `players[].cursed` | Vrai si un Lancer maudit attend ce joueur : son prochain lancer sera divisé par 2 (règle 21) |
 | `players[].skipNext` | Vrai si ce joueur est tombé dans une Fosse piégée : son prochain tour sera sauté (règle 27) |
+| `clock` | Jour et nuit (règle 30). `phase` : `day` ou `night` ; `round` : numéro du tour complet en cours (1 au lancement) ; `roundsLeft` : tours complets restants dans cette phase, celui en cours compris (5 à 1 le jour, 2 à 1 la nuit). `null` quand la partie n'est pas en cours |
+| `players[].pawns[].hidden` | Vrai **la nuit** pour un personnage adverse sur le circuit ou dans son couloir (règle 31) : `progress` vaut alors `null` et `shielded` faux, sans rien dire de plus. Toujours faux pour ses propres personnages et le jour |
 | `traps` | **Les pièges posés par le joueur `you` seulement**, rangés par `square` (règle 26). Jamais ceux des autres. Liste vide si aucun ; `[]` aussi quand la partie n'est pas en cours |
 | `deck` | `remaining` : cartes encore dans le Paquet Jour ; `discarded` : cartes dans la défausse. `null` quand la partie n'est pas en cours (`waiting`, `finished`) |
 | `turn.cardPlayed` | Vrai si le joueur a déjà joué une carte pendant ce tour |
@@ -245,6 +248,7 @@ cibles permises et leur résultat déjà calculé. Comme `moves`, le navigateur 
 | `targets[].to` | Position (`progress`) **du personnage qui utilise le pouvoir** après l'effet : inchangée pour `shieldBash` |
 | `targets[].targetTo` | Position du personnage visé après l'effet, comptée depuis **sa** case de départ |
 | `targets[].captured`, `targets[].resisted` | Pour `shieldBash` : personnages capturés par le repoussé, ou Chevaliers qui lui résistent (règle 13). Toujours vides pour `swap` |
+| `blind` | Seulement la nuit, pour `shieldBash` : `true`, `targets` est vide et l'élément a en plus `sides: ["ahead", "behind"]` (règle 35). Absent sinon |
 
 **`events`** : ce qui s'est passé après `since`, du plus ancien au plus récent (au plus les 50 derniers) ; liste vide
 sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujours la vérité**. Chaque événement porte
@@ -255,12 +259,13 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `joined` | — | Un joueur arrive |
 | `started` | — | La partie commence (`playerId` : premier joueur) |
 | `rolled` | `face`, `extraRoll`, `sixesInARow`, `turnCancelled`, `noMovePossible`, `loaded`, `cursed` | Un lancer (`loaded` : face choisie par un Dé pipé ; `cursed` : face divisée par un Lancer maudit) |
-| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll` | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face, jamais quand la face vient d'un Dé pipé ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
-| `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted` | Un pouvoir utilisé (`power` : `shieldBash`, `swap` ou `steal` ; pour `steal`, en plus `stolen`, voir plus bas). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
+| `moved` | `pawn`, `from`, `to`, `bounced`, `trot`, `shadow`, `jump`, `captured: [{ "playerId", "pawn" }]`, `resisted: [{ "playerId", "pawn" }]`, `arrived`, `extraRoll`, et la nuit `hidden` (règle 33) | Un déplacement (`jump` : le Cheval a utilisé son Saut d'obstacle ; `from: null` : sortie de l'écurie ; `bounced` : est allé jusqu'à 54 puis a reculé jusqu'à `to` ; `trot` : le Cheval a avancé d'une case de plus que la face, jamais quand la face vient d'un Dé pipé ; `resisted` : Chevaliers adverses de la case d'arrivée, non capturés grâce à leur armure ; `arrived` : atteint 60 ; `extraRoll` : le même joueur relance, après un 6 ou une capture) |
+| `powerUsed` | `power`, `pawn`, `target: { "playerId", "pawn" }`, `from`, `to`, `targetFrom`, `targetTo`, `captured`, `resisted`, et la nuit `hidden` (Échange, règle 33) ou `side` et `blind` (Coup de bouclier à l'aveugle, règle 35) | Un pouvoir utilisé (`power` : `shieldBash`, `swap` ou `steal` ; pour `steal`, en plus `stolen`, voir plus bas). `from` / `to` : positions du personnage qui l'utilise ; `targetFrom` / `targetTo` : celles du personnage visé, depuis sa propre case de départ. Pas de relance, même après une capture |
 | `cardDrawn` | `count`, `cards`, `reason` | Ce joueur reçoit `count` cartes (`reason` : `start` au lancement, `turn` au début de son tour, `capture` après une capture). `cards` : leurs noms **pour lui seul**, `null` pour les autres joueurs |
 | `cardPlayed` | `card`, et selon la carte `face`, `target`, `targetFrom`, `targetTo`, `captured`, `resisted` | Une carte jouée, visible de tous (règles 18 à 22). Pas pour les pièges : voir `trapSet` |
 | `trapSet` | `card`, `square` | Ce joueur pose un piège (règle 25). `card` et `square` : **pour lui seul**, `null` pour les autres |
 | `trapTriggered` | `ownerId`, `card`, `square`, `pawn`, `from`, `to`, `turnLost` | Un piège se déclenche, visible de tous (règle 27). `playerId` : la victime ; `ownerId` : celui qui l'avait posé ; `pawn` : le personnage piégé ; `from` / `to` : sa position avant et après (`to` = `from` pour une Fosse) ; `turnLost` : vrai pour une Fosse. Vient après le `moved` du même déplacement et après ses éventuels `deckShuffled` et `cardDrawn` de capture |
+| `phaseChanged` | `phase`, `round` | La nuit tombe (`night`) ou le jour se lève (`day`) au début d'un tour complet (règle 30). `playerId` : celui dont le tour commence. Vient avant la pioche de ce tour |
 | `turnSkipped` | — | Le tour de ce joueur est sauté à cause d'une Fosse piégée (règle 27) : pas de pioche, la main passe tout de suite |
 | `deckShuffled` | `count` | La défausse est mélangée pour refaire le Paquet Jour (`playerId` : celui qui allait piocher) |
 | `bonusTurn` | — | Ce joueur commence le tour en plus de son Sprint double |
@@ -275,7 +280,8 @@ n'ont pas `bounced` (absent veut dire faux) et leurs positions suivent l'ancien 
 traits des héros (14/12/2026) n'ont ni `trot`, ni `extraRoll` (absents : faux), ni `resisted` (absent : liste vide).
 Ceux d'avant les pouvoirs (17/12/2026) n'ont pas `jump` (absent : faux). Les `rolled` d'avant les cartes n'ont ni `loaded`
 ni `cursed` (absents : faux). Un `powerUsed` de type `steal` porte en plus `stolen` : le nom de la carte volée pour le
-voleur et le volé, `null` pour les autres.
+voleur et le volé, `null` pour les autres. Les `moved` d'avant la nuit n'ont pas `shadow` (absent : faux). **La nuit**,
+certains champs des événements sont cachés à certains joueurs : voir la règle 33.
 
 ### Jouer : `POST /api/games/{id}/actions`
 
@@ -287,7 +293,10 @@ voleur et le volé, `null` pour les autres.
 - Carte : `{ "type": "card", "version": 42, "card": "loadedDice", "face": 6 }`. Champs selon la carte, et aucun autre :
   `loadedDice` → `face` (1 à 6) ; `doubleSprint` → rien ; `cursedRoll` → `target: { "playerId" }` ; `forcePush` →
   `target: { "playerId", "pawn" }` ; `pitTrap` et `spikeTrap` → `square` (entier JSON ; hors de 0 à 55 : 422 `ILLEGAL_CARD`).
-  `power` : `shieldBash`, `swap` ou `steal` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). Le Saut du Cheval
+  `power` : `shieldBash`, `swap` ou `steal` ; `target` : objet avec exactement `playerId` et `pawn` (entiers). La nuit,
+  le Coup de bouclier s'envoie à la place avec `side` (`"ahead"` ou `"behind"`) et sans `target` :
+  `{ "type": "power", "version": 42, "power": "shieldBash", "pawn": 1, "side": "ahead" }` (règle 35). `side` le jour, ou
+  `target` pour un Coup de bouclier la nuit : 422 `INVALID_ACTION`. Le Saut du Cheval
   n'a pas d'action à lui : c'est un `move` dont l'élément de `turn.moves` a `jump` vrai.
 - `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
   valeur de dé, par exemple) est refusé.
@@ -475,8 +484,57 @@ Dans `turn.cards`, un piège a la liste des cases où le joueur peut le poser **
     la défausse.
 29. Le Saut d'obstacle du Cheval ne concerne que les blocages ; passer sur un piège ne fait déjà rien.
 
+### Tour Nocturne (étape 5a)
+
+Décisions de Florian du 19/12/2026, à valider par Bach et @OTCHO00 (`docs/regles.md`). Le Paquet Sombre, la carte
+« Éclipse » et les pièges de la nuit viendront à l'étape 5b.
+
+30. **Rythme** (`clock`) : **5 tours complets de jour, puis 2 de nuit**, en boucle. Un tour complet est fini quand chaque
+    joueur encore en jeu (ni classé ni parti) a eu son tour une fois : un tour sauté (`turnSkipped`) compte, le tour en plus
+    d'un Sprint double (`bonusTurn`) ne compte pas, une relance non plus. Le nouveau tour complet commence avec le tour du
+    joueur suivant ; si la phase change, l'événement `phaseChanged` vient alors, avant la pioche de ce tour. Une partie déjà
+    en cours au moment de la mise à jour commence son compte au tour complet 1, de jour.
+31. **Ce qui est caché la nuit** : la position des personnages **adverses** sur le circuit et dans les couloirs
+    (`progress` 0 à 59 : `hidden` vrai, `progress` `null`, `shielded` faux). Restent visibles : les écuries
+    (`progress` `null` et `hidden` faux), les arrivées (60), `lastRoll`, `handCount`, `cursed`, `skipNext`, les
+    cartes jouées. Ses propres personnages et ses propres pièges restent visibles.
+32. **Blocages** : la nuit, un blocage adverse **ne bloque pas** (ni à la traversée, ni à l'arrivée) ; le Saut d'obstacle
+    n'est donc jamais proposé la nuit (`jump` faux). La limite de 2 de ses propres personnages par case reste.
+33. **Capture surprise et événements cachés** : un déplacement qui s'arrête sur un adversaire caché le capture comme de
+    jour (relance et carte comprises ; pas sur une case protégée ; armure du Chevalier). `turn.moves` ne l'annonce pas
+    (`captured` / `resisted` ne citent jamais un personnage caché pour celui qui joue). Pour **les autres joueurs** :
+    - `moved` d'un adversaire : `hidden` vrai, `pawn`, `from`, `to` valent `null` et `bounced`, `trot`, `shadow`, `jump`
+      faux, sauf si `arrived` est vrai (`pawn` et `to` 60 sont alors donnés). `captured` reste donné (les écuries sont
+      visibles) ; `resisted` ne cite que les personnages du lecteur ;
+    - `powerUsed` `swap` : `hidden` vrai, `pawn`, `target`, `from`, `to`, `targetFrom`, `targetTo` valent `null` ;
+    - `trapTriggered` : le poseur et la victime reçoivent tout ; les autres reçoivent `hidden` vrai et `square`, `pawn`,
+      `from`, `to` à `null` (`card`, `ownerId` et `turnLost` restent donnés) ;
+    - le joueur qui joue reçoit tout sur ses propres personnages (`hidden` absent ou faux).
+    Le jour, `hidden` est absent des événements (faux).
+34. **Pouvoirs et cartes qui visent un personnage adverse** : refusés la nuit et jamais proposés : Poussée de force
+    (`forcePush` absent de `turn.cards`), Vol à la tire, Échange avec un adversaire (`swap` ne propose que ses propres
+    personnages, à 10 cases au plus) ; sinon 422 `ILLEGAL_CARD` ou `ILLEGAL_POWER` (« impossible la nuit »). Le Lancer
+    maudit reste permis (il vise un joueur). Poser un piège : la case doit seulement être sans **ses propres**
+    personnages, non protégée et sans piège à soi ; un adversaire caché peut s'y trouver (règle 25 adaptée).
+35. **Coup de bouclier à l'aveugle** (`shieldBash`, `side`) : la nuit, proposé dès que le Chevalier est sur le circuit
+    (0 à 54), avant le premier lancer, si `powerUsed` est faux (`blind` vrai, `targets` vide, `sides`). Il frappe la case
+    commune juste devant (`ahead`, progress + 1) ou juste derrière (`behind`, progress − 1, la case d'avant sur le circuit
+    commun ; devant 54, c'est l'entrée de son couloir, où aucun adversaire ne peut être). S'il y a un ou plusieurs personnages
+    adverses non protégés (ni case protégée, ni `shielded`), **un seul**, tiré au hasard par le serveur, est repoussé comme
+    à la règle 13. Sinon rien ne bouge. Le pouvoir du tour est utilisé dans tous les cas. Événement `powerUsed` : `power`,
+    `pawn`, `side` (donnés à tous), `blind` vrai (pas de `hidden` : `blind` suffit), `from` = `to` (position du Chevalier, pour lui seul ; `null` pour les autres), et
+    `target`, `targetFrom`, `targetTo`, `captured`, `resisted` à `null` **pour tous, Chevalier compris**, sauf pour le
+    joueur repoussé, qui reçoit tout (`captured` reste donné à chaque joueur dont un personnage a été capturé, pour ses
+    seuls personnages). Celui qui frappe ne sait donc jamais s'il a touché.
+36. **Voleur la nuit** (`thief`) : sur le circuit, il avance de la face **plus 2 cases** (`shadow` vrai), si l'arrivée
+    est au plus à 54 et si le trajet est permis ; sinon de la face. Pas de bonus avec une face de Dé pipé (comme le trot).
+    La face reste celle du dé (armure, relance).
+37. Le reste ne change pas la nuit : 60 s par tour, pioche, pièges, armure, étoiles, Protection du Mage, Dé pipé, Sprint
+    double, Lancer maudit.
+
 **Information cachée** : `hand`, `traps` et le contenu des cartes piochées, volées ou posées ne sont envoyés **qu'au
 joueur concerné** (et au volé pour `stolen`), dans l'état comme dans les événements. L'ordre du paquet n'est jamais envoyé.
+La nuit, la position des personnages adverses n'est jamais envoyée (règles 31 et 33), y compris dans l'historique relu.
 
 ### Erreurs (contrôlées dans cet ordre pour une action)
 
@@ -507,8 +565,8 @@ Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FO
 
 ### Prévu pour la suite
 
-Le Tour Nocturne avec le Paquet Nuit (étape 5) ajoutera des cartes, des types d'action et d'événement (et les pièges
-environnementaux de la nuit). La pioche reste automatique : pas d'étape `draw`.
+Le Paquet Sombre et la carte « Éclipse » (étape 5b) ajouteront des cartes, des types d'action et d'événement, et les
+pièges de la nuit. La pioche reste automatique : pas d'étape `draw`.
 
 ## Administration (outils no code)
 
@@ -521,10 +579,6 @@ environnementaux de la nuit). La pioche reste automatique : pas d'étape `draw`.
 ## À préciser (avec Bach, avant de coder chaque route)
 
 - Le corps JSON exact de chaque requête et de chaque réponse (noms des champs).
-- Le contenu de la vue filtrée de l'état (mains adverses = nombre de cartes). **Pendant le Tour Nocturne** (version
-  proposée par Florian le 11/12/2026, à valider en équipe) : la vue d'un joueur ne contient **que ses propres
-  personnages** ; les positions des pions adverses et des pièges ne sont **jamais envoyées** (sinon visibles dans
-  les outils du navigateur). L'état indique la phase (`day` / `night`) et le nombre de tours de nuit restants.
 - Le mode de synchronisation : interrogation régulière de `/state?since=` retenue pour la version 1 ; ADR à écrire.
 
 ## Manquant par rapport au sujet (à ajouter avec Bach)

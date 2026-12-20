@@ -22,7 +22,8 @@ return [
         $check->same([null, null, 0, null], $table->pawns(1), 'personnages');
         $check->same(
             [
-                'pawn' => 2, 'from' => null, 'to' => 0, 'bounced' => false, 'trot' => false, 'jump' => false,
+                'pawn' => 2, 'from' => null, 'to' => 0, 'bounced' => false, 'trot' => false, 'shadow' => false,
+                'jump' => false,
                 'captured' => [], 'resisted' => [], 'arrived' => false, 'extraRoll' => true,
             ],
             $table->events[0]->data,

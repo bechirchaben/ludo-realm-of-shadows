@@ -164,7 +164,7 @@ return [
         $world->setFaceToPlay($game['id'], 6);
         $turn = $world->state($game)['turn'];
         $check->same(
-            [['pawn' => 0, 'to' => 23, 'bounced' => false, 'trot' => false, 'jump' => true, 'captured' => []]],
+            [['pawn' => 0, 'to' => 23, 'bounced' => false, 'trot' => false, 'shadow' => false, 'jump' => true, 'captured' => []]],
             $turn['moves'],
             'saut proposé',
         );

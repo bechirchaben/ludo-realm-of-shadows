@@ -150,7 +150,8 @@ final class GameRepository
              SET version = version + 1, status = ?, turn_seat = ?, turn_step = ?, turn_face = ?, turn_sixes = ?,
                  turn_rolled = ?, turn_power_used = ?, turn_card_played = ?, turn_loaded_face = ?, turn_bonus = ?,
                  turn_sprint_pending = ?, turn_face_loaded = ?, turn_deadline_ms = ?, last_roll_seat = ?,
-                 last_roll_face = ?, deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, updated_at = now()
+                 last_roll_face = ?, deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, clock_round = ?,
+                 clock_phase = ?, clock_first_seat = ?, updated_at = now()
              WHERE id = ? AND version = ?',
             [
                 $after->status->value,
@@ -171,6 +172,9 @@ final class GameRepository
                 $after->deck === null ? null : GameRows::cardsJson($after->deck),
                 $after->deck === null ? null : GameRows::cardsJson($after->discard),
                 GameRows::trapsJson($after->traps),
+                $after->clock?->round,
+                $after->clock?->phase()->value,
+                $after->clock?->firstSeat,
                 $before->id,
                 $before->version,
             ],

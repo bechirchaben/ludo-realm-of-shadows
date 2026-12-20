@@ -11,6 +11,7 @@ use Ludo\Rules\GameState;
  * soient les choix des joueurs. Tout est recalculé ici case par case, sans utiliser
  * les classes du moteur : une erreur du moteur ne peut pas se cacher elle-même.
  * Numéros : 1 = Chevalier, 2 = Mage, 3 = Voleur ; la case commune vaut (14 × (place − 1) + progress) % 56.
+ * La nuit (règles 34 et 35) : aucun pouvoir sur un adversaire, Coup de bouclier à l'aveugle.
  */
 final class PowerInvariants
 {
@@ -27,14 +28,26 @@ final class PowerInvariants
     public function sameOptions(GameState $state): void
     {
         $actual = [];
+        $blind = [];
 
         foreach ($state->powers() as $option) {
+            if ($option->blind) {
+                $blind[] = [$option->power->value, $option->pawn, $option->targets];
+                continue;
+            }
+
             foreach ($option->targets as $target) {
                 $actual[] = [$option->power->value, $option->pawn, $target->playerId, $target->pawn, $target->to, $target->targetTo];
             }
         }
 
         $this->check->same($this->expectedOptions($state), $actual, 'pouvoirs proposés');
+
+        // La nuit, le Coup de bouclier à l'aveugle : dès que le Chevalier est sur le circuit.
+        $turn = $state->turn;
+        $canBash = $turn !== null && BoardModel::isNight($state) && $turn->step->value === 'roll'
+            && !$turn->hasRolled && !$turn->powerUsed && $this->isOnCircuit($state->players[$turn->seat]->pawns[1]);
+        $this->check->same($canBash ? [['shieldBash', 1, []]] : [], $blind, "Coup de bouclier à l'aveugle proposé");
     }
 
     /**
@@ -64,6 +77,11 @@ final class PowerInvariants
         $targetSquare = $this->square($targetSeat, $targetFrom);
         $distance = min(abs($square - $targetSquare), 56 - abs($square - $targetSquare));
         $isOpponent = $targetSeat !== $seat;
+
+        // La nuit, aucun pouvoir ne vise un adversaire, et le Coup de bouclier n'a pas de cible.
+        if (BoardModel::isNight($state) && ($isOpponent || $power === 'shieldBash')) {
+            return null;
+        }
 
         if ($isOpponent && (in_array($targetSquare, self::SAFE_SQUARES, true) || $this->isShielded($state, $targetSeat, $targetPawn))) {
             return null;

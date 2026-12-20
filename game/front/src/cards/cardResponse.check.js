@@ -16,7 +16,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, handCount) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount, cursed: false, skipNext: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false, hidden: false })),
 });
 
 // Exemple du contrat : `turn.cards` de la section « Cartes Jour ».
@@ -42,6 +42,7 @@ const game = {
   hand: ["loadedDice", "doubleSprint", "cursedRoll", "forcePush"],
   traps: [],
   deck: { remaining: 0, discarded: 4 },
+  clock: { phase: "night", round: 6, roundsLeft: 2 },
 };
 const change = (edit) => {
   const copy = structuredClone(game);

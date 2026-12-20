@@ -2,8 +2,9 @@
 
 // Parties complètes jouées au hasard AVEC les pouvoirs : Coup de bouclier, Échange
 // et Vol à la tire choisis au hasard parmi ceux proposés, demandes de pouvoir au hasard
-// (souvent illégales), Saut du Cheval quand il est proposé. Les pouvoirs sont
-// recalculés à part (PowerInvariants), les déplacements aussi (GameInvariants).
+// (souvent illégales), Saut du Cheval quand il est proposé, et la nuit le Coup de
+// bouclier à l'aveugle. Les pouvoirs sont recalculés à part (PowerInvariants), les
+// déplacements aussi (GameInvariants), et la nuit (NightInvariants, RoundModel).
 //
 // Un Échange peut laisser deux camps sur une case non protégée (il ne capture
 // personne) : cette règle n'est donc vérifiée ici qu'à l'arrivée d'un déplacement.
@@ -12,8 +13,10 @@ declare(strict_types=1);
 
 use Ludo\Checks\Checker;
 use Ludo\Checks\GameInvariants;
+use Ludo\Checks\NightInvariants;
 use Ludo\Checks\PowerInvariants;
 use Ludo\Checks\RandomStarts;
+use Ludo\Checks\RoundModel;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
@@ -91,13 +94,17 @@ $randomRequest = fn (Randomizer $random): array => [
 
 /**
  * Choisit au hasard un pouvoir proposé et une de ses cibles. Le Coup de bouclier,
- * plus rarement possible que l'Échange, est préféré trois fois sur quatre.
+ * plus rarement possible que l'Échange, est préféré trois fois sur quatre. La nuit, à
+ * l'aveugle : [pouvoir, personnage, null, null, côté].
  */
 $proposedRequest = function (GameState $state, Randomizer $random): array {
     $options = $state->powers();
     $option = $options[$random->getInt(0, count($options) - 1)];
     if ($options[0]->power->value === 'shieldBash' && $random->getInt(1, 4) > 1) {
         $option = $options[0];
+    }
+    if ($option->blind) {
+        return [$option->power->value, $option->pawn, null, null, ['ahead', 'behind'][$random->getInt(0, 1)]];
     }
     $target = $option->targets[$random->getInt(0, count($option->targets) - 1)];
 
@@ -119,10 +126,12 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
     ): void {
         $moves = new GameInvariants($check);
         $powers = new PowerInvariants($check);
+        $nights = new NightInvariants($check);
         $totals = [
             'shieldBash' => 0, 'swap' => 0, 'steal' => 0, 'échange entre alliés' => 0, 'captures par le bouclier' => 0,
             'armures contre le bouclier' => 0, 'piles de 3' => 0, 'sauts' => 0, 'demandes au hasard acceptées' => 0,
-            'ILLEGAL_POWER' => 0, 'WRONG_STEP' => 0,
+            'ILLEGAL_POWER' => 0, 'WRONG_STEP' => 0, "bouclier à l'aveugle touché" => 0, "bouclier à l'aveugle raté" => 0,
+            "captures par le bouclier à l'aveugle" => 0,
         ];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -130,6 +139,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             // Une partie sur deux part de l'écurie, l'autre d'un départ groupé.
             $table = new Table($seed % 2 === 0 ? RandomStarts::clustered($random, $seats) : [], $seats);
             $actions = 0;
+            $rounds = new RoundModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
@@ -141,7 +151,21 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
 
                 if ($canUsePower && $before->powers() !== [] && $random->getInt(1, 2) === 1) {
                     $request = $proposedRequest($before, $random);
-                    $allowedPile = $playPower($check, $powers, $table, $request);
+
+                    if (isset($request[4])) {
+                        $table->power(...$request);
+                        $hit = $nights->blindBash($before, $table, $request[4], $powers);
+                        $totals[$hit ? "bouclier à l'aveugle touché" : "bouclier à l'aveugle raté"]++;
+                        $totals["captures par le bouclier à l'aveugle"] += count($table->events[0]->data['captured']);
+                        $target = $table->events[0]->data['target'];
+                        $pushedSeat = $target === null ? null : intdiv($target['playerId'], 10);
+                        $pushedTo = $target === null ? 0 : $table->state->players[$pushedSeat]->pawns[$target['pawn']];
+                        $allowedPile = $target === null ? null : [$pushedSeat, (14 * ($pushedSeat - 1) + $pushedTo) % 56];
+                        $request = ['shieldBash', 1, $pushedSeat, null];
+                    } else {
+                        $allowedPile = $playPower($check, $powers, $table, $request);
+                    }
+
                     $totals[$request[0]]++;
                     $totals['échange entre alliés'] += (int) ($request[0] === 'swap' && $request[2] === $turn->seat);
                     $totals['captures par le bouclier'] += count($table->events[0]->data['captured']);
@@ -159,6 +183,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                         $snapshot = serialize($before);
                         $check->refused($code, fn () => $table->power(...$request));
                         $check->same($snapshot, serialize($table->state), 'refus : rien ne change');
+                        // Rien ne s'est passé : les événements de l'action précédente ne comptent plus.
+                        $table->events = [];
                         $totals[$code]++;
                     }
                 } elseif ($random->getInt(1, 50) === 1) {
@@ -174,6 +200,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 }
 
                 $powers->noPileGrows($before, $table->state, $allowedPile);
+                $rounds->afterAction($before, $table);
+                $nights->events($before, $table);
                 $moves->someoneCanMove($table->state);
 
                 if ($allowedPile !== null) {

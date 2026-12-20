@@ -58,6 +58,11 @@ const recoilText = (event) => plural(event.from - event.to, "case");
 
 /** Déclenchement, visible de tous. */
 function describeTriggered(event, game) {
+  // La nuit, les autres joueurs ne savent ni quel héros ni où (`hidden`, règle 33).
+  if (event.hidden) {
+    const { name } = subjectOf(game, event.playerId);
+    return `Un héros ${ofName(name)} tombe dans un piège${event.turnLost ? `\u00a0: ${name} perd son prochain tour` : ""}.`;
+  }
   const victim = capitalize(ownedName(game, { playerId: event.playerId, pawn: event.pawn }));
   const { isYou, name } = subjectOf(game, event.playerId);
   if (event.turnLost) {

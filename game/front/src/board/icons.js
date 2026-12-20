@@ -79,6 +79,13 @@ const ICONS = Object.freeze({
     evenodd: false,
     d: "M14 2A10 10 0 1 0 22 16 8 8 0 0 1 14 2Z",
   },
+  // Soleil : le jour du Tour Nocturne (compteur, bandeau « Le jour se lève »).
+  sun: {
+    evenodd: false,
+    d: "M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0ZM11 1h2v4h-2ZM11 19h2v4h-2ZM1 11h4v2H1ZM19 11h4v2h-4Z"
+      + "M4.2 5.6 5.6 4.2 8.4 7 7 8.4ZM18.4 4.2 19.8 5.6 17 8.4 15.6 7Z"
+      + "M4.2 18.4 7 15.6 8.4 17 5.6 19.8ZM15.6 17 17 15.6 19.8 18.4 18.4 19.8Z",
+  },
   // Étoile à 5 branches : réservée aux cases sécurisées.
   star: {
     evenodd: false,

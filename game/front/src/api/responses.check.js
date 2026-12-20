@@ -16,7 +16,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress = [null, null, null, null]) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount: 0, cursed: false, skipNext: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false, hidden: false })),
 });
 
 // Exemple du contrat, complété à 4 joueurs.
@@ -29,8 +29,8 @@ const game = {
   turn: {
     playerId: 3, step: "move", face: 6, sixesInARow: 1,
     moves: [
-      { pawn: 0, to: 18, bounced: false, trot: false, jump: false, captured: [{ playerId: 5, pawn: 2 }] },
-      { pawn: 1, to: 0, bounced: false, trot: false, jump: false, captured: [] },
+      { pawn: 0, to: 18, bounced: false, trot: false, shadow: false, jump: false, captured: [{ playerId: 5, pawn: 2 }] },
+      { pawn: 1, to: 0, bounced: false, trot: false, shadow: false, jump: false, captured: [] },
     ],
     powerUsed: false,
     powers: [],
@@ -43,9 +43,10 @@ const game = {
   hand: ["loadedDice", "forcePush"],
   traps: [],
   deck: { remaining: 6, discarded: 1 },
+  clock: { phase: "day", round: 4, roundsLeft: 2 },
 };
 const waiting = {
-  ...game, status: "waiting", players: [player(3, 1, "red")], turn: null, lastRoll: null, hand: [], deck: null,
+  ...game, status: "waiting", players: [player(3, 1, "red")], turn: null, lastRoll: null, hand: [], deck: null, clock: null,
 };
 
 check("l'exemple du contrat est lu tel quel", () => {
@@ -151,6 +152,7 @@ check("un état hors contrat est refusé", () => {
 const moved = {
   type: "moved", version: 40, playerId: 3, pawn: 0, from: 6, to: 12, bounced: false, trot: true, jump: false,
   captured: [{ playerId: 4, pawn: 2 }], resisted: [{ playerId: 5, pawn: 1 }], arrived: false, extraRoll: true,
+  shadow: false, hidden: false,
 };
 
 check("événements : les 9 types du contrat sont lus", () => {

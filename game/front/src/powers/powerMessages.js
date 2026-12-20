@@ -2,12 +2,15 @@
 // chaque cible, puis le récit du pouvoir utilisé, pour le journal et les annonces.
 // Module pur, vérifié par powerMessages.check.js. Elles disent seulement ce que le serveur a écrit
 // (docs/api.md : `turn.powers` et l'événement `powerUsed`) : aucune règle n'est
-// recalculée ici. Un pouvoir ne donne jamais de relance : rien à en dire.
+// recalculée ici. Un pouvoir ne donne jamais de relance : rien à en dire. La nuit
+// (règles 33 et 35), le Coup de bouclier frappe à l'aveugle et l'Échange d'un adversaire
+// est caché : chacun n'apprend que ce que le serveur lui a dit.
 
 import { cardName } from "../cards/cardList.js";
 import { POWERS } from "../config/constants.js";
 import { findPlayer, me, pawnOf } from "../game/gameState.js";
 import { captureSentences } from "../game/moveMessages.js";
+import { SIDE_NAMES } from "../night/nightMessages.js";
 import { characterName, ownedName, ownedNames, targetName } from "../game/pawnNames.js";
 import { capitalize, plural } from "../utils/words.js";
 
@@ -38,9 +41,13 @@ const POWER_PROMPTS = Object.freeze({
 /** Nom d'un bloc, ex. « Mage, Échange téléporté ». */
 export const powerBlockName = (game, { power, pawn }) => `${characterName(me(game), pawn)}, ${powerName(power)}`;
 
+// Coup de bouclier à l'aveugle, la nuit : ce qu'on choisit, et les deux boutons.
+const BLIND_PROMPT = "frappez devant ou derrière, à l'aveugle (vous ne saurez pas si vous touchez quelqu'un)";
+export const SIDE_CHOICES = Object.freeze({ ahead: "Frapper devant", behind: "Frapper derrière" });
+
 /** Titre d'un bloc, ex. « Mage, Échange téléporté : choisissez le héros ». */
 export const powerBlockTitle = (game, power) =>
-  `${powerBlockName(game, power)}\u00a0: ${POWER_PROMPTS[power.power] ?? "choisissez"}`;
+  `${powerBlockName(game, power)}\u00a0: ${power.blind ? BLIND_PROMPT : POWER_PROMPTS[power.power] ?? "choisissez"}`;
 
 /**
  * Recul d'une cible (Coup de bouclier, Poussée de force), ce qu'elle capture et qui
@@ -91,12 +98,37 @@ function describeSteal(event, game, actor) {
 }
 
 /**
+ * Coup de bouclier à l'aveugle (règle 35). Celui qui frappe et les autres joueurs ne
+ * savent pas s'il a touché ; seul le repoussé reçoit tout (`target`). Un joueur dont un
+ * héros a été capturé par le repoussé le sait aussi (`captured`).
+ */
+function describeBlind(event, game, name) {
+  if (event.playerId === game.you) {
+    // `captured` : seulement mes héros capturés par le repoussé (il est retombé sur eux).
+    const side = SIDE_NAMES[event.side];
+    return [`Vous donnez un ${name} dans la nuit${side ? ` (${side})` : ""}.`, ...captureSentences(game, event.captured, [])].join(" ");
+  }
+  if (event.target?.playerId === game.you) {
+    const actor = ownedName(game, { playerId: event.playerId, pawn: event.pawn });
+    const distance = plural(event.targetFrom - event.targetTo, "case");
+    return [
+      `Dans la nuit, ${actor} repousse ${ownedName(game, event.target)} de ${distance} (${name}).`,
+      ...captureSentences(game, event.captured, event.resisted),
+    ].join(" ");
+  }
+  const player = findPlayer(game, event.playerId);
+  return [`${player.name} donne un ${name} dans la nuit.`, ...captureSentences(game, event.captured, [])].join(" ");
+}
+
+/**
  * Récit d'un pouvoir utilisé, ex. « Le Chevalier de Bob repousse votre Mage de
  * 3 cases (Coup de bouclier). Capture : … ».
  * @param {object} event événement `powerUsed` lu par api/responses.js
  * @param {object} game état qui le suit
  */
 export function describePower(event, game) {
+  if (event.hidden) return `${findPlayer(game, event.playerId).name} fait un échange dans la nuit.`;
+  if (event.blind) return describeBlind(event, game, powerName(event.power));
   const actor = capitalize(ownedName(game, { playerId: event.playerId, pawn: event.pawn }));
   const target = ownedName(game, event.target);
   const name = powerName(event.power);

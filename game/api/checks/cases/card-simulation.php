@@ -1,20 +1,25 @@
 <?php
 
-// Parties complètes jouées au hasard AVEC les cartes Jour, les pièges et les
-// pouvoirs : cartes et pouvoirs choisis parmi ceux proposés, demandes de carte au
+// Parties complètes jouées au hasard AVEC les cartes Jour, les pièges, les
+// pouvoirs et les nuits : cartes et pouvoirs choisis parmi ceux proposés, demandes de carte au
 // hasard (souvent illégales). Les cartes proposées sont recalculées à part
 // (CardInvariants), comme les pièges (TrapInvariants), les pouvoirs
 // (PowerInvariants) et les déplacements (GameInvariants). À chaque action, la vue
-// de chaque joueur est comparée à celle qu'il aurait sans les pièges des autres.
+// de chaque joueur est comparée à celle qu'il aurait sans les pièges des autres et,
+// la nuit, avec les personnages adverses ailleurs (NightInvariants) ; les tours
+// complets sont recomptés à part (RoundModel).
 
 declare(strict_types=1);
 
 use Ludo\Checks\CardInvariants;
 use Ludo\Checks\CardRequests;
 use Ludo\Checks\Checker;
+use Ludo\Checks\BoardModel;
 use Ludo\Checks\GameInvariants;
+use Ludo\Checks\NightInvariants;
 use Ludo\Checks\PowerInvariants;
 use Ludo\Checks\RandomStarts;
+use Ludo\Checks\RoundModel;
 use Ludo\Checks\Table;
 use Ludo\Checks\TrapInvariants;
 use Ludo\Rules\GameStatus;
@@ -41,6 +46,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $cards = new CardInvariants($check);
         $traps = new TrapInvariants($check);
         $requests = new CardRequests($check, $powers);
+        $nights = new NightInvariants($check);
         $totals = [
             'loadedDice' => 0, 'doubleSprint' => 0, 'cursedRoll' => 0, 'forcePush' => 0, 'steal' => 0,
             'pitTrap' => 0, 'spikeTrap' => 0, 'Fosses déclenchées' => 0, 'Pics déclenchés' => 0,
@@ -50,6 +56,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             'défausse mélangée' => 0, 'captures par la Poussée' => 0, 'cartes après une capture' => 0,
             'pioche sautée (main pleine)' => 0, 'pioche impossible (rien à piocher)' => 0,
             'demandes au hasard acceptées' => 0, 'ILLEGAL_CARD' => 0, 'WRONG_STEP' => 0,
+            'nuits' => 0, 'captures surprises' => 0, 'Voleur +2' => 0, 'blocages traversés la nuit' => 0,
+            "bouclier à l'aveugle touché" => 0, "bouclier à l'aveugle raté" => 0, 'pièges posés la nuit' => 0,
         ];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -58,6 +66,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             $cards->cardsKept($table->state);
             $actions = 0;
             $faceLoaded = false;
+            $rounds = new RoundModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
@@ -70,6 +79,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 $check->true($turn->step->value === 'move' || !$turn->faceLoaded, 'pas de face pipée pendant « roll »');
                 $canAct = $turn->step->value === 'roll' && !$turn->hasRolled;
                 $dice = $random->getInt(1, 100);
+                $isNight = BoardModel::isNight($before);
 
                 if ($canAct && $before->cards() !== [] && $dice <= 35) {
                     $request = $requests->proposed($before, $random);
@@ -77,11 +87,22 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $requests->checkPlayed($before, $table, $request);
                     $totals[$request[0]]++;
                     $totals['captures par la Poussée'] += count($table->events[0]->data['captured'] ?? []);
+                    $totals['pièges posés la nuit'] += (int) ($isNight && in_array($request[0], ['pitTrap', 'spikeTrap'], true));
                 } elseif ($canAct && $before->powers() !== [] && $dice <= 50) {
                     $options = $before->powers();
                     $option = $options[$random->getInt(0, count($options) - 1)];
-                    $target = $option->targets[$random->getInt(0, count($option->targets) - 1)];
-                    $table->power($option->power->value, $option->pawn, intdiv($target->playerId, 10), $target->pawn);
+
+                    if ($option->blind) {
+                        // La nuit : Coup de bouclier à l'aveugle, d'un côté tiré au hasard.
+                        $side = ['ahead', 'behind'][$random->getInt(0, 1)];
+                        $table->power('shieldBash', 1, null, null, $side);
+                        $hit = $nights->blindBash($before, $table, $side, $powers);
+                        $totals[$hit ? "bouclier à l'aveugle touché" : "bouclier à l'aveugle raté"]++;
+                    } else {
+                        $target = $option->targets[$random->getInt(0, count($option->targets) - 1)];
+                        $table->power($option->power->value, $option->pawn, intdiv($target->playerId, 10), $target->pawn);
+                    }
+
                     $check->same(['powerUsed'], $table->eventTypes(), 'pouvoir');
                     $totals['steal'] += (int) ($option->power->value === 'steal');
                 } elseif ($dice <= 58) {
@@ -136,10 +157,28 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $square = $data['to'] <= 54 ? (14 * ($seat - 1) + $data['to']) % 56 : null;
                     $trap = $before->trapAt($square);
                     $totals['Voleur sur un piège'] += (int) ($data['pawn'] === 3 && $trap !== null && $trap->ownerId !== $seat * 10);
+                    // La nuit : capture d'un adversaire caché, Voleur plus rapide, blocage traversé.
+                    $byDay = $before->copy();
+                    $byDay->clock = null;
+                    $steps = $before->turn->face + (int) $data['trot'] + 2 * (int) $data['shadow'];
+                    $path = BoardModel::walk($data['from'], $steps);
+                    $totals['captures surprises'] += (int) ($isNight && $data['captured'] !== []);
+                    $totals['Voleur +2'] += (int) $data['shadow'];
+                    $totals['blocages traversés la nuit'] += (int) ($isNight && BoardModel::blockedSteps($byDay, $seat, $path) !== []);
                 }
 
                 $after = $table->state;
                 $types = $table->eventTypes();
+                $rounds->afterAction($before, $table);
+                $nights->events($before, $table);
+                $phases = array_map(fn ($e) => [$e->type->value, $e->data['phase'] ?? null], $table->events);
+                $totals['nuits'] += (int) in_array(['phaseChanged', 'night'], $phases, true);
+
+                // Vue de chaque joueur : la nuit, rien des personnages adverses (calcul
+                // coûteux, évité quand rien n'a changé).
+                if ($after->status === GameStatus::Playing && $table->events !== []) {
+                    $nights->noLeak($after, $random);
+                }
                 $cards->cardsKept($after);
                 $cards->draws($after, $table->events);
                 $traps->trapsKept($after);

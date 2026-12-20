@@ -15,7 +15,8 @@ use Ludo\Rules\PlayerState;
 
 /**
  * Poser un piège (règle 25) : sur une case du circuit commun non protégée, où il n'y
- * a aucun personnage et pas déjà un piège de ce joueur.
+ * a aucun personnage et pas déjà un piège de ce joueur. La nuit (règle 34), seuls ses
+ * propres personnages comptent : un adversaire caché peut être sur la case.
  *
  * Les pièges des AUTRES joueurs sont secrets (règle 26) : les cases proposées ne
  * tiennent jamais compte d'eux. Seule une demande sur leur case est refusée, et
@@ -83,7 +84,8 @@ final class TrapPlacement
 
     /**
      * Les refus que le joueur peut prévoir lui-même : case inconnue, protégée,
-     * occupée par un personnage, ou déjà piégée par lui.
+     * occupée par un personnage qu'il voit (la nuit, seulement les siens), ou déjà
+     * piégée par lui.
      */
     private static function visibleRefusal(GameState $state, PlayerState $player, ?int $square): ?string
     {
@@ -95,9 +97,11 @@ final class TrapPlacement
             return 'Un piège ne se pose pas sur une case protégée (départ ou étoile).';
         }
 
-        foreach ($state->players as $other) {
+        foreach ($state->isNight() ? [$player] : $state->players as $other) {
             if ($other->pawnsOnSquare($square) !== []) {
-                return 'Un piège se pose sur une case vide : un personnage est sur cette case.';
+                return $state->isNight()
+                    ? 'Un piège ne se pose pas sur une case où se trouve un de vos personnages.'
+                    : 'Un piège se pose sur une case vide : un personnage est sur cette case.';
             }
         }
 

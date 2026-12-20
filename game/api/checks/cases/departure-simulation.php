@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\RoundModel;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameStatus;
 use Random\Engine\Mt19937;
@@ -52,10 +53,13 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             // D'une partie à l'autre, les départs sont rares ou fréquents.
             $departureOdds = [20, 300, 3000][$seed % 3];
             $actions = 0;
+            // Les tours complets se recomptent aussi quand des joueurs partent.
+            $rounds = new RoundModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
                 $active = $table->activeSeat();
+                $stateBefore = $table->state;
                 // Un départ plus probable une fois un joueur classé : il peut partir aussi.
                 $odds = $bestFree > 1 ? min($departureOdds, 100) : $departureOdds;
                 $isDeparture = $present !== [] && $random->getInt(1, $odds) === 1;
@@ -84,6 +88,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                         $expected[$active] = $bestFree++;
                     }
                 }
+
+                $rounds->afterAction($stateBefore, $table);
 
                 // Il ne reste qu'une place libre : elle va au dernier joueur.
                 if ($bestFree === $lastFree) {

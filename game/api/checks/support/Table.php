@@ -11,6 +11,7 @@ use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
 use Ludo\Rules\Move;
+use Ludo\Rules\Night\Side;
 use Ludo\Rules\Outcome;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\Power;
@@ -68,13 +69,16 @@ final class Table
     }
 
     /**
-     * Pouvoir du joueur actif (« shieldBash » ou « swap »), sur le personnage
-     * $targetPawn de la place $targetSeat.
+     * Pouvoir du joueur actif (« shieldBash », « swap » ou « steal »), sur le personnage
+     * $targetPawn de la place $targetSeat ; la nuit, le Coup de bouclier frappe un côté
+     * (« ahead » ou « behind »), sans cible.
      */
-    public function power(string $power, int $pawn, int $targetSeat, int $targetPawn): self
+    public function power(string $power, int $pawn, ?int $targetSeat, ?int $targetPawn, ?string $side = null): self
     {
         $playerId = $this->activeSeat() * 10;
-        $outcome = $this->engine->power($this->state, $playerId, Power::from($power), $pawn, $targetSeat * 10, $targetPawn);
+        $targetId = $targetSeat === null ? null : $targetSeat * 10;
+        $chosen = $side === null ? null : Side::from($side);
+        $outcome = $this->engine->power($this->state, $playerId, Power::from($power), $pawn, $targetId, $targetPawn, $chosen);
 
         return $this->apply($outcome);
     }
@@ -169,12 +173,12 @@ final class Table
      * Message reçu quand le joueur actif demande ce pouvoir, qui doit être refusé
      * (ILLEGAL_POWER). Rien ne doit changer.
      */
-    public function powerRefusal(string $power, int $pawn, int $targetSeat, int $targetPawn): string
+    public function powerRefusal(string $power, int $pawn, ?int $targetSeat, ?int $targetPawn, ?string $side = null): string
     {
         $before = serialize($this->state);
 
         try {
-            $this->power($power, $pawn, $targetSeat, $targetPawn);
+            $this->power($power, $pawn, $targetSeat, $targetPawn, $side);
         } catch (RuleException $exception) {
             if ($exception->ruleCode === RuleException::ILLEGAL_POWER && serialize($this->state) === $before) {
                 return $exception->getMessage();

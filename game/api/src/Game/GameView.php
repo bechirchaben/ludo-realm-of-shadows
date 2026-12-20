@@ -11,6 +11,8 @@ use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
 use Ludo\Rules\Move;
+use Ludo\Rules\Night\RoundClock;
+use Ludo\Rules\Night\Side;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\ArcaneShield;
 use Ludo\Rules\Powers\PowerOption;
@@ -21,7 +23,8 @@ use Ludo\Rules\Traps\Trap;
  * Prépare ce que voit UN joueur (champ « game » du contrat). C'est ici que les
  * informations cachées sont retirées : les mains des autres (seulement leur
  * nombre de cartes), leurs pièges (rien du tout) et l'ordre du paquet (seulement
- * son nombre de cartes).
+ * son nombre de cartes). La nuit (règle 31), la position de leurs personnages sur
+ * le circuit et dans les couloirs, et ce que le joueur actif peut faire.
  */
 final class GameView
 {
@@ -40,12 +43,17 @@ final class GameView
             'you' => $viewerId,
             'hostId' => $state->host()?->id,
             'rematch' => $game->nextGameId !== null,
-            'players' => array_map($this->player(...), array_values($state->players)),
+            'players' => array_map(
+                fn (PlayerState $player) => $this->player($player, $state->isNight() && $player->id !== $viewerId),
+                array_values($state->players),
+            ),
             'turn' => $this->turn($state, $viewerId, $nowMs),
             'lastRoll' => $state->lastRollSeat === null ? null : [
                 'playerId' => $state->players[$state->lastRollSeat]->id,
                 'face' => $state->lastRollFace,
             ],
+            // Jour et nuit : seulement pendant la partie.
+            'clock' => $state->status === GameStatus::Playing ? $this->clock($state->clock) : null,
             // Les cartes de ce joueur seulement, jamais celles des autres.
             'hand' => Card::names($state->presentPlayer($viewerId)?->hand ?? []),
             // Ses pièges seulement, et seulement pendant la partie (règle 26).
@@ -59,18 +67,22 @@ final class GameView
     }
 
     /**
+     * @param bool $isHiddenOpponent la nuit, un adversaire de celui qui regarde : ses
+     *        personnages du circuit et du couloir sont cachés (écurie et arrivée restent visibles)
      * @return array<string, mixed>
      */
-    private function player(PlayerState $player): array
+    private function player(PlayerState $player, bool $isHiddenOpponent): array
     {
         $pawns = [];
 
         foreach ($player->pawns as $pawn => $progress) {
+            $hidden = $isHiddenOpponent && $progress !== null && $progress < GameRules::HOME;
             $pawns[] = [
                 'pawn' => $pawn,
                 'character' => GameRules::CHARACTERS[$pawn],
-                'progress' => $progress,
-                'shielded' => ArcaneShield::covers($player, $pawn),
+                'progress' => $hidden ? null : $progress,
+                'shielded' => !$hidden && ArcaneShield::covers($player, $pawn),
+                'hidden' => $hidden,
             ];
         }
 
@@ -85,6 +97,20 @@ final class GameView
             'cursed' => $player->cursed,
             'skipNext' => $player->skipNext,
             'pawns' => $pawns,
+        ];
+    }
+
+    /**
+     * Jour et nuit (règle 30).
+     *
+     * @return array{phase: string, round: int, roundsLeft: int}|null
+     */
+    private function clock(?RoundClock $clock): ?array
+    {
+        return $clock === null ? null : [
+            'phase' => $clock->phase()->value,
+            'round' => $clock->round,
+            'roundsLeft' => $clock->roundsLeft(),
         ];
     }
 
@@ -113,17 +139,22 @@ final class GameView
         }
 
         $remainingMs = $turn->deadlineMs - $nowMs;
-        // Les cartes jouables révèlent la main : seulement pour le joueur actif.
-        $cards = $state->activePlayer()->id === $viewerId ? $state->cards() : [];
+        $isActive = $state->activePlayer()->id === $viewerId;
+        // Les cartes jouables révèlent la main : seulement pour le joueur actif. La
+        // nuit, ses déplacements et ses pouvoirs aussi : ils diraient où sont ses personnages.
+        $cards = $isActive ? $state->cards() : [];
+        $isSecret = $state->isNight() && !$isActive;
+        $moves = $isSecret ? [] : $state->moves();
+        $powers = $isSecret ? [] : $state->powers();
 
         return [
             'playerId' => $state->activePlayer()->id,
             'step' => $state->turn->step->value,
             'face' => $state->turn->face,
             'sixesInARow' => $state->turn->sixesInARow,
-            'moves' => array_map($this->move(...), $state->moves()),
+            'moves' => array_map(fn (Move $move) => $this->move($move, $state->isNight()), $moves),
             'powerUsed' => $state->turn->powerUsed,
-            'powers' => array_map($this->power(...), $state->powers()),
+            'powers' => array_map($this->power(...), $powers),
             'cardPlayed' => $turn->cardPlayed,
             'cards' => array_map($this->card(...), $cards),
             'loadedFace' => $turn->loadedFace,
@@ -137,17 +168,20 @@ final class GameView
     /**
      * Aperçu d'un déplacement permis : le navigateur l'affiche sans le recalculer.
      *
+     * @param bool $isNight la nuit, tous les adversaires du circuit sont cachés : aucune
+     *        capture n'est annoncée (capture surprise, règle 33)
      * @return array<string, mixed>
      */
-    private function move(Move $move): array
+    private function move(Move $move, bool $isNight): array
     {
         return [
             'pawn' => $move->pawn,
             'to' => $move->to,
             'bounced' => $move->bounced,
             'trot' => $move->trot,
+            'shadow' => $move->shadow,
             'jump' => $move->jump,
-            'captured' => $move->captured,
+            'captured' => $isNight ? [] : $move->captured,
         ];
     }
 
@@ -158,6 +192,10 @@ final class GameView
      */
     private function power(PowerOption $option): array
     {
+        // Coup de bouclier à l'aveugle (règle 35) : aucune cible, un côté à choisir.
+        $sides = array_map(fn (Side $side) => $side->value, Side::cases());
+        $blind = $option->blind ? ['blind' => true, 'sides' => $sides] : [];
+
         return [
             'power' => $option->power->value,
             'pawn' => $option->pawn,
@@ -169,7 +207,7 @@ final class GameView
                 'captured' => $target->captured,
                 'resisted' => $target->resisted,
             ], $option->targets),
-        ];
+        ] + $blind;
     }
 
     /**

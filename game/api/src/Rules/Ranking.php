@@ -46,6 +46,7 @@ final class Ranking
 
         $state->status = GameStatus::Finished;
         $state->turn = null;
+        $state->clock = null;
 
         return new GameEvent(EventType::GameOver, $winnerId);
     }

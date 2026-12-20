@@ -7,6 +7,8 @@
 // fermé au départ ; le framework ne touche pas à `open`, il reste donc comme on l'a laissé.
 
 import { Icon } from "../board/icons.js";
+import { SHADOW_BONUS } from "../config/constants.js";
+import { plural } from "../utils/words.js";
 
 const picture = (className, children, icon) =>
   ({ tag: "span", props: { class: `traits__picture ${className}`, dataIcon: icon, "aria-hidden": "true" }, children });
@@ -39,7 +41,14 @@ const TRAITS = [
   {
     image: blockade,
     name: "Blocage",
-    text: "les adversaires ne peuvent ni s'arrêter ni passer sur une case du circuit tenue par deux héros du même joueur.",
+    text: "les adversaires ne peuvent ni s'arrêter ni passer sur une case du circuit tenue par deux héros du même joueur. "
+      + "La nuit, un blocage adverse ne bloque pas.",
+  },
+  {
+    image: character("thief"),
+    name: "Voleur, marche ombragée",
+    text: `les pièges ne lui font rien. La nuit, il avance de ${plural(SHADOW_BONUS, "case")} de plus sur le circuit, `
+      + "si c'est possible (pas avec un Dé pipé).",
   },
 ];
 
@@ -53,18 +62,20 @@ const POWERS = [
     image: character("knight"),
     name: "Chevalier, coup de bouclier",
     text: "avant le lancer, il repousse de 3 cases un adversaire juste devant ou derrière lui. "
-      + "Le repoussé capture qui il rejoint, sauf sur une étoile ou un départ.",
+      + "Le repoussé capture qui il rejoint, sauf sur une étoile ou un départ. La nuit, il frappe à l'aveugle, "
+      + "devant ou derrière : un adversaire non protégé sur cette case recule, mais vous ne savez pas si vous avez touché.",
   },
   {
     image: character("mage"),
     name: "Mage, échange téléporté",
-    text: "avant le lancer, il échange sa place avec un héros à 10 cases ou moins, allié ou adverse, sans capture.",
+    text: "avant le lancer, il échange sa place avec un héros à 10 cases ou moins, allié ou adverse, sans capture. "
+      + "La nuit, seulement avec vos héros.",
   },
   {
     image: character("thief"),
     name: "Voleur, vol à la tire",
     text: "avant le lancer, si vous avez moins de 4 cartes, il prend une carte au hasard à un adversaire "
-      + "dont un héros est à 4 cases ou moins. Seuls son joueur et le volé voient laquelle.",
+      + "dont un héros est à 4 cases ou moins. Seuls son joueur et le volé voient laquelle. Impossible la nuit.",
   },
 ];
 

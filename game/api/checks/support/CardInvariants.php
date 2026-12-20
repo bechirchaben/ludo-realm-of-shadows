@@ -158,13 +158,15 @@ final class CardInvariants
     }
 
     /**
+     * La nuit, aucune cible : la Poussée de force vise un adversaire (règle 34).
+     *
      * @return list<array{int, int, int}>
      */
     private function pushTargets(GameState $state): array
     {
         $targets = [];
 
-        foreach ($state->players as $seat => $player) {
+        foreach (BoardModel::isNight($state) ? [] : $state->players as $seat => $player) {
             foreach ($player->pawns as $pawn => $progress) {
                 $isTarget = $seat !== $state->turn->seat
                     && $progress !== null && $progress <= 54
@@ -182,7 +184,8 @@ final class CardInvariants
 
     /**
      * Cases où ce joueur peut poser un piège : ni protégées, ni occupées par un
-     * personnage, ni déjà piégées PAR LUI. Les pièges des autres ne comptent pas.
+     * personnage (la nuit, seulement par les siens), ni déjà piégées PAR LUI. Les
+     * pièges des autres ne comptent pas.
      *
      * @return list<int>
      */
@@ -191,7 +194,9 @@ final class CardInvariants
         $taken = self::SAFE_SQUARES;
 
         foreach ($state->players as $seat => $player) {
-            foreach ($player->pawns as $progress) {
+            $isSeen = !BoardModel::isNight($state) || $player->id === $playerId;
+
+            foreach ($isSeen ? $player->pawns : [] as $progress) {
                 if ($progress !== null && $progress <= 54) {
                     $taken[] = $this->square($seat, $progress);
                 }

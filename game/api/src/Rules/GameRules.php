@@ -109,6 +109,13 @@ final class GameRules
     /** Cases protégées : les départs et les étoiles, comptés depuis n'importe quel départ. */
     public const array SAFE_SQUARES = [0, 9, 14, 23, 28, 37, 42, 51];
 
+    // Tour Nocturne (règles 30 à 37)
+    /** Tours complets de jour, puis de nuit, en boucle. */
+    public const int DAY_ROUNDS = 5;
+    public const int NIGHT_ROUNDS = 2;
+    /** Marche de l'ombre : la nuit, le Voleur avance de ce nombre de cases en plus. */
+    public const int SHADOW_BONUS = 2;
+
     // Temps
     public const int TURN_DURATION_MS = 60_000;
 }

@@ -37,6 +37,16 @@ export function placeOf(campId, pawn, progress) {
   return circuitPlace((campIndex * CELLS_PER_CAMP + progress) % CIRCUIT_LENGTH);
 }
 
+/**
+ * Case juste derrière un personnage du circuit, sur le circuit commun : sur sa case de
+ * départ (0), c'est la case d'avant, la dernière du camp précédent.
+ */
+export function placeBehind(campId, pawn, progress) {
+  if (progress > 0) return placeOf(campId, pawn, progress - 1);
+  const campIndex = CAMPS.findIndex((camp) => camp.id === campId);
+  return circuitPlace((campIndex * CELLS_PER_CAMP + CIRCUIT_LENGTH - 1) % CIRCUIT_LENGTH);
+}
+
 /** Numéro d'une case du couloir : 1 à 6, la dernière étant l'arrivée. */
 export const homeNumber = (progress) => progress - HOME_FRONT;
 

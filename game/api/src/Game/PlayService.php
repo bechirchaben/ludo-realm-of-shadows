@@ -60,7 +60,7 @@ final class PlayService
             // L'ordre de ces contrôles est fixé par le contrat.
             try {
                 $this->engine->requirePlaying($game->state);
-                $action = ActionInput::fromBody($body);
+                $action = ActionInput::fromBody($body, $game->state->isNight());
                 $this->engine->requireTurnOf($game->state, $player->playerId);
 
                 if ($action->version !== $game->version) {
@@ -126,8 +126,9 @@ final class PlayService
                 $playerId,
                 $action->power,
                 $action->pawn,
-                $action->target['playerId'],
-                $action->target['pawn'],
+                $action->target['playerId'] ?? null,
+                $action->target['pawn'] ?? null,
+                $action->side,
             ),
             ActionInput::CARD => $this->engine->card($game->state, $playerId, new CardPlay(
                 $action->card,

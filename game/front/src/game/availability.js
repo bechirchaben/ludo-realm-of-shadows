@@ -8,6 +8,8 @@
 
 import { HAND_MAX, HOME_FRONT } from "../config/constants.js";
 import { findCard } from "../cards/cardList.js";
+import { NIGHT_REASON } from "../night/nightMessages.js";
+import { isNight } from "../night/nightResponse.js";
 import { isMyTurn, me, pawnOf } from "./gameState.js";
 
 export const REASONS = Object.freeze({
@@ -22,6 +24,7 @@ export const REASONS = Object.freeze({
   powerUsed: "pouvoir du tour déjà utilisé",
   handFull: `main pleine (${HAND_MAX}\u00a0cartes)`,
   noPowerTarget: "aucune cible à portée",
+  night: NIGHT_REASON, // vise un héros adverse : refusé la nuit (règle 34)
 });
 
 /**
@@ -51,6 +54,7 @@ export function cardReason(game, cardId) {
   const rolled = rollState(game);
   if (rolled === "yes") return REASONS.afterRoll;
   if (cardId === "doubleSprint" && turn.bonus) return REASONS.bonusTurn;
+  if (isNight(game) && findCard(cardId)?.choice === "pawn") return REASONS.night;
   // Sans certitude sur le lancer, « aucune cible » pourrait être faux : raison neutre.
   if (rolled === "unsure") return REASONS.notNow;
   return findCard(cardId)?.kind === "attack" ? REASONS.noCardTarget : REASONS.notNow;
@@ -72,6 +76,7 @@ export function powerReason(game, pawn, powerId) {
   if (turn.powerUsed) return REASONS.powerUsed;
   const rolled = rollState(game);
   if (rolled === "yes") return REASONS.afterRoll;
+  if (powerId === "steal" && isNight(game)) return REASONS.night;
   if (powerId === "steal" && game.hand.length >= HAND_MAX) return REASONS.handFull;
   return rolled === "unsure" ? REASONS.notNow : REASONS.noPowerTarget;
 }

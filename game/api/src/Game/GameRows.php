@@ -7,6 +7,7 @@ namespace Ludo\Game;
 use Ludo\Rules\Cards\Card;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
+use Ludo\Rules\Night\RoundClock;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Traps\Trap;
 use Ludo\Rules\Turn;
@@ -59,6 +60,7 @@ final class GameRows
             $game['deck'] === null ? null : self::cards($game['deck']),
             $game['discard'] === null ? [] : self::cards($game['discard']),
             self::traps($game['traps']),
+            $game['clock_round'] === null ? null : new RoundClock($game['clock_round'], $game['clock_first_seat']),
         );
     }
 

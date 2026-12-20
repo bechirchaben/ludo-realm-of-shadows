@@ -16,7 +16,8 @@ use Ludo\Rules\PushBack;
  * circuit, à n'importe quelle distance, recule de 2 cases. Même règle que le Coup
  * de bouclier (voir PushBack) : jamais derrière sa case de départ, il capture sur
  * sa case d'arrivée (sauf case protégée, sauf Chevalier), aucune relance. Pas sur
- * un personnage posé sur une case protégée ni protégé par son Mage.
+ * un personnage posé sur une case protégée ni protégé par son Mage. Impossible la
+ * nuit (règle 34) : elle n'est alors jamais proposée.
  */
 final class ForcePush
 {
@@ -47,6 +48,11 @@ final class ForcePush
      */
     public static function attempt(GameState $state, ?PlayerState $target, ?int $pawn): CardTarget|string
     {
+        // Avant tout autre contrôle : le refus ne doit rien dire de la cible.
+        if ($state->isNight()) {
+            return 'La Poussée de force est impossible la nuit.';
+        }
+
         if ($target === null || !array_key_exists($pawn, $target->pawns)) {
             return "Le personnage visé n'existe pas.";
         }

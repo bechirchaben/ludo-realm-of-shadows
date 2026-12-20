@@ -7,6 +7,7 @@ namespace Ludo\Rules\Powers;
 use Ludo\Rules\Board;
 use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
+use Ludo\Rules\Night\BlindBash;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Protection;
 use Ludo\Rules\RuleException;
@@ -17,6 +18,10 @@ use Ludo\Rules\TurnStep;
  * seul endroit où ils sont calculés : l'aperçu envoyé au joueur (turn.powers), le
  * contrôle de sa demande et le pouvoir joué viennent tous d'ici, comme MoveFinder
  * pour les déplacements.
+ *
+ * La nuit (règle 34), un pouvoir ne vise jamais un personnage adverse : pas de Vol,
+ * l'Échange seulement avec ses propres personnages, et le Coup de bouclier se
+ * donne à l'aveugle (voir BlindBash).
  */
 final class PowerFinder
 {
@@ -24,7 +29,8 @@ final class PowerFinder
      * Pouvoirs utilisables maintenant par le joueur actif : seulement pendant
      * « roll », avant le premier lancer du tour, si aucun pouvoir n'a servi.
      *
-     * @return list<PowerOption> dans l'ordre des personnages ; seulement ceux qui ont une cible
+     * @return list<PowerOption> dans l'ordre des personnages ; seulement ceux qui ont une
+     *         cible, sauf le Coup de bouclier à l'aveugle de la nuit
      */
     public static function available(GameState $state): array
     {
@@ -38,6 +44,13 @@ final class PowerFinder
         $options = [];
 
         foreach (Power::cases() as $power) {
+            // La nuit, le Coup de bouclier n'a pas de cible : on frappe à l'aveugle.
+            if ($power === Power::ShieldBash && $state->isNight()) {
+                $blind = BlindBash::option($player);
+                array_push($options, ...($blind === null ? [] : [$blind]));
+                continue;
+            }
+
             $targets = [];
 
             // Cibles dans l'ordre des places, puis des personnages.
@@ -111,6 +124,11 @@ final class PowerFinder
         $isOpponent = $target->seat !== $player->seat;
         $from = $player->pawns[$pawn];
         $targetFrom = $target->pawns[$targetPawn];
+
+        // La nuit, avant tout autre contrôle : le refus ne doit rien dire de sa case.
+        if ($isOpponent && $state->isNight()) {
+            return ucfirst("{$power->label()} sur un adversaire est impossible la nuit.");
+        }
 
         if (!Board::isOnCircuit($from)) {
             return ucfirst("{$power->characterLabel()} doit être sur le circuit pour utiliser son pouvoir.");

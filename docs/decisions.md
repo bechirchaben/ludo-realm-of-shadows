@@ -171,6 +171,30 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-19 — Tour Nocturne, partie 5a
+
+- **Besoin** (Florian) : la section 6 du PDF (nuit tous les 5 tours, 2 tours, Voleur invisible et plus rapide) avec sa
+  version du 11/12 (chacun ne voit que ses héros).
+- **Décisions de Florian** (19/12/2026, **à valider par Bach et @OTCHO00**) : en deux parties (5a : la nuit ; 5b : Paquet
+  Sombre, Éclipse, pièges de la nuit) ; 5 tours de jour puis 2 de nuit, en boucle ; la nuit, un blocage adverse ne bloque
+  pas ; capture surprise ; pouvoirs et cartes visant un héros adverse impossibles la nuit ; Coup de bouclier **à
+  l'aveugle** (idée de Florian : toujours permis, devant ou derrière au choix, un seul héros repoussé, tiré au hasard,
+  protégé = raté, et le Chevalier ne sait jamais s'il a touché) ; Voleur +2 cases la nuit ; on voit toujours les écuries,
+  les arrivées, les lancers et les cartes jouées.
+- **Choix de l'agent principal, confirmés par Florian le 20/12/2026** : pas de bonus du Voleur avec un Dé pipé (même
+  logique que le trot) ; la nuit, on peut poser un piège là où se cache peut-être un adversaire (sinon la liste des cases
+  le révélerait). L'adversaire déjà sur la case ne le déclenche pas : il faut s'y arrêter après un lancer.
+- **Pourquoi** : la nuit devient risquée sans que le serveur envoie jamais une position cachée.
+- **Code** : la nuit, le serveur prépare une version de chaque événement par joueur, rangée dans `actions.secret`
+  (`views`) ; la colonne `data` ne garde que la plus cachée. La migration `20261219_1800_night_clock.sql` écrit en dur
+  5 jours et 2 nuits (cycle de 7) dans ses contraintes : changer `GameRules::DAY_ROUNDS` ou `NIGHT_ROUNDS` demande une
+  nouvelle migration.
+- **Limite connue** : le serveur n'envoie jamais une position cachée, mais on peut parfois la **déduire** (positions
+  connues à la tombée de la nuit, lancers visibles, trajets prévisibles sans blocage). Exemple : Bob n'a qu'un héros sur
+  le circuit, en case 20, et fait 3 : il est en 23. À trancher avec Florian (par exemple cacher la face la nuit).
+- **Écarté** : tout faire d'un coup ; blocages qui bloquent la nuit (le refus révélerait l'adversaire) ; pouvoirs à
+  l'aveugle avec liste de cibles ; pas de capture la nuit ; une seule nuit par partie.
+
 ## 2026-12-19 — Pas de trot avec le Dé pipé
 
 - **Besoin** (Florian) : avec le Dé pipé, on choisit exactement de combien on avance ; le trot du Cheval l'empêchait

@@ -11,9 +11,10 @@ use Ludo\Rules\Cards\CardPlay;
 use Ludo\Rules\Cards\CursedRoll;
 use Ludo\Rules\Cards\Deck;
 use Ludo\Rules\Cards\LoadedDice;
+use Ludo\Rules\Night\NightEvents;
+use Ludo\Rules\Night\Side;
 use Ludo\Rules\Powers\Power;
 use Ludo\Rules\Powers\PowerEffect;
-use Ludo\Rules\Powers\PowerFinder;
 use Ludo\Rules\Traps\TrapTrigger;
 
 /**
@@ -87,8 +88,8 @@ final class GameEngine
         $next->lastRollFace = $face;
 
         $isCancelled = $turn->sixesInARow === GameRules::MAX_SIXES_IN_A_ROW;
-        // Un saut du Cheval compte comme un déplacement possible ; pas de trot avec
-        // la face d'un Dé pipé.
+        // Un saut du Cheval compte comme un déplacement possible ; ni trot ni Marche
+        // de l'ombre avec la face d'un Dé pipé.
         $canMove = MoveFinder::all($next, $next->activePlayer(), $face, !$turn->powerUsed, $loadedFace === null) !== [];
 
         $event = new GameEvent(EventType::Rolled, $playerId, [
@@ -151,7 +152,9 @@ final class GameEngine
         $canRollAgain = $turn->faceGivesExtraRoll() || $move->captured !== [];
         $extraRoll = !$hasFinished && $trap?->endsTurn() !== true && $canRollAgain;
 
-        $events = [new GameEvent(EventType::Moved, $playerId, $move->eventData($extraRoll))];
+        // La nuit, chaque joueur reçoit sa version du déplacement (règle 33).
+        $moved = new GameEvent(EventType::Moved, $playerId, $move->eventData($extraRoll));
+        $events = [NightEvents::veil($next, $moved)];
 
         // Une capture par un déplacement fait piocher une carte en plus.
         if ($move->captured !== []) {
@@ -160,7 +163,7 @@ final class GameEngine
 
         // Le piège agit après le déplacement, ses captures et sa carte de capture.
         if ($trap !== null) {
-            $events[] = TrapTrigger::spring($next, $player, $pawn, $trap);
+            $events[] = NightEvents::veil($next, TrapTrigger::spring($next, $player, $pawn, $trap));
         }
 
         if ($hasFinished) {
@@ -186,21 +189,23 @@ final class GameEngine
     /**
      * Coup de bouclier, Échange ou Vol, avant le premier lancer du tour. L'étape et
      * le minuteur ne changent pas : le joueur lance ensuite le dé, comme d'habitude.
+     * La nuit, le Coup de bouclier frappe à l'aveugle d'un côté ($side), sans cible.
      */
     public function power(
         GameState $state,
         int $playerId,
         Power $power,
         int $pawn,
-        int $targetPlayerId,
-        int $targetPawn,
+        ?int $targetPlayerId,
+        ?int $targetPawn,
+        ?Side $side = null,
     ): Outcome {
         $this->requireBeforeFirstRoll($state, $playerId, 'Un pouvoir se joue avant le premier lancer du tour.');
 
         $next = $state->copy();
-        $result = PowerFinder::one($next, $power, $pawn, $targetPlayerId, $targetPawn);
+        $event = PowerEffect::play($next, $power, $pawn, $targetPlayerId, $targetPawn, $side, $this->random);
 
-        return new Outcome($next, [PowerEffect::apply($next, $power, $pawn, $result, $this->random)]);
+        return new Outcome($next, [$event]);
     }
 
     /**

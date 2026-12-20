@@ -17,6 +17,7 @@ import {
 import { CARD_EVENT_READERS, readDeck, readHand, readPlayerCards, readTurnCards } from "../cards/cardResponse.js";
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
 import { readPowerEvent, readPowers } from "../powers/powerResponse.js";
+import { NIGHT_EVENT_READERS, readClock, readHidden } from "../night/nightResponse.js";
 import { readSkipNext, readTraps, TRAP_EVENT_READERS } from "../traps/trapResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 import { areDistinct, arePawnRefs, expect, isPawn, readPawnRefs } from "./readHelpers.js";
@@ -27,11 +28,17 @@ const isText = (value) => typeof value === "string" && value.length > 0;
 const isDuration = (value) => Number.isFinite(value) && value >= 0;
 const isKnown = (list, id) => list.some((item) => item.id === id);
 
-/** Personnage ; `shielded` : protégé par la Protection arcanique d'un Mage (règle 15). */
+/**
+ * Personnage ; `shielded` : protégé par la Protection arcanique d'un Mage (règle 15) ;
+ * `hidden` : adversaire caché par la nuit, sur le circuit ou dans son couloir (règle 31),
+ * sans position ni protection connues.
+ */
 function readPawn(pawn) {
   expect(isObject(pawn) && isPawn(pawn.pawn) && isKnown(CHARACTERS, pawn.character)
     && isProgress(pawn.progress) && isBoolean(pawn.shielded), "personnage");
-  return { pawn: pawn.pawn, character: pawn.character, progress: pawn.progress, shielded: pawn.shielded };
+  const hidden = readHidden(pawn.hidden);
+  expect(!hidden || (pawn.progress === null && !pawn.shielded), "personnage caché");
+  return { pawn: pawn.pawn, character: pawn.character, progress: pawn.progress, shielded: pawn.shielded, hidden };
 }
 
 function readPlayer(player) {
@@ -47,14 +54,14 @@ function readPlayer(player) {
 
 /**
  * Déplacement permis : l'écran montre cet aperçu, il ne calcule pas les règles.
- * `jump` : le Cheval utilise son Saut d'obstacle, donc le pouvoir du tour.
+ * `jump` : le Cheval utilise son Saut d'obstacle, donc le pouvoir du tour ;
+ * `shadow` : le Voleur avance de 2 cases de plus, la nuit (absent : faux).
  */
 function readMove(move) {
-  expect(isObject(move) && isPawn(move.pawn) && isInteger(move.to, 0, FINISH_PROGRESS)
-    && isBoolean(move.bounced) && isBoolean(move.trot) && isBoolean(move.jump)
-    && arePawnRefs(move.captured), "déplacement permis");
-  const { pawn, to, bounced, trot, jump, captured } = move;
-  return { pawn, to, bounced, trot, jump, captured: readPawnRefs(captured) };
+  const { pawn, to, bounced, trot, shadow = false, jump, captured } = move ?? {};
+  expect(isObject(move) && isPawn(pawn) && isInteger(to, 0, FINISH_PROGRESS)
+    && [bounced, trot, shadow, jump].every(isBoolean) && arePawnRefs(captured), "déplacement permis");
+  return { pawn, to, bounced, trot, shadow, jump, captured: readPawnRefs(captured) };
 }
 
 /**
@@ -99,7 +106,38 @@ export function readGame(game) {
   const { id, code, status, version, you, hostId, rematch } = game;
   return {
     id, code, status, version, you, hostId, rematch, players, turn, lastRoll: readLastRoll(game.lastRoll),
-    hand, traps: readTraps(game.traps), deck: readDeck(game.deck, status),
+    hand, traps: readTraps(game.traps), deck: readDeck(game.deck, status), clock: readClock(game.clock),
+  };
+}
+
+// Les événements d'avant les traits des héros n'ont ni trot, ni extraRoll, ni resisted ;
+// ceux d'avant les pouvoirs n'ont pas jump ; ceux d'avant la nuit n'ont ni shadow ni hidden.
+function readMoved({
+  pawn, from, to, bounced, trot = false, shadow = false, jump = false, captured, resisted = [], arrived,
+  extraRoll = false, hidden = false,
+}) {
+  const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
+    && [bounced, trot, shadow, jump, arrived, extraRoll, hidden].every(isBoolean)
+    && arePawnRefs(captured) && arePawnRefs(resisted);
+  if (!valid) return null;
+  return {
+    pawn, from, to, bounced, trot, shadow, jump, arrived, extraRoll, hidden: false,
+    captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
+  };
+}
+
+/**
+ * Déplacement d'un adversaire caché par la nuit (règle 33) : ni personnage, ni trajet,
+ * sauf s'il arrive (`pawn` et `to` 60 sont alors donnés). Les captures restent dites.
+ */
+function readHiddenMove({ pawn, from, to, captured, resisted = [], arrived, extraRoll = false }) {
+  const where = arrived === true ? isPawn(pawn) && to === FINISH_PROGRESS : pawn === null && to === null;
+  const valid = where && from === null && isBoolean(arrived) && isBoolean(extraRoll)
+    && arePawnRefs(captured) && arePawnRefs(resisted);
+  if (!valid) return null;
+  return {
+    pawn, from, to, bounced: false, trot: false, shadow: false, jump: false, arrived, extraRoll, hidden: true,
+    captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
   };
 }
 
@@ -115,23 +153,11 @@ const EVENT_READERS = Object.freeze({
   // Le nom est dans l'événement : parti de la salle d'attente, le joueur n'est plus
   // dans `players`, et il n'a pas de rang.
   left: ({ name, rank }) => (isText(name) && (rank === null || isRank(rank)) ? { name, rank } : null),
-  // Les événements d'avant les traits des héros n'ont ni trot, ni extraRoll, ni resisted ;
-  // ceux d'avant les pouvoirs n'ont pas jump.
-  moved: ({
-    pawn, from, to, bounced, trot = false, jump = false, captured, resisted = [], arrived, extraRoll = false,
-  }) => {
-    const valid = isPawn(pawn) && isProgress(from) && isInteger(to, 0, FINISH_PROGRESS)
-      && [bounced, trot, jump, arrived, extraRoll].every(isBoolean)
-      && arePawnRefs(captured) && arePawnRefs(resisted);
-    if (!valid) return null;
-    return {
-      pawn, from, to, bounced, trot, jump, arrived, extraRoll,
-      captured: readPawnRefs(captured), resisted: readPawnRefs(resisted),
-    };
-  },
+  moved: (event) => (event.hidden === true ? readHiddenMove(event) : readMoved(event)),
   powerUsed: readPowerEvent,
   ...CARD_EVENT_READERS,
   ...TRAP_EVENT_READERS,
+  ...NIGHT_EVENT_READERS,
 });
 
 /**

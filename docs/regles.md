@@ -11,7 +11,8 @@ proposées dans le document « Règles du jeu : décisions à trancher » (numé
 | 2 | Pouvoirs des héros (un par tour) | Fait (17/12/2026) |
 | 3 | Cartes Jour, Vol à la tire du Voleur | Fait (18/12/2026) |
 | 4 | Pièges (cartes Fosse piégée et Case à pics) | Fait (18/12/2026) |
-| 5 | Tour Nocturne et cartes Nuit | À faire |
+| 5a | Tour Nocturne : la nuit, ce qu'on voit, le Voleur | Fait (20/12/2026) |
+| 5b | Paquet Sombre, carte Éclipse, pièges de la nuit | À faire |
 
 ## Le but
 
@@ -103,6 +104,36 @@ Deux cartes du paquet Jour (décisions de Florian du 18/12/2026) se **posent sur
 - Un piège qui fonctionne disparaît et sa carte va dans la défausse. Tout le monde voit alors ce qui s'est passé. Si
   celui qui l'a posé quitte la partie ou a rentré ses 4 héros, ses pièges disparaissent aussi.
 - Le paquet passe à **15 cartes**.
+
+## Tour Nocturne
+
+Décisions de Florian (19/12/2026), **à valider par Bach et @OTCHO00**.
+
+- **Rythme** : 5 tours complets de jour, puis 2 tours complets de nuit, et ainsi de suite. Un tour complet est fini quand
+  chaque joueur encore en jeu a joué une fois (un tour sauté par une Fosse compte ; le tour en plus d'un Sprint double ne
+  compte pas). Le passage du jour à la nuit, et retour, est annoncé à tout le monde. Un compteur dit dans combien de tours
+  la nuit arrive, ou combien de tours de nuit il reste.
+- **Ce qu'on voit la nuit** : le plateau devient sombre avec des chemins néon. Chacun ne voit **que ses propres héros**
+  sur le circuit et dans les couloirs. On voit toujours les écuries et les arrivées de tout le monde, les lancers de dé,
+  les cartes jouées et le nombre de cartes en main. On ne sait pas quel héros un adversaire a déplacé (« Bob déplace un
+  héros. »). Le serveur n'envoie jamais ce qui est caché.
+- **Blocages** : la nuit, un blocage adverse **ne bloque pas** : on peut le traverser et s'y arrêter.
+- **Capture surprise** : si votre héros s'arrête sur une case où se cache un adversaire, il le capture comme de jour (sauf
+  sur une étoile ou un départ, sauf l'armure du Chevalier). Le bouton ne l'annonce pas à l'avance : on le découvre après.
+- **Pouvoirs et cartes qui visent un héros adverse** : impossibles la nuit (Poussée de force, Vol à la tire, Échange avec
+  un adversaire). L'Échange avec un de vos héros reste permis, comme le Lancer maudit (il vise un joueur).
+- **Coup de bouclier à l'aveugle** : la nuit, le Chevalier peut toujours frapper, **devant ou derrière** (au choix). S'il
+  y a un héros adverse non protégé sur la case, il recule de 3 cases comme de jour (s'il y en a plusieurs, un seul, tiré
+  au hasard). Un héros protégé (étoile, départ, Protection du Mage) n'est pas repoussé. Le coup compte comme le pouvoir
+  du tour, même dans le vide. **Celui qui frappe ne sait jamais** s'il a touché, raté ou frappé un héros protégé ; seul le
+  joueur repoussé le sait. (Si le repoussé capture quelqu'un en retombant, le héros capturé retourne à son écurie, qui
+  reste visible : un joueur attentif peut le deviner.)
+- **Voleur** : la nuit, sur le circuit, il avance de **2 cases de plus** à chaque déplacement, si c'est possible (sinon,
+  normalement). La face reste celle du dé (un 4 qui avance de 6 ne perce pas l'armure). Pas de bonus avec un Dé pipé,
+  comme le trot du Cheval.
+- **Pièges** : ils marchent comme de jour. Vous pouvez poser un piège sur une case où se cache peut-être un adversaire
+  (vous ne le voyez pas).
+- Tout le reste ne change pas : dé, 6, sortie, armure, étoiles, Protection du Mage, Dé pipé, Sprint double, minuteur de 60 s.
 
 ## Arrivée
 

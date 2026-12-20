@@ -251,6 +251,18 @@ final class HttpWorld
         $this->db->run('UPDATE games SET turn_deadline_ms = ? WHERE id = ?', [$deadline, $gameId]);
     }
 
+    /**
+     * Met la partie à ce tour complet (6 : première nuit), ouvert par le joueur actif.
+     */
+    public function setClock(int $gameId, int $round): void
+    {
+        $phase = ($round - 1) % 7 < 5 ? 'day' : 'night';
+        $this->db->run(
+            'UPDATE games SET clock_round = ?, clock_phase = ?, clock_first_seat = turn_seat WHERE id = ?',
+            [$round, $phase, $gameId],
+        );
+    }
+
     public function countEvents(int $gameId, string $type): int
     {
         return $this->db->fetchOne(

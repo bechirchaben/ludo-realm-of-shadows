@@ -52,11 +52,17 @@ export const TRAP_EVENT_READERS = Object.freeze({
     if (card === null && square === null) return { card: null, square: null };
     return isTrapCard(card) && isSquare(square) ? { card, square } : null;
   },
-  // Visible de tous. `playerId` : la victime ; `ownerId` : celui qui l'avait posé.
-  trapTriggered: ({ ownerId, card, square, pawn, from, to, turnLost }) => {
-    const valid = isId(ownerId) && isTrapCard(card) && isSquare(square) && isPawn(pawn)
-      && isOnCircuit(from) && isOnCircuit(to) && to <= from && isBoolean(turnLost);
-    return valid ? { ownerId, card, square, pawn, from, to, turnLost } : null;
+  // Visible de tous. `playerId` : la victime ; `ownerId` : celui qui l'avait posé. La nuit,
+  // ni la case ni le héros ne sont dits aux autres joueurs (`hidden`, règle 33).
+  trapTriggered: ({ ownerId, card, square, pawn, from, to, turnLost, hidden = false }) => {
+    const known = isId(ownerId) && isTrapCard(card) && isBoolean(turnLost);
+    if (hidden === true) {
+      const valid = known && [square, pawn, from, to].every((value) => value === null);
+      return valid ? { ownerId, card, square, pawn, from, to, turnLost, hidden } : null;
+    }
+    const valid = known && hidden === false && isSquare(square) && isPawn(pawn)
+      && isOnCircuit(from) && isOnCircuit(to) && to <= from;
+    return valid ? { ownerId, card, square, pawn, from, to, turnLost, hidden } : null;
   },
   turnSkipped: () => ({}),
 });

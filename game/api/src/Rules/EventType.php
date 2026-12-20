@@ -15,6 +15,7 @@ enum EventType: string
     case CardPlayed = 'cardPlayed';
     case TrapSet = 'trapSet';
     case TrapTriggered = 'trapTriggered';
+    case PhaseChanged = 'phaseChanged';
     case TurnSkipped = 'turnSkipped';
     case DeckShuffled = 'deckShuffled';
     case BonusTurn = 'bonusTurn';
@@ -40,6 +41,8 @@ enum EventType: string
             // Un piège se déclenche et un tour est sauté sans que personne le demande.
             self::TrapTriggered,
             self::TurnSkipped,
+            // La nuit tombe et le jour se lève tout seuls.
+            self::PhaseChanged,
         ], true);
     }
 }

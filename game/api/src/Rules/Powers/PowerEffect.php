@@ -7,7 +7,11 @@ namespace Ludo\Rules\Powers;
 use Ludo\Rules\EventType;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
+use Ludo\Rules\Night\BlindBash;
+use Ludo\Rules\Night\NightEvents;
+use Ludo\Rules\Night\Side;
 use Ludo\Rules\Randomness;
+use Ludo\Rules\RuleException;
 
 /**
  * Applique un pouvoir déjà accepté par PowerFinder : les personnages changent de
@@ -16,6 +20,42 @@ use Ludo\Rules\Randomness;
  */
 final class PowerEffect
 {
+    /**
+     * Pouvoir demandé par le joueur actif (étape déjà contrôlée par le moteur) : la
+     * nuit, le Coup de bouclier frappe à l'aveugle d'un côté (BlindBash) ; sinon le
+     * pouvoir vise une cible (PowerFinder), et la nuit chaque joueur reçoit sa
+     * version de l'événement (Échange entre alliés).
+     *
+     * @param GameState $state copie de l'état, modifiée ici
+     * @throws RuleException ILLEGAL_POWER, avec la raison du refus
+     */
+    public static function play(
+        GameState $state,
+        Power $power,
+        int $pawn,
+        ?int $targetPlayerId,
+        ?int $targetPawn,
+        ?Side $side,
+        Randomness $random,
+    ): GameEvent {
+        $isBlind = $power === Power::ShieldBash && $state->isNight();
+
+        // L'API refuse déjà ces demandes (INVALID_ACTION) : ce contrôle protège le moteur.
+        if ($isBlind ? $side === null : $side !== null || $targetPlayerId === null || $targetPawn === null) {
+            throw new RuleException(RuleException::ILLEGAL_POWER, $isBlind
+                ? 'La nuit, le Coup de bouclier frappe devant ou derrière, sans cible.'
+                : 'Choisissez le personnage visé.');
+        }
+
+        if ($isBlind) {
+            return BlindBash::apply($state, $pawn, $side, $random);
+        }
+
+        $result = PowerFinder::one($state, $power, $pawn, $targetPlayerId, $targetPawn);
+
+        return NightEvents::veil($state, self::apply($state, $power, $pawn, $result, $random));
+    }
+
     /**
      * @param GameState $state copie de l'état, modifiée ici
      * @param int $pawn personnage qui utilise le pouvoir

@@ -44,6 +44,7 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
   let messages = [];
   let lineCount = 0;
   let hitShown = null; // dernier piège animé : il ne clignote pas en plus
+  let phase = null; // jour ou nuit au moment de l'événement raconté (null : celle de l'état reçu)
   let flashWait = null; // clignotement en attente de la fermeture de ma fenêtre (AbortController)
 
   function addToJournal(text) {
@@ -89,7 +90,8 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
    * échange, le Mage glisse en même temps à sa place. Puis les captures.
    */
   async function animatePower(event, game, signal) {
-    if (event.power === "steal") return; // Vol à la tire : personne ne bouge.
+    // Vol à la tire : personne ne bouge. La nuit, on ne voit pas qui bouge (`target` null).
+    if (event.power === "steal" || event.target === null) return;
     const moves = [{ ...event.target, progress: event.targetTo }];
     if (event.power === "swap") moves.push({ playerId: event.playerId, pawn: event.pawn, progress: event.to });
     await slideAll(moves, game, PAWN_POWER_MS, signal);
@@ -151,7 +153,8 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
 
     async animate(event, { game }, signal) {
       if (event.type === "rolled") await animateRoll(event.face, signal);
-      if (event.type === "moved" && findPlayer(game, event.playerId)) {
+      // Déplacement caché par la nuit : rien à montrer.
+      if (event.type === "moved" && !event.hidden && findPlayer(game, event.playerId)) {
         await animateMove(event, game, signal);
       }
       if (event.type === "powerUsed") await animatePower(event, game, signal);
@@ -162,13 +165,19 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
     report(event, { game }) {
       news.report(event, game);
       if (event.type === "trapTriggered" && event !== hitShown) flashTrap(event, game);
-      const message = describeEvent(event, game);
+      // Jour ou nuit : la nuit, une capture est une surprise (game/moveMessages.js).
+      if (event.type === "phaseChanged") {
+        phase = event.phase;
+        store.setState({ phaseNews: { phase: event.phase } });
+      }
+      const told = { ...event, night: (phase ?? shownGame?.clock?.phase ?? game.clock?.phase) === "night" };
+      const message = describeEvent(told, game);
       if (!message) return;
       addToJournal(message);
       if (event.type === "rematch") store.setState({ rematchNews: message });
       // Le fait marquant reste affiché aux tours suivants : sans la relance, déjà passée.
       if (isHighlight(event)) {
-        store.setState({ highlight: describeEvent({ ...event, extraRoll: false }, game) });
+        store.setState({ highlight: describeEvent({ ...told, extraRoll: false }, game) });
       }
       messages.push(message);
     },
@@ -190,6 +199,7 @@ export function createGameView({ store, controls, announce, setTitle, canAnimate
       ];
       messages = [];
       shownGame = game;
+      phase = null;
       const text = spoken.filter(Boolean).join(" ");
       if (text) announce(text);
       if (!isLatest) return;

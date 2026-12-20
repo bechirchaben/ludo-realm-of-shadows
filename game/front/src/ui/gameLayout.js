@@ -8,6 +8,8 @@ import { CardsHelp } from "../cards/cardsHelp.js";
 import { HandPanel } from "../cards/handPanel.js";
 import { DicePanel } from "../dice/dicePanel.js";
 import { LeaveButton, LeaveDialog } from "../game/leaveControl.js";
+import { NightHelp } from "../night/nightHelp.js";
+import { PhaseBanner } from "../night/phaseBanner.js";
 import { JournalPanel } from "../journal/journalPanel.js";
 import { WaitingPanel } from "../lobby/waitingPanel.js";
 import { PlayersPanel } from "../players/playersPanel.js";
@@ -97,7 +99,11 @@ export function GameLayout({ store, campId, actions }) {
             { tag: ResultBanner, props: result },
           ]),
           box("app__center", [
-            box("app__board-area", [{ tag: Board, props: board }, { tag: NoticeLine, props: selection }]),
+            box("app__board-area", [
+              { tag: PhaseBanner, props: { store } },
+              { tag: Board, props: board },
+              { tag: NoticeLine, props: selection },
+            ]),
             { tag: "p", props: { id: "board-help", class: "app__help" }, children: [BOARD_HELP] },
           ]),
           box("app__panels", [
@@ -112,6 +118,7 @@ export function GameLayout({ store, campId, actions }) {
               { tag: JournalPanel, props: { store } },
               { tag: TraitsHelp },
               { tag: CardsHelp },
+              { tag: NightHelp },
             ]),
           ]),
           { tag: LeaveButton, props: { store, onOpen: actions.openLeave } },

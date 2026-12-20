@@ -1,10 +1,13 @@
 // Phrases d'un déplacement : son aperçu, sur le bouton du choix, et son récit, pour
 // le journal et les annonces. Module pur, vérifié par moveMessages.check.js. Elles
 // disent seulement ce que le serveur a écrit (docs/api.md : `turn.moves` et
-// l'événement `moved`) : aucune règle n'est recalculée ici.
+// l'événement `moved`) : aucune règle n'est recalculée ici. La nuit, le déplacement d'un
+// adversaire est caché (`hidden`) et une capture est une surprise (`night`, ajouté par
+// game/gameView.js : c'était la nuit quand il a eu lieu).
 
 import { homeNumber } from "../board/pawnPath.js";
 import { FINISH_PROGRESS, HOME_FRONT, HOME_PATH_START } from "../config/constants.js";
+import { SHADOW_NOTE, SHADOW_STORY } from "../night/nightMessages.js";
 import { capitalize, plural } from "../utils/words.js";
 import { findPlayer, me, pawnOf } from "./gameState.js";
 import { characterName, ownedName, ownedNames } from "./pawnNames.js";
@@ -33,7 +36,7 @@ function describePath(event) {
   if (event.bounced) return `${describeBounce(event)}.`;
   if (to === HOME_PATH_START) return "entre dans le couloir, case 1.";
   if (to > HOME_PATH_START) return `avance à la case ${homeNumber(to)} du couloir.`;
-  return `avance de ${plural(to - from, "case")}${event.trot ? " au trot" : ""}.`;
+  return `avance de ${plural(to - from, "case")}${event.trot ? " au trot" : ""}${event.shadow ? SHADOW_STORY : ""}.`;
 }
 
 /**
@@ -51,15 +54,28 @@ export function captureSentences(game, captured, resisted) {
   return sentences;
 }
 
+/** La nuit, une capture est une surprise, ex. « Il capture le Mage de Bob dans la nuit. » */
+function nightCaptures(game, captured, resisted) {
+  const surprise = captured.length > 0 ? [`Il capture ${ownedNames(game, captured)} dans la nuit.`] : [];
+  return [...surprise, ...captureSentences(game, [], resisted)];
+}
+
+/** Qui bouge : « Bob déplace un héros. » quand la nuit le cache (sauf une arrivée). */
+function describeMover(event, game) {
+  if (event.hidden && !event.arrived) return `${findPlayer(game, event.playerId).name} déplace un héros.`;
+  return `${capitalize(ownedName(game, event))} ${describePath(event)}`;
+}
+
 /**
  * Récit d'un déplacement : trajet, saut, capture, Chevalier qui résiste, relance.
- * @param {object} event événement `moved` lu par api/responses.js
+ * @param {object} event événement `moved` lu par api/responses.js (`night` : pendant la nuit)
  * @param {object} game état qui le suit ; celui qui joue en fait partie
  */
 export function describeMove(event, game) {
-  const sentences = [`${capitalize(ownedName(game, event))} ${describePath(event)}`];
+  const sentences = [describeMover(event, game)];
   if (event.jump) sentences.push(JUMP_SENTENCE);
-  sentences.push(...captureSentences(game, event.captured, event.resisted));
+  const captures = event.night ? nightCaptures : captureSentences;
+  sentences.push(...captures(game, event.captured, event.resisted));
   if (event.extraRoll) {
     const isYou = event.playerId === game.you;
     sentences.push(isYou ? "Vous relancez le dé." : `${findPlayer(game, event.playerId).name} relance.`);
@@ -69,7 +85,7 @@ export function describeMove(event, game) {
 
 // --- Aperçu ---
 
-function choiceAction(from, { to, bounced, trot }) {
+function choiceAction(from, { to, bounced, trot, shadow }) {
   if (from === null) return "sortir de l'écurie";
   if (bounced && from === HOME_FRONT) return `reculer de ${stepsBack(to)}`;
   if (bounced) {
@@ -79,7 +95,7 @@ function choiceAction(from, { to, bounced, trot }) {
   if (to === FINISH_PROGRESS) return `arriver à la case ${homeNumber(to)}`;
   if (to === HOME_PATH_START) return "entrer dans le couloir";
   if (to > HOME_PATH_START) return `aller à la case ${homeNumber(to)} du couloir`;
-  return `avancer de ${plural(to - from, "case")}${trot ? " (trot)" : ""}`;
+  return `avancer de ${plural(to - from, "case")}${trot ? " (trot)" : ""}${shadow ? SHADOW_NOTE : ""}`;
 }
 
 /**

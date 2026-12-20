@@ -31,6 +31,16 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Règles maison, étape 5a : Tour Nocturne** (19-20/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) :
+  5 tours complets de jour puis 2 de nuit, en boucle ; la nuit, chacun ne voit que ses héros sur le circuit et dans les
+  couloirs (le serveur n'envoie jamais les positions adverses : une version de chaque événement par joueur dans
+  `actions.secret`) ; blocages adverses qui ne bloquent pas, capture surprise, pouvoirs et cartes visant un adversaire
+  impossibles, Coup de bouclier à l'aveugle (devant ou derrière, sans savoir si on touche), Voleur +2 cases ; plateau
+  sombre néon, compteur, annonce « La nuit tombe ». Migration `20261219_1800_night_clock.sql`. Vérifié : 283 contrôles
+  des règles, 102 contrôles de l'API, contrôles de l'écran, relecture avec un oracle indépendant (180 parties, plus d'un
+  million de demandes comparées, aucune fuite), vraies parties sur Docker (3 631 actions, 50 nuits : chaque écran égal à
+  sa vue du serveur, aucune position cachée dans le JSON reçu ni dans la page, consoles vides). Pas vérifié : vrai
+  lecteur d'écran, vrai téléphone. Limite connue : une position cachée peut parfois se déduire (voir `docs/decisions.md`).
 - **Règles maison, étape 4 : pièges** (18/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) : cartes Fosse
   piégée et Case à pics (×2 chacune, paquet de 15) posées sur une case du plateau, visibles seulement par leur poseur ;
   déclenchées quand un adversaire s'y arrête après un lancer (pas le Voleur) ; la Fosse arrête le tour et fait sauter le
@@ -183,6 +193,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Problèmes connus
 
+- Plateau rétréci (environ 290 px) vu sur 2 photos « page entière » prises par les essais automatiques (20/12/2026),
+  jamais reproduit ensuite (35 310 mesures dans Edge, 208 photos). Probablement une photo prise pendant une remise en page.
+  Si un humain le voit dans Edge : noter s'il dure et relancer `mesure-vraie.mjs` (scratchpad).
 - **Attaques reçues onglet fermé** : un joueur qui ouvre un nouvel onglet ne voit pas le résumé des attaques reçues
   avant (la malédiction reste visible dans la liste des joueurs). **Raison « pas maintenant »** après une relance due à
   une capture : l'état ne dit pas si le joueur a déjà lancé ; un champ `turn.hasRolled` (déjà connu du serveur) le

@@ -6,6 +6,7 @@ namespace Ludo\Http;
 
 use Ludo\Rules\Cards\Card;
 use Ludo\Rules\GameRules;
+use Ludo\Rules\Night\Side;
 use Ludo\Rules\Powers\Power;
 
 /**
@@ -26,6 +27,9 @@ final class ActionInput
         self::CARD => ['type', 'version', 'card'],
     ];
 
+    /** La nuit, le Coup de bouclier frappe un côté au lieu de viser une cible (règle 35). */
+    private const array BLIND_BASH_FIELDS = ['type', 'version', 'power', 'pawn', 'side'];
+
     /** Champs en plus pour chaque carte, ni plus ni moins. */
     private const array CARD_FIELDS = [
         'loadedDice' => ['face'],
@@ -44,6 +48,7 @@ final class ActionInput
      * @param Power|null $power seulement pour l'action « power »
      * @param array{playerId: int, pawn?: int}|null $target personnage visé, ou joueur visé
      * @param Card|null $card seulement pour l'action « card », comme $face et $square
+     * @param Side|null $side seulement pour le Coup de bouclier de la nuit
      */
     private function __construct(
         public readonly string $type,
@@ -54,13 +59,15 @@ final class ActionInput
         public readonly ?Card $card = null,
         public readonly ?int $face = null,
         public readonly ?int $square = null,
+        public readonly ?Side $side = null,
     ) {
     }
 
     /**
      * @param array<mixed>|null $body corps JSON, null s'il est illisible
+     * @param bool $isNight la nuit, le Coup de bouclier demande « side » au lieu de « target »
      */
-    public static function fromBody(?array $body): self
+    public static function fromBody(?array $body, bool $isNight = false): self
     {
         $body ??= [];
         $type = $body['type'] ?? null;
@@ -70,7 +77,9 @@ final class ActionInput
         }
 
         $card = is_string($body['card'] ?? null) ? Card::tryFrom($body['card']) : null;
-        $expected = self::FIELDS[$type];
+        $power = is_string($body['power'] ?? null) ? Power::tryFrom($body['power']) : null;
+        $isBlindBash = $type === self::POWER && $power === Power::ShieldBash && $isNight;
+        $expected = $isBlindBash ? self::BLIND_BASH_FIELDS : self::FIELDS[$type];
         $allowed = $expected;
 
         if ($type === self::CARD && $card !== null) {
@@ -96,7 +105,6 @@ final class ActionInput
             $invalid[] = 'pawn';
         }
 
-        $power = is_string($body['power'] ?? null) ? Power::tryFrom($body['power']) : null;
         if (in_array('power', $expected, true) && $power === null) {
             $invalid[] = 'power';
         }
@@ -124,13 +132,18 @@ final class ActionInput
             $invalid[] = 'square';
         }
 
+        $side = is_string($body['side'] ?? null) ? Side::tryFrom($body['side']) : null;
+        if (in_array('side', $expected, true) && $side === null) {
+            $invalid[] = 'side';
+        }
+
         if ($invalid !== []) {
             throw ApiError::invalidAction($invalid);
         }
 
         $hasTarget = in_array('target', $expected, true);
 
-        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face, $square);
+        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face, $square, $side);
     }
 
     /**

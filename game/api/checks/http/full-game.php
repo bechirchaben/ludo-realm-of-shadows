@@ -32,6 +32,57 @@ $readBoard = function (array $state): array {
     return $board;
 };
 
+/** [progress, hidden] de chaque personnage, tels que le joueur les reçoit. */
+$readView = function (array $state): array {
+    $view = [];
+    foreach ($state['players'] as $player) {
+        $view[$player['id']] = array_map(fn (array $pawn) => [$pawn['progress'], $pawn['hidden']], $player['pawns']);
+    }
+
+    return $view;
+};
+
+/**
+ * Ce que ce joueur doit recevoir du plateau : la nuit, aucune position adverse du
+ * circuit ni des couloirs (règle 33) ; le jour, tout.
+ */
+$expectedView = function (array $board, array $state): array {
+    $isNight = ($state['clock']['phase'] ?? null) === 'night';
+    $view = [];
+    foreach ($board as $playerId => $pawns) {
+        foreach ($pawns as $pawn => $progress) {
+            $hidden = $isNight && $playerId !== $state['you'] && $progress !== null && $progress < 60;
+            $view[$playerId][$pawn] = [$hidden ? null : $progress, $hidden];
+        }
+    }
+
+    return $view;
+};
+
+/**
+ * La nuit, un autre joueur reçoit sa version du déplacement : ni personnage, ni
+ * trajet, sauf une arrivée (règle 33). Vérifie ce qui ne doit pas fuir et dit si
+ * l'événement était caché.
+ */
+$checkHiddenMove = function (Checker $check, array $own, array $seen): bool {
+    if ($seen['type'] !== 'moved' || !($seen['hidden'] ?? false)) {
+        return false;
+    }
+
+    $check->same(
+        [$own['type'], $own['version'], $own['playerId'], $own['arrived'], $own['extraRoll']],
+        [$seen['type'], $seen['version'], $seen['playerId'], $seen['arrived'], $seen['extraRoll']],
+        'déplacement de nuit : le même coup',
+    );
+    $check->same(
+        $own['arrived'] ? [$own['pawn'], null, 60] : [null, null, null],
+        [$seen['pawn'], $seen['from'], $seen['to']],
+        'déplacement de nuit : rien du trajet',
+    );
+
+    return true;
+};
+
 /** Joue le personnage le plus avancé : les parties sont plus courtes. */
 $choosePawn = function (array $state, array $board): int {
     $turn = $state['turn'];
@@ -48,6 +99,9 @@ foreach ([2, 3, 4] as $playerCount) {
     $cases[$title] = function (HttpWorld $world, Checker $check) use (
         $applyEvent,
         $readBoard,
+        $readView,
+        $expectedView,
+        $checkHiddenMove,
         $choosePawn,
         $playerCount,
     ): void {
@@ -73,7 +127,12 @@ foreach ([2, 3, 4] as $playerCount) {
 
             if ($turn['step'] === 'move') {
                 // Le coup joué est exactement celui que le serveur avait annoncé.
+                // La nuit, sauf la capture : l'aperçu n'en annonce aucune (capture surprise).
                 $preview = array_column($turn['moves'], null, 'pawn')[$body['pawn']];
+                if (($before['clock']['phase'] ?? null) === 'night') {
+                    $check->same([], $preview['captured'], 'aperçu de nuit : aucune capture annoncée');
+                    unset($preview['captured']);
+                }
                 foreach ($preview as $field => $value) {
                     $check->sameJson($value, $answer['json']['events'][0][$field], "aperçu : $field");
                 }
@@ -86,7 +145,7 @@ foreach ([2, 3, 4] as $playerCount) {
                     $faces[$event['face']] = ($faces[$event['face']] ?? 0) + 1;
                 }
             }
-            $check->same($board, $readBoard($state), 'plateau reconstruit avec les événements');
+            $check->same($expectedView($board, $state), $readView($state), 'plateau reconstruit avec les événements');
 
             if (($state['turn']['playerId'] ?? null) === $turn['playerId']) {
                 $check->true($state['turn']['remainingMs'] <= $turn['remainingMs'], 'minuteur jamais relancé en cours de tour');
@@ -104,13 +163,20 @@ foreach ([2, 3, 4] as $playerCount) {
                     fn (array $e) => $e['type'] === 'cardDrawn' ? array_replace($e, ['cards' => null]) : $e,
                     $events,
                 );
-                $check->same($hide($answer['json']['events']), $hide($other['events']), 'mêmes événements pour les autres');
+                $own = $answer['json']['events'];
+                $check->same(count($own), count($other['events']), 'autant d’événements pour les autres');
+                foreach ($other['events'] as $index => $event) {
+                    if ($checkHiddenMove($check, $own[$index], $event)) {
+                        $own[$index] = $other['events'][$index];
+                    }
+                }
+                $check->same($hide($own), $hide($other['events']), 'mêmes événements pour les autres');
                 foreach ($other['events'] as $event) {
                     if ($event['type'] === 'cardDrawn') {
                         $check->same($event['playerId'] === $reader, $event['cards'] !== null, 'cartes piochées : seulement les siennes');
                     }
                 }
-                $check->same($readBoard($state), $readBoard($other['game']), 'même plateau pour les autres');
+                $check->same($expectedView($board, $other['game']), $readView($other['game']), 'même plateau pour les autres');
             }
         }
 

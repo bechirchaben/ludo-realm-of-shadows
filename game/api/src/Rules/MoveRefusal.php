@@ -10,8 +10,9 @@ namespace Ludo\Rules;
 final class MoveRefusal
 {
     /**
-     * À appeler seulement après un refus de MoveFinder. Pour le Cheval, seul le
-     * trajet normal compte : un trot impossible n'est pas un refus.
+     * À appeler seulement après un refus de MoveFinder. Pour le Cheval et le
+     * Voleur, seul le trajet normal compte : un trot impossible n'est pas un refus.
+     * La nuit, un blocage adverse ne bloque pas : il n'est jamais cité (règle 32).
      */
     public static function explain(GameState $state, PlayerState $player, int $pawn, int $face): string
     {
@@ -26,7 +27,7 @@ final class MoveRefusal
             return self::wrongFace($from);
         }
 
-        if (Blockade::isOnPath($state, $player, $path)) {
+        if (!$state->isNight() && Blockade::isOnPath($state, $player, $path)) {
             return $from === null
                 ? 'Un blocage adverse est sur votre case de départ : aucun personnage ne peut sortir.'
                 : "Un blocage adverse est sur le trajet : on ne peut ni le traverser, ni s'y arrêter.";

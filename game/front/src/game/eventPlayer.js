@@ -15,10 +15,11 @@ import { trapHitMs } from "../traps/trapHit.js";
 
 /**
  * Un personnage glisse d'un seul geste : pouvoir (le Vol à la tire ne déplace
- * personne), Poussée de force ou recul d'une Case à pics. L'attente de la fenêtre
+ * personne, et la nuit on ne voit pas qui un coup à l'aveugle ou un Échange caché
+ * déplace : `target` null), Poussée de force ou recul d'une Case à pics. L'attente de la fenêtre
  * d'un piège tombé sur moi n'est pas comptée : c'est le joueur qui la ferme.
  */
-const isSlide = (event) => (event.type === "powerUsed" && event.power !== "steal")
+const isSlide = (event) => (event.type === "powerUsed" && event.power !== "steal" && event.target !== null)
   || (event.type === "cardPlayed" && event.card === "forcePush")
   || (event.type === "trapTriggered" && event.to !== event.from);
 
@@ -30,7 +31,8 @@ export function animationDuration(events) {
     const hitTime = event.type === "trapTriggered" ? trapHitMs(event) : 0;
     const captureTime = event.captured?.length > 0 ? PAWN_CAPTURE_MS : 0;
     if (isSlide(event)) return total + hitTime + PAWN_POWER_MS + captureTime;
-    if (event.type !== "moved") return total + hitTime;
+    // Déplacement caché par la nuit : rien n'est animé.
+    if (event.type !== "moved" || event.hidden) return total + hitTime;
     return total + progressSteps(event.from, event.to, event.bounced).length * PAWN_STEP_MS
       + captureTime;
   }, 0);

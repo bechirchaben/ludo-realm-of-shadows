@@ -15,7 +15,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, shielded = [false, false, false, false]) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount: 0, cursed: false, skipNext: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: shielded[pawn] })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: shielded[pawn], hidden: false })),
 });
 
 // Exemple du contrat : `turn.powers` de la section « Synchronisation ».
@@ -43,6 +43,7 @@ const game = {
   hand: [],
   traps: [],
   deck: { remaining: 5, discarded: 0 },
+  clock: { phase: "day", round: 1, roundsLeft: 5 },
 };
 const change = (edit) => {
   const copy = structuredClone(game);
@@ -60,7 +61,7 @@ check("pouvoir déjà utilisé, ou étape du déplacement : aucun pouvoir, c'est
   assert.deepEqual(readGame(used), used);
   const moving = change((g) => {
     Object.assign(g.turn, { step: "move", face: 3, powers: [] });
-    g.turn.moves = [{ pawn: 0, to: 8, bounced: false, trot: false, jump: true, captured: [] }];
+    g.turn.moves = [{ pawn: 0, to: 8, bounced: false, trot: false, shadow: false, jump: true, captured: [] }];
   });
   assert.deepEqual(readGame(moving), moving);
 });

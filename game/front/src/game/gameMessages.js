@@ -14,6 +14,7 @@ import { ofName, plural } from "../utils/words.js";
 import { departuresText, gameOverText } from "./departure.js";
 import { activePlayer, canStart, findPlayer, isHost, isMyTurn } from "./gameState.js";
 import { describeMove } from "./moveMessages.js";
+import { describePhaseEvent } from "../night/nightMessages.js";
 
 /**
  * Phrase d'un événement.
@@ -47,6 +48,8 @@ export function describeEvent(event, game) {
     case "trapTriggered":
     case "turnSkipped":
       return describeTrapEvent(event, game);
+    case "phaseChanged":
+      return describePhaseEvent(event);
     case "timedOut":
       return isYou ? "Temps écoulé : votre tour est terminé." : `Temps écoulé pour ${name}.`;
     case "finished":
@@ -65,7 +68,7 @@ export function describeEvent(event, game) {
 
 /**
  * Événement marquant, répété près du tour : capture, Chevalier qui résiste, arrivée,
- * pouvoir utilisé, carte jouée, tour en plus, piège déclenché, tour sauté, tour arrêté par un
+ * pouvoir utilisé, carte jouée, tour en plus, piège déclenché, tour sauté, jour ou nuit, tour arrêté par un
  * troisième 6, temps écoulé, joueur classé, joueur parti en cours de partie.
  */
 export function isHighlight(event) {
@@ -75,6 +78,7 @@ export function isHighlight(event) {
     case "bonusTurn":
     case "trapTriggered":
     case "turnSkipped":
+    case "phaseChanged":
       return true;
     case "moved":
       return event.arrived || event.captured.length > 0 || event.resisted.length > 0;

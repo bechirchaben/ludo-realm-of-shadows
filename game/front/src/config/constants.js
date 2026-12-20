@@ -103,6 +103,21 @@ export const POWERS = Object.freeze([
 // choisit en déplaçant le Cheval (`jump` dans `turn.moves`).
 export const JUMP_POWER = Object.freeze({ id: "jump", name: "Saut d'obstacle", character: "horse" });
 
+// --- Tour Nocturne (docs/api.md, règles 30 à 37) ---
+
+// Phases du jeu (`clock.phase`) et nombre de tours complets de chacune : 5 de jour,
+// puis 2 de nuit, en boucle. C'est le serveur qui compte : ces nombres servent aux
+// vérifications et aux aides.
+export const PHASES = Object.freeze(["day", "night"]);
+export const DAY_ROUNDS = 5;
+export const NIGHT_ROUNDS = 2;
+// Cases de plus du Voleur la nuit (`shadow`, règle 36), pour les textes.
+export const SHADOW_BONUS = 2;
+// Côtés du Coup de bouclier à l'aveugle (`side`, règle 35).
+export const BLIND_SIDES = Object.freeze(["ahead", "behind"]);
+// Bandeau « La nuit tombe » / « Le jour se lève » : il se ferme seul après ce délai.
+export const PHASE_BANNER_MS = 5000;
+
 // --- Cartes Jour (docs/api.md, règles 16 à 23) ---
 
 // Nombre maximal de cartes dans une main. La liste des cartes est dans cards/cardList.js.

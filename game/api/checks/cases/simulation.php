@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 use Ludo\Checks\Checker;
 use Ludo\Checks\GameInvariants;
+use Ludo\Checks\NightInvariants;
+use Ludo\Checks\RoundModel;
 use Ludo\Checks\Table;
 use Ludo\Rules\Board;
 use Ludo\Rules\GameStatus;
@@ -68,6 +70,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $playerCount,
     ): void {
         $invariants = new GameInvariants($check);
+        $nights = new NightInvariants($check);
         $totals = [
             'rolled' => 0, 'moved' => 0, 'bounced' => 0, 'trot' => 0, 'jump' => 0, 'captured' => 0, 'resisted' => 0,
             'timedOut' => 0, 'turnCancelled' => 0, 'relances après capture' => 0,
@@ -78,9 +81,11 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             $random = new Randomizer(new Mt19937($seed));
             $table = new Table([], $seats);
             $actions = 0;
+            $rounds = new RoundModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
+                $stateBefore = $table->state;
 
                 if ($random->getInt(1, 50) === 1) {
                     $table->nowMs = $table->state->turn->deadlineMs;
@@ -106,6 +111,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 }
 
                 $checkInvariants($check, $table);
+                $rounds->afterAction($stateBefore, $table);
+                $nights->events($stateBefore, $table);
                 $invariants->atMostTwoPerSquare($table->state);
                 $invariants->someoneCanMove($table->state);
             }

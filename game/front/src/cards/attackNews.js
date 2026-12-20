@@ -24,7 +24,8 @@ export const EMPTY_MEMORY = Object.freeze({ pending: [], shown: [] });
 export function isAttackOnMe(event, you) {
   if (event.playerId === you || typeof event.target !== "object" || event.target?.playerId !== you) return false;
   if (event.type === "cardPlayed") return findCard(event.card)?.kind === "attack";
-  return event.type === "powerUsed" && event.power === "steal";
+  // Coup de bouclier à l'aveugle, la nuit : seul le repoussé sait qu'il a été touché (règle 35).
+  return event.type === "powerUsed" && (event.power === "steal" || event.blind === true);
 }
 
 /** Vrai si un piège vient de se déclencher sous un de mes héros (je suis la victime). */
@@ -83,8 +84,8 @@ export function takeAttacks(memory, game) {
   };
 }
 
-/** Une Poussée de force gardée a tout ce que sa phrase lit (recul, captures). */
-const hasPushFields = (event) => event.card !== "forcePush" || (Number.isInteger(event.targetFrom)
+/** Une Poussée de force ou un coup à l'aveugle gardés ont tout ce que leur phrase lit (recul, captures). */
+const hasPushFields = (event) => (event.card !== "forcePush" && event.blind !== true) || (Number.isInteger(event.targetFrom)
   && Number.isInteger(event.targetTo) && Array.isArray(event.captured) && Array.isArray(event.resisted));
 
 /**
@@ -137,6 +138,15 @@ export function describeAttack(event, game) {
     // Carte d'attaque sans phrase à elle (ajoutée plus tard) : une phrase générale.
     const story = STORIES[event.card] ?? (() => `${nameOf(game, event.playerId)} a joué ${cardName(event.card)} contre vous.`);
     return { id, kind: "attack", icon: card ? card.id : "moon", name: cardName(event.card), text: story(event, game) };
+  }
+  if (event.blind) {
+    const knight = ownedName(game, { playerId: event.playerId, pawn: event.pawn });
+    const text = [
+      `Dans la nuit, ${knight} a repoussé ${ownedName(game, event.target)} de `
+        + `${plural(event.targetFrom - event.targetTo, "case")} avec un Coup de bouclier.`,
+      ...captureSentences(game, event.captured, event.resisted),
+    ].join(" ");
+    return { id, kind: "attack", icon: "knight", name: "Coup de bouclier", text };
   }
   const thief = capitalize(ownedName(game, { playerId: event.playerId, pawn: event.pawn }));
   const known = findCard(event.stolen);

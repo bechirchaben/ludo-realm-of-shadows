@@ -1,7 +1,10 @@
 @use "../abstracts" as *;
 
-// Lueur des chemins pendant le Tour Nocturne (voir .board--night).
+// Lueur des chemins pendant le Tour Nocturne (voir .board--night), et départ du fondu
+// au passage : plateau ébloui quand la nuit tombe, sombre quand le jour se lève.
 $neon-glow: inset 0 0 calc(var(--cell) * 0.3) var(--glow);
+$dusk-start: brightness(1.6) saturate(0.5);
+$dawn-start: brightness(0.35);
 
 // Diamètre du numéro d'une case du couloir, en part de la case : plus petit
 // qu'un personnage, qui le couvre.
@@ -49,27 +52,36 @@ $shoulder-back: calc(100% - #{$shoulder});
     @include grid-placement;
   }
 
-  // Tour Nocturne (règle 6.1, docs/identite.md section 2) : appliqué quand le
-  // serveur annonce la phase de nuit, en ajoutant la classe board--night au
-  // plateau (pas encore branché). Indépendant du thème clair / sombre du site.
+  // Tour Nocturne (règle 6.1, docs/identite.md section 2) : la classe board--night est
+  // posée quand le serveur dit que c'est la nuit (`clock.phase`, src/night/nightBoard.js).
+  // Indépendant du thème clair / sombre du site.
   // - color-scheme: dark : le plateau prend les couleurs « nuit » de la charte
   //   même si le site est en clair (les light-dark() du framework se
   //   recalculent dans le plateau, comme avec son attribut data-theme="dark") ;
-  // - chemins néon : lueur intérieure des cases, comme un tube de néon, coupée
-  //   si l'utilisateur a demandé de réduire les animations.
+  // - chemins néon : lueur intérieure des cases, comme un tube de néon. Elle ne bouge
+  //   pas : elle reste sous « réduire les animations ».
   &--night {
     color-scheme: dark;
 
-    @media (prefers-reduced-motion: no-preference) {
-      .board__cell {
-        box-shadow: $neon-glow;
+    .board__cell {
+      box-shadow: $neon-glow;
 
-        // L'arrivée a son propre contour, autour de toute sa forme.
-        &:not(.board__cell--finish):focus-visible {
-          box-shadow: 0 0 0 $focus-offset var(--background), $neon-glow;
-        }
+      // L'arrivée a son propre contour, autour de toute sa forme.
+      &:not(.board__cell--finish):focus-visible {
+        box-shadow: 0 0 0 $focus-offset var(--background), $neon-glow;
       }
     }
+  }
+
+  // Passage : le plateau s'éteint doucement (la nuit tombe) ou se rallume (le jour se
+  // lève). Une seule fois, quand la classe arrive ; coupé sous « réduire les animations »
+  // (framework, base/motion).
+  &--dusk {
+    animation: board-dusk $phase-fade-duration ease-out;
+  }
+
+  &--dawn {
+    animation: board-dawn $phase-fade-duration ease-out;
   }
 
   // Arrêt du clavier : case ou emplacement de base.
@@ -234,4 +246,16 @@ $shoulder-back: calc(100% - #{$shoulder});
   display: block;
   width: 100%;
   height: 100%;
+}
+
+@keyframes board-dusk {
+  from {
+    filter: $dusk-start;
+  }
+}
+
+@keyframes board-dawn {
+  from {
+    filter: $dawn-start;
+  }
 }

@@ -14,6 +14,7 @@ final class Move
      * @param int|null $from position de départ, null pour une sortie de l'écurie
      * @param bool $bounced est allé jusque devant le couloir, puis a reculé
      * @param bool $trot le Cheval avance d'une case de plus que la face
+     * @param bool $shadow la nuit, le Voleur avance de 2 cases de plus que la face (règle 36)
      * @param bool $jump le Cheval passe un blocage adverse avec son Saut d'obstacle
      *        (ce déplacement utilise le pouvoir du tour)
      * @param list<array{playerId: int, pawn: int}> $captured adversaires renvoyés à l'écurie
@@ -25,6 +26,7 @@ final class Move
         public readonly int $to,
         public readonly bool $bounced,
         public readonly bool $trot,
+        public readonly bool $shadow,
         public readonly bool $jump,
         public readonly array $captured,
         public readonly array $resisted,
@@ -45,6 +47,7 @@ final class Move
             'to' => $this->to,
             'bounced' => $this->bounced,
             'trot' => $this->trot,
+            'shadow' => $this->shadow,
             'jump' => $this->jump,
             'captured' => $this->captured,
             'resisted' => $this->resisted,

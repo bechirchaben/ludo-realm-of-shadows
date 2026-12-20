@@ -81,7 +81,9 @@ export class PowerPanel extends Component {
     const block = this.blockOf(pawn);
     const isUsed = used === pawn && game.turn.powerUsed;
     const reason = power === JUMP_POWER || block ? null : powerReason(game, pawn, power.id);
-    let status = block ? "Disponible\u00a0: choisir une cible" : `Indisponible\u00a0: ${reason}`;
+    // La nuit, le Coup de bouclier n'a pas de cible : on choisit un c\u00f4t\u00e9 (powers/powerOptions.js).
+    const choice = block?.blind ? "un c\u00f4t\u00e9" : "une cible";
+    let status = block ? `Disponible\u00a0: choisir ${choice}` : `Indisponible\u00a0: ${reason}`;
     let state = block ? "ready" : "off";
     if (power === JUMP_POWER) [status, state] = [JUMP_TEXT, "info"];
     if (isUsed) [status, state] = [USED_TEXT, "used"];

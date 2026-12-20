@@ -14,6 +14,7 @@
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { isWithdrawn } from "../game/departure.js";
 import { activePlayer, isMyTurn } from "../game/gameState.js";
+import { boardLabel, phaseClasses, phaseShift } from "../night/nightBoard.js";
 import { trapMarks, trapNotes } from "../traps/trapBoard.js";
 import { NOT_A_SPOT_TEXT } from "../traps/trapMessages.js";
 import { buildBoardGeometry } from "./boardGeometry.js";
@@ -36,6 +37,7 @@ const readStore = ({ game, controls, targets }) => ({
   trapSpots: controls.trap?.places ?? NO_PLACES, // pose d'un piège : cases permises
   traps: game?.traps ?? NO_TRAPS, // mes pièges posés
   activeCampId: (game && activePlayer(game)?.camp) ?? null,
+  phase: game?.clock?.phase ?? null, // jour ou nuit (Tour Nocturne)
   isMyTurn: game !== null && isMyTurn(game),
   choices: controls.isBusy ? NO_CHOICES : controls.choices, // personnages jouables
   targets, // cases d'arrivée en aperçu
@@ -76,6 +78,7 @@ export class Board extends Component {
       pawns: [], // boardState.js
       current: this.model.stops[0].place, // case atteinte avec la touche Tab
       isTooltipClosed: false, // infobulles fermées avec Échap
+      shift: null, // dernier passage du jour à la nuit ou retour (night/nightBoard.js)
     };
     followStore(this, props.store, readStore);
   }
@@ -103,7 +106,9 @@ export class Board extends Component {
     onShown();
   }
 
-  didUpdate() {
+  didUpdate(oldProps, oldState) {
+    const shift = phaseShift(oldState.phase, this.state.phase);
+    if (shift) this.setState({ shift });
     for (const [key, { from, ms }] of this.departures) {
       this.animations.push(slideFrom(this.elements.get(key), from, ms));
     }
@@ -260,7 +265,7 @@ export class Board extends Component {
   };
 
   render() {
-    const { pawns, choices, current, targets, activeCampId, isTooltipClosed, trapSpots } = this.state;
+    const { pawns, choices, current, targets, activeCampId, isTooltipClosed, trapSpots, phase, shift } = this.state;
     const view = {
       pawns: markMovable(pawns, choices),
       current, targets, activeCampId, isMyTurn: this.state.isMyTurn, keepElement: this.keepElement,
@@ -270,10 +275,10 @@ export class Board extends Component {
       tag: "div",
       props: {
         id: "board",
-        class: ["board", isTooltipClosed && "board--tooltips-dismissed", trapSpots.length > 0 && "board--placing"]
-          .filter(Boolean).join(" "),
+        class: ["board", isTooltipClosed && "board--tooltips-dismissed", trapSpots.length > 0 && "board--placing",
+          ...phaseClasses(phase, shift)].filter(Boolean).join(" "),
         role: "group",
-        "aria-label": "Plateau de jeu",
+        "aria-label": boardLabel(phase),
         "aria-describedby": "board-help",
         // Cases de chaque côté de la ligne du milieu, plus large.
         style: `--side-cells: ${Math.floor(this.model.size / 2)}`,

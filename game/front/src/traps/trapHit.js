@@ -16,7 +16,7 @@ const MOTION_MS = Object.freeze({ fall: TRAP_FALL_MS, shake: TRAP_SHAKE_MS, flas
 export const trapMotion = ({ card }) => (card === "pitTrap" ? "fall" : "shake");
 
 /** Durée de ce mouvement (le recul d'une Case à pics est compté à part). */
-export const trapHitMs = (event) => MOTION_MS[trapMotion(event)];
+export const trapHitMs = (event) => (event.hidden ? 0 : MOTION_MS[trapMotion(event)]);
 
 /**
  * Demande d'animation pour le plateau, ou null si la victime est inconnue.
@@ -28,6 +28,6 @@ export const trapHitMs = (event) => MOTION_MS[trapMotion(event)];
  */
 export function trapHit(event, game, motion = trapMotion(event)) {
   const victim = findPlayer(game, event.playerId);
-  if (!victim) return null;
+  if (!victim || event.hidden) return null; // caché par la nuit : ni héros ni case connus
   return { campId: victim.camp, pawn: event.pawn, place: circuitPlace(event.square), motion, ms: MOTION_MS[motion] };
 }

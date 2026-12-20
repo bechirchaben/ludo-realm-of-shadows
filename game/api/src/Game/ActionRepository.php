@@ -10,9 +10,11 @@ use Ludo\Rules\GameEvent;
 /**
  * Historique des parties (table actions) : une ligne par événement.
  *
- * Les informations cachées (cartes piochées, carte volée, ordre du paquet) sont
- * rangées à part, dans la colonne « secret », et filtrées à l'envoi selon le
- * joueur qui lit : elles ne peuvent pas partir par erreur avec le reste.
+ * Les informations cachées (cartes piochées, carte volée, ordre du paquet, et la
+ * nuit la version de chaque joueur) sont rangées à part, dans la colonne
+ * « secret », et filtrées à l'envoi selon le joueur qui lit (GameEvent::visible) :
+ * elles ne peuvent pas partir par erreur avec le reste. La nuit, la colonne « data »
+ * ne garde que la version la plus cachée.
  */
 final class ActionRepository
 {
@@ -31,6 +33,13 @@ final class ActionRepository
     public function add(int $gameId, int $version, array $events): void
     {
         foreach ($events as $event) {
+            // Structure définie par GameEvent::storedSecret() ; (object) : sans contenu,
+            // on veut {} et non [] (les versions sont rangées par joueur : {"30": {...}}).
+            $secret = $event->storedSecret();
+            $secret['fields'] = (object) $secret['fields'];
+            $secret['replay'] = (object) $secret['replay'];
+            $secret['views'] = (object) $secret['views'];
+
             $this->db->run(
                 'INSERT INTO actions (game_id, player_id, type, version, data, secret, automatic)
                  VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -39,13 +48,10 @@ final class ActionRepository
                     $event->playerId,
                     $event->type->value,
                     $version,
-                    // (object) : sans données, on veut {} et non [].
-                    json_encode((object) $event->data, JSON_THROW_ON_ERROR),
-                    json_encode([
-                        'fields' => (object) $event->secret,
-                        'readers' => $event->readers,
-                        'replay' => (object) $event->replay,
-                    ], JSON_THROW_ON_ERROR),
+                    // Jamais $event->data, qui peut contenir la vérité cachée : la version
+                    // la plus cachée (storedData). (object) : sans données, on veut {} et non [].
+                    json_encode((object) $event->storedData(), JSON_THROW_ON_ERROR),
+                    json_encode($secret, JSON_THROW_ON_ERROR),
                     $event->type->isAutomatic(),
                 ],
             );
@@ -79,23 +85,9 @@ final class ActionRepository
         return array_map(function (array $row) use ($readerId): array {
             $common = ['type' => $row['type'], 'version' => $row['version'], 'playerId' => $row['player_id']];
             $data = json_decode($row['data'], true, 512, JSON_THROW_ON_ERROR);
+            $secret = json_decode($row['secret'], true, 512, JSON_THROW_ON_ERROR);
 
-            return $common + $data + $this->secretFields($row['secret'], $readerId);
+            return $common + GameEvent::visible($data, $secret, $readerId);
         }, $rows);
-    }
-
-    /**
-     * Champs secrets d'un événement : leur valeur pour les joueurs qui ont le droit
-     * de la voir, null pour les autres. Les données de rejeu ne sont jamais envoyées.
-     *
-     * @return array<string, mixed>
-     */
-    private function secretFields(string $json, int $readerId): array
-    {
-        $secret = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        $fields = $secret['fields'] ?? [];
-        $canRead = in_array($readerId, $secret['readers'] ?? [], true);
-
-        return $canRead ? $fields : array_fill_keys(array_keys($fields), null);
     }
 }

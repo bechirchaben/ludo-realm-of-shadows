@@ -66,7 +66,7 @@ export const CARDS = Object.freeze([
     kind: "attack",
     short: "Un héros adverse recule de 2 cases.",
     text: "un héros adverse, n'importe où sur le circuit, recule de 2 cases et capture qui il rejoint "
-      + "(sauf étoile, départ ou Chevalier).",
+      + "(sauf étoile, départ ou Chevalier). Impossible la nuit.",
     choice: "pawn",
     prompt: "choisissez le héros à repousser",
     button: null,

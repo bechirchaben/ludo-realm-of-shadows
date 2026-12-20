@@ -7,6 +7,7 @@ namespace Ludo\Rules;
 use Ludo\Rules\Cards\Card;
 use Ludo\Rules\Cards\CardFinder;
 use Ludo\Rules\Cards\CardOption;
+use Ludo\Rules\Night\RoundClock;
 use Ludo\Rules\Powers\PowerFinder;
 use Ludo\Rules\Powers\PowerOption;
 use Ludo\Rules\Traps\Trap;
@@ -24,6 +25,7 @@ final class GameState
      * @param list<Card> $discard défausse, dans l'ordre où les cartes y sont arrivées
      * @param list<Trap> $traps pièges posés sur le plateau, dans l'ordre de pose ; au plus
      *        un par case. Secrets : chacun ne voit que les siens (voir GameView)
+     * @param RoundClock|null $clock jour et nuit (règle 30), null si la partie n'est pas en cours
      */
     public function __construct(
         public GameStatus $status,
@@ -34,6 +36,7 @@ final class GameState
         public ?array $deck = null,
         public array $discard = [],
         public array $traps = [],
+        public ?RoundClock $clock = null,
     ) {
     }
 
@@ -47,6 +50,14 @@ final class GameState
         $copy->players = array_map(fn (PlayerState $player) => clone $player, $this->players);
 
         return $copy;
+    }
+
+    /**
+     * Est-ce la nuit (règles 31 à 36) ?
+     */
+    public function isNight(): bool
+    {
+        return $this->clock?->isNight() ?? false;
     }
 
     /**
@@ -126,8 +137,8 @@ final class GameState
             return [];
         }
 
-        // Le Cheval peut sauter tant que le pouvoir du tour est libre, et trotter
-        // sauf avec la face d'un Dé pipé.
+        // Le Cheval peut sauter tant que le pouvoir du tour est libre ; trot et Marche
+        // de l'ombre, sauf avec la face d'un Dé pipé.
         $turn = $this->turn;
 
         return MoveFinder::all($this, $this->activePlayer(), $turn->face, !$turn->powerUsed, !$turn->faceLoaded);

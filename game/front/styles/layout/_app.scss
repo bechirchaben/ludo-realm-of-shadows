@@ -131,7 +131,9 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   }
 
   // Plateau et case sélectionnée.
+  // Relative : le bandeau du jour et de la nuit se pose sur le haut du plateau.
   &__board-area {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
