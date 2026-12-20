@@ -28,7 +28,7 @@ final class CardInvariants
 
     /**
      * Les 15 cartes (11 pour une partie ancienne) sont toujours là : paquet,
-     * défausse, mains et pièges posés. 4 au plus par main, aucune carte ni aucun
+     * défausse, mains, pièges posés et carte volée qui attend le choix du Voleur. 4 au plus par main, aucune carte ni aucun
      * piège pour un joueur classé ou parti tant que la partie continue.
      *
      * @param bool $oldGame partie lancée avant les pièges : ses 11 cartes, sans piège.
@@ -38,7 +38,8 @@ final class CardInvariants
     public function cardsKept(GameState $state, bool $oldGame = false): void
     {
         $traps = array_map(fn ($trap) => $trap->card, $state->traps);
-        $names = array_map(fn ($card) => $card->value, [...$state->deck ?? [], ...$state->discard, ...$traps]);
+        $waiting = $state->turn?->stealChoice === null ? [] : [$state->turn->stealChoice->card];
+        $names = array_map(fn ($card) => $card->value, [...$state->deck ?? [], ...$state->discard, ...$traps, ...$waiting]);
 
         foreach ($state->players as $seat => $player) {
             $this->check->true(count($player->hand) <= 4, "main de la place $seat : 4 cartes au plus");
@@ -116,7 +117,10 @@ final class CardInvariants
     {
         $turn = $state->turn;
 
-        if ($turn === null || $turn->step->value !== 'roll' || $turn->hasRolled || $turn->cardPlayed) {
+        // Rien pendant le choix du Voleur après un Vol à la main pleine (règle 39).
+        $isWaiting = $turn?->stealChoice !== null;
+
+        if ($turn === null || $turn->step->value !== 'roll' || $turn->hasRolled || $turn->cardPlayed || $isWaiting) {
             return [];
         }
 

@@ -7,7 +7,7 @@
 // fermé au départ ; le framework ne touche pas à `open`, il reste donc comme on l'a laissé.
 
 import { Icon } from "../board/icons.js";
-import { SHADOW_BONUS } from "../config/constants.js";
+import { HAND_MAX, POWER_COOLDOWNS, SHADOW_BONUS } from "../config/constants.js";
 import { plural } from "../utils/words.js";
 
 const picture = (className, children, icon) =>
@@ -74,13 +74,22 @@ const POWERS = [
   {
     image: character("thief"),
     name: "Voleur, vol à la tire",
-    text: "avant le lancer, si vous avez moins de 4 cartes, il prend une carte au hasard à un adversaire "
-      + "dont un héros est à 4 cases ou moins. Seuls son joueur et le volé voient laquelle. Impossible la nuit.",
+    text: "avant le lancer, il prend une carte au hasard à un adversaire dont un héros est à 4 cases ou moins. "
+      + `Seuls son joueur et le volé voient laquelle. Si vous avez déjà ${HAND_MAX}\u00a0cartes, vous choisissez : `
+      + "jeter la carte volée, ou la garder en jetant une de vos cartes (sinon, à la fin du temps, elle est jetée). "
+      + "Impossible la nuit.",
   },
 ];
 
 const POWERS_NOTE = "Un pouvoir ne vise jamais un adversaire posé sur une étoile, sur un départ, "
   + "ou protégé par son Mage. Le jeu vous propose seulement ceux qui sont possibles.";
+
+// Recharge (règle 38) : les nombres viennent de config/constants.js.
+const COOLDOWN_NOTE = `Recharge\u00a0: après usage, un pouvoir revient au bout de ${plural(POWER_COOLDOWNS.swap, "tour")} `
+  + `de son joueur pour le Mage, ${plural(POWER_COOLDOWNS.steal, "tour")} pour le Voleur et `
+  + `${plural(POWER_COOLDOWNS.shieldBash, "tour")} pour le Chevalier ; le Cheval n'a pas de recharge. `
+  + "La tuile du héros s'assombrit avec le nombre de tours qui restent. Un tour sauté compte, "
+  + "pas le tour en plus d'un Sprint double. Dans la liste des joueurs, on voit aussi les recharges des autres.";
 
 /** Une liste d'images, de noms et de phrases. */
 const list = (items) => ({
@@ -111,6 +120,7 @@ export function TraitsHelp() {
       subtitle("Pouvoirs : un seul par tour, au choix"),
       list(POWERS),
       { tag: "p", props: { class: "traits__text traits__note" }, children: [POWERS_NOTE] },
+      { tag: "p", props: { class: "traits__text traits__note" }, children: [COOLDOWN_NOTE] },
     ],
   };
 }

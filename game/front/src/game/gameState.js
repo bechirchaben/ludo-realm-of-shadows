@@ -20,8 +20,11 @@ export const canStart = (game) =>
 
 export const isMyTurn = (game) => game.turn !== null && game.turn.playerId === game.you;
 
-/** Vrai si le serveur attend MON lancer de dé. */
-export const canRoll = (game) => isMyTurn(game) && game.turn.step === "roll";
+/**
+ * Vrai si le serveur attend MON lancer de dé : pas tant qu'une carte volée attend mon
+ * choix (`turn.stealChoice`, règle 39).
+ */
+export const canRoll = (game) => isMyTurn(game) && game.turn.step === "roll" && !game.turn.stealChoice;
 
 /** Déplacements que le serveur me permet maintenant (`turn.moves`), sinon liste vide. */
 export const playableMoves = (game) =>

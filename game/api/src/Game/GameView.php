@@ -83,6 +83,8 @@ final class GameView
                 'progress' => $hidden ? null : $progress,
                 'shielded' => !$hidden && ArcaneShield::covers($player, $pawn),
                 'hidden' => $hidden,
+                // Visible de tous, même pour un personnage caché la nuit (règle 38).
+                'cooldown' => $player->cooldowns[$pawn],
             ];
         }
 
@@ -160,6 +162,10 @@ final class GameView
             'loadedFace' => $turn->loadedFace,
             'bonus' => $turn->bonus,
             'sprintPending' => $turn->sprintPending,
+            // Carte volée en attente du choix (règle 39) : son nom pour le Voleur seul.
+            'stealChoice' => $turn->stealChoice === null ? null : [
+                'card' => $isActive ? $turn->stealChoice->card->value : null,
+            ],
             'remainingMs' => max(0, min($remainingMs, GameRules::TURN_DURATION_MS)),
             'durationMs' => GameRules::TURN_DURATION_MS,
         ];

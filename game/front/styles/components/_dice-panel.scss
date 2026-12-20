@@ -35,8 +35,17 @@
   }
 
   &__choices,
+  &__reason,
   &__message {
     grid-column: 1 / -1;
+  }
+
+  // Mon tour, mais le dé attend (choix de la carte volée) : la raison, en gras.
+  &__reason {
+    margin-block: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   &__choices {

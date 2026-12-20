@@ -79,6 +79,12 @@ final class NightInvariants
 
         foreach ($table->events as $event) {
             $type = $event->type->value;
+
+            // Une version par joueur, de jour comme de nuit : vérifiée par StealInvariants.
+            if ($type === 'stealResolved') {
+                continue;
+            }
+
             $isVeiled = $isNight && in_array($type, ['moved', 'trapTriggered', 'powerUsed'], true);
 
             if (!$isVeiled) {

@@ -97,7 +97,7 @@ export class DicePanel extends Component {
 
   render() {
     const { game, controls, reconnections } = this.state;
-    const { canRoll, choices, message, version } = controls;
+    const { canRoll, rollReason, choices, message, version } = controls;
     // Dernier moment pour le savoir : un élément retiré ou caché perd le focus.
     this.hadChoiceFocus = this.hasChoiceFocus();
     this.hadButtonFocus = document.activeElement === this.button;
@@ -116,11 +116,18 @@ export class DicePanel extends Component {
             type: "button",
             class: "button button--primary dice-panel__button",
             "aria-disabled": !canRoll,
+            "aria-describedby": rollReason ? "dice-reason" : null,
             hidden: game?.status === "finished",
             onClick: () => canRoll && this.props.onRoll(),
             ref: (element) => { this.button = element; },
           },
           children: ["Lancer le dé"],
+        },
+        // Mon tour, mais le dé attend : la raison en toutes lettres (choix du Vol).
+        {
+          tag: "p",
+          props: { id: "dice-reason", class: "dice-panel__reason", hidden: !rollReason },
+          children: [rollReason && `Indisponible\u00a0: ${rollReason}`],
         },
         // Dernier lancer, visible par tous. Pas de région aria-live : l'annonceur
         // de l'écran lit déjà les lancers (pas de double lecture).

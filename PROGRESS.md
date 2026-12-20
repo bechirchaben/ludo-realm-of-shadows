@@ -31,6 +31,13 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 
 ## Ce qui fonctionne
 
+- **Recharge des pouvoirs et Vol à la main pleine** (20/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) :
+  Échange du Mage 3 tours, Coup de bouclier 2 tours, Vol 3 tours, Saut du Cheval sans limite ; tuile assombrie avec
+  compteur, compteurs des autres dans la liste des joueurs. Vol avec 4 cartes : on voit la carte volée et on choisit
+  (la jeter, ou la garder en jetant une des siennes) avant de lancer ; temps écoulé = carte volée à la défausse.
+  Vérifié : 299 contrôles des règles, 107 de l'API, contrôles de l'écran, relecture indépendante (aucune fuite),
+  2 vraies parties sur le serveur Docker (1 499 actions, 561 comparaisons écran/serveur, 0 écart, consoles vides)
+  et un essai du temps écoulé. Non vérifié : vrai lecteur d'écran, vrai téléphone.
 - **Règles maison, étape 5a : Tour Nocturne** (19-20/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) :
   5 tours complets de jour puis 2 de nuit, en boucle ; la nuit, chacun ne voit que ses héros sur le circuit et dans les
   couloirs (le serveur n'envoie jamais les positions adverses : une version de chaque événement par joueur dans

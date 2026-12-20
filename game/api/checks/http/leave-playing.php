@@ -58,7 +58,8 @@ return [
             $check->same([
                 'playerId' => $game['players'][1], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
                 'moves' => [], 'powerUsed' => false, 'powers' => [], 'cardPlayed' => false,
-                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'durationMs' => 60_000,
+                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'stealChoice' => null,
+                'durationMs' => 60_000,
             ], array_diff_key($state['turn'], ['remainingMs' => 0, 'cards' => []]), 'tour');
             $check->true($state['turn']['remainingMs'] > 55_000, 'minuteur neuf');
             $left = $state['players'][0];

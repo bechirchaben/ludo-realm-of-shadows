@@ -20,6 +20,8 @@ export const createGameStore = () => createStore({
   dice: { face: NO_FACE, isRolling: false }, // face : la dernière connue
   controls: { // commandes du joueur, écrites par game/turnControls.js
     canRoll: false,
+    rollReason: null, // pourquoi le dé attend alors que c'est mon tour (choix du Vol), ou null
+    steal: null, // Vol à la main pleine : { card } (la carte volée qui attend mon choix), ou null
     isBusy: false, // envoi ou animation en cours : les choix ne répondent plus
     choices: [], // personnages à jouer : [{ pawn, campId, characterId, text }]
     // Avant le lancer, un bloc par héros qui peut utiliser son pouvoir, et par carte

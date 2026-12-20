@@ -12,6 +12,7 @@ use Ludo\Rules\Cards\CardPlay;
 use Ludo\Rules\GameEngine;
 use Ludo\Rules\Outcome;
 use Ludo\Rules\RuleException;
+use Ludo\Rules\TurnGuard;
 
 /**
  * Déroulement d'une partie : état demandé, actions des joueurs, minuteur.
@@ -59,9 +60,9 @@ final class PlayService
 
             // L'ordre de ces contrôles est fixé par le contrat.
             try {
-                $this->engine->requirePlaying($game->state);
+                TurnGuard::requirePlaying($game->state);
                 $action = ActionInput::fromBody($body, $game->state->isNight());
-                $this->engine->requireTurnOf($game->state, $player->playerId);
+                TurnGuard::requireTurnOf($game->state, $player->playerId);
 
                 if ($action->version !== $game->version) {
                     throw ApiError::staleVersion($game->version);
@@ -137,6 +138,7 @@ final class PlayService
                 $action->target['pawn'] ?? null,
                 $action->square,
             )),
+            ActionInput::STEAL_CHOICE => $this->engine->stealChoice($game->state, $playerId, $action->drop),
         };
     }
 

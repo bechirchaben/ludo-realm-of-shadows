@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Ludo\Rules;
 
+use Ludo\Rules\Powers\StolenCard;
+
 /**
  * Le tour en cours : qui joue, à quelle étape, jusqu'à quand.
  */
@@ -22,6 +24,8 @@ final class Turn
      * @param bool $sprintPending un Sprint double a été joué : le même joueur rejouera
      * @param bool $faceLoaded la face à jouer ($face) vient d'un Dé pipé : le Cheval
      *        ne trotte pas (il avance exactement du chiffre choisi)
+     * @param StolenCard|null $stealChoice carte volée avec une main pleine, qui attend
+     *        le choix du Voleur (règle 39) ; null sinon
      */
     public function __construct(
         public readonly int $seat,
@@ -36,6 +40,7 @@ final class Turn
         public readonly bool $bonus = false,
         public bool $sprintPending = false,
         public bool $faceLoaded = false,
+        public ?StolenCard $stealChoice = null,
     ) {
     }
 

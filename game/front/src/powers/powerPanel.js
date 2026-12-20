@@ -1,8 +1,10 @@
 // Panneau « Pouvoirs des héros » : une tuile par héros, avec son image et le nom de son
 // pouvoir. Disponible (proposé par le serveur dans `turn.powers`) : la tuile est un
 // bouton qui brille ; un clic ouvre les cibles juste dessous. Indisponible : grisée,
-// non cliquable, avec la raison écrite (game/availability.js). Le Saut d'obstacle du
-// Cheval est seulement expliqué : il se choisit en déplaçant le Cheval.
+// non cliquable, avec la raison écrite (game/availability.js). En recharge (`cooldown`,
+// règle 38) : assombrie, on voit encore le héros à travers, avec un gros compteur (3, 2,
+// 1) et « Recharge : encore N tours » écrit. Le Saut d'obstacle du Cheval est seulement
+// expliqué : il se choisit en déplaçant le Cheval.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { Icon } from "../board/icons.js";
@@ -11,13 +13,28 @@ import { powerReason } from "../game/availability.js";
 import { isMyTurn, me } from "../game/gameState.js";
 import { characterName } from "../game/pawnNames.js";
 import { ChoiceList } from "../ui/choiceList.js";
+import { cooldownLabel, cooldownText } from "./cooldown.js";
 
 const INTRO = "Un seul pouvoir par tour, avant le lancer.";
 const JUMP_TEXT = "Se choisit en déplaçant le Cheval quand un blocage adverse le gêne.";
+// État « Utilisé ce tour » (--used) : ne sert plus qu'avec un serveur sans `cooldown`
+// (règle 38) ; gardé volontairement pour rester compatible.
 const USED_TEXT = "Utilisé ce tour";
 
 // Le pouvoir de chaque héros, par son id (horse, knight, mage, thief).
 const HERO_POWERS = new Map([JUMP_POWER, ...POWERS].map((power) => [power.character, power]));
+
+/** Contenu d'une tuile : l'image du héros, son nom, celui de son pouvoir, son état écrit. */
+const tileParts = ({ character, hero, power, status, statusId = null }) => [
+  {
+    tag: "span",
+    props: { class: "power-tile__icon", dataIcon: character, "aria-hidden": "true" },
+    children: [{ tag: Icon, props: { name: character } }],
+  },
+  { tag: "span", props: { class: "power-tile__hero" }, children: [hero] },
+  { tag: "span", props: { class: "power-tile__name" }, children: [power.name] },
+  { tag: "span", props: { id: statusId, class: "power-tile__status" }, children: [status] },
+];
 
 export class PowerPanel extends Component {
   static propTypes = {
@@ -74,30 +91,37 @@ export class PowerPanel extends Component {
     this.props.onUsePower(key);
   };
 
+  /** Héros en recharge : tuile assombrie, gros compteur (décoratif) et phrase écrite. */
+  renderCooldown(player, { pawn, character, cooldown }, power) {
+    const hero = characterName(player, pawn);
+    const counter = { tag: "span", props: { class: "power-tile__counter", "aria-hidden": "true" }, children: [String(cooldown)] };
+    return {
+      tag: "div",
+      key: pawn,
+      props: {
+        class: "power-tile power-tile--cooldown", dataPawn: String(pawn), dataCamp: player.camp,
+        role: "group", "aria-label": cooldownLabel(hero, power.name, cooldown),
+      },
+      children: [...tileParts({ character, hero, power, status: cooldownText(cooldown) }), counter],
+    };
+  }
+
   /** Une tuile : bouton si le pouvoir est proposé, sinon une tuile grisée et sa raison. */
-  renderTile(player, { pawn, character }) {
+  renderTile(player, { pawn, character, cooldown }) {
     const { game, open, used, isBusy } = this.state;
     const power = HERO_POWERS.get(character);
+    if (power !== JUMP_POWER && cooldown > 0) return this.renderCooldown(player, { pawn, character, cooldown }, power);
     const block = this.blockOf(pawn);
     const isUsed = used === pawn && game.turn.powerUsed;
     const reason = power === JUMP_POWER || block ? null : powerReason(game, pawn, power.id);
-    // La nuit, le Coup de bouclier n'a pas de cible : on choisit un c\u00f4t\u00e9 (powers/powerOptions.js).
-    const choice = block?.blind ? "un c\u00f4t\u00e9" : "une cible";
+    // La nuit, le Coup de bouclier n'a pas de cible : on choisit un côté (powers/powerOptions.js).
+    const choice = block?.blind ? "un côté" : "une cible";
     let status = block ? `Disponible\u00a0: choisir ${choice}` : `Indisponible\u00a0: ${reason}`;
     let state = block ? "ready" : "off";
     if (power === JUMP_POWER) [status, state] = [JUMP_TEXT, "info"];
     if (isUsed) [status, state] = [USED_TEXT, "used"];
     const statusId = `power-status-${pawn}`;
-    const children = [
-      {
-        tag: "span",
-        props: { class: "power-tile__icon", dataIcon: character, "aria-hidden": "true" },
-        children: [{ tag: Icon, props: { name: character } }],
-      },
-      { tag: "span", props: { class: "power-tile__hero" }, children: [characterName(player, pawn)] },
-      { tag: "span", props: { class: "power-tile__name" }, children: [power.name] },
-      { tag: "span", props: { id: statusId, class: "power-tile__status" }, children: [status] },
-    ];
+    const children = tileParts({ character, hero: characterName(player, pawn), power, status, statusId });
     const common = { class: `power-tile power-tile--${state}`, dataPawn: String(pawn), dataCamp: player.camp };
     if (state !== "ready") return { tag: "div", key: pawn, props: common, children };
     return {

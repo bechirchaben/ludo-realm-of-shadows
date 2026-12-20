@@ -22,6 +22,7 @@ final class Departure
         $player = $state->presentPlayer($playerId)
             ?? throw new \LogicException('Seul un joueur présent peut quitter la partie.');
         $after = [];
+        $pendingSteal = $state->turn?->stealChoice;
 
         if ($state->status === GameStatus::Waiting) {
             unset($state->players[$player->seat]);
@@ -41,6 +42,13 @@ final class Departure
             } elseif ($state->turn->seat === $player->seat) {
                 $after = TurnCycle::next($state, $nowMs, $random);
             }
+        }
+
+        // Une carte volée qui attendait le choix du Voleur (règle 39) : si son tour a
+        // pris fin (il part, ou la partie s'arrête), elle va à la défausse, sans bruit,
+        // comme les cartes d'un joueur qui part.
+        if ($pendingSteal !== null && $state->turn?->stealChoice === null) {
+            $state->discard[] = $pendingSteal->card;
         }
 
         $left = new GameEvent(EventType::Left, $playerId, ['name' => $player->name, 'rank' => $player->rank]);

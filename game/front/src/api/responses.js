@@ -18,6 +18,8 @@ import { CARD_EVENT_READERS, readDeck, readHand, readPlayerCards, readTurnCards 
 import { readLastRoll, readRoll } from "../dice/rollResponse.js";
 import { readPowerEvent, readPowers } from "../powers/powerResponse.js";
 import { NIGHT_EVENT_READERS, readClock, readHidden } from "../night/nightResponse.js";
+import { readCooldown } from "../powers/cooldown.js";
+import { readStealChoice, STEAL_EVENT_READERS } from "../steal/stealResponse.js";
 import { readSkipNext, readTraps, TRAP_EVENT_READERS } from "../traps/trapResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 import { areDistinct, arePawnRefs, expect, isPawn, readPawnRefs } from "./readHelpers.js";
@@ -31,14 +33,18 @@ const isKnown = (list, id) => list.some((item) => item.id === id);
 /**
  * Personnage ; `shielded` : protégé par la Protection arcanique d'un Mage (règle 15) ;
  * `hidden` : adversaire caché par la nuit, sur le circuit ou dans son couloir (règle 31),
- * sans position ni protection connues.
+ * sans position ni protection connues ; `cooldown` : tours avant de pouvoir réutiliser son
+ * pouvoir (règle 38, absent : 0), visible de tous, même pour un héros caché.
  */
 function readPawn(pawn) {
   expect(isObject(pawn) && isPawn(pawn.pawn) && isKnown(CHARACTERS, pawn.character)
     && isProgress(pawn.progress) && isBoolean(pawn.shielded), "personnage");
   const hidden = readHidden(pawn.hidden);
   expect(!hidden || (pawn.progress === null && !pawn.shielded), "personnage caché");
-  return { pawn: pawn.pawn, character: pawn.character, progress: pawn.progress, shielded: pawn.shielded, hidden };
+  return {
+    pawn: pawn.pawn, character: pawn.character, progress: pawn.progress, shielded: pawn.shielded, hidden,
+    cooldown: readCooldown(pawn.cooldown),
+  };
 }
 
 function readPlayer(player) {
@@ -82,9 +88,12 @@ function readTurn(turn, playerIds, { you, hand }) {
   // Pouvoirs proposés seulement avant le lancer, et si celui du tour est libre.
   const powers = readPowers(turn.powers, playerIds);
   expect(powers.length === 0 || (turn.step === "roll" && !turn.powerUsed), "pouvoirs du tour");
-  const cards = readTurnCards(turn, { playerIds, isMine: turn.playerId === you, hand });
+  const isMine = turn.playerId === you;
+  const cards = readTurnCards(turn, { playerIds, isMine, hand });
+  // Vol à la main pleine (règle 39) : le choix attend, rien d'autre n'est proposé.
+  const stealChoice = readStealChoice(turn.stealChoice, { isMine, step: turn.step, offers: powers.length + cards.cards.length });
   const { playerId, step, face, sixesInARow, powerUsed, remainingMs, durationMs } = turn;
-  return { playerId, step, face, sixesInARow, moves, powerUsed, powers, ...cards, remainingMs, durationMs };
+  return { playerId, step, face, sixesInARow, moves, powerUsed, powers, ...cards, stealChoice, remainingMs, durationMs };
 }
 
 /** Lit l'état d'une partie. @throws {Error} si la forme est incorrecte */
@@ -158,6 +167,7 @@ const EVENT_READERS = Object.freeze({
   ...CARD_EVENT_READERS,
   ...TRAP_EVENT_READERS,
   ...NIGHT_EVENT_READERS,
+  ...STEAL_EVENT_READERS,
 });
 
 /**

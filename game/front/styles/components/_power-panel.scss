@@ -6,6 +6,7 @@
 //   --off   : grisée, bord en tirets, la raison écrite
 //   --info  : le Saut du Cheval, expliqué (bord pointillé)
 //   --used  : le pouvoir que je viens d'utiliser (« Utilisé ce tour »)
+//   --cooldown : en recharge (règle 38), assombrie avec un gros compteur, voir plus bas
 // Sans cadre autour : les tuiles ont le leur.
 .power-panel {
   container-type: inline-size;
@@ -129,6 +130,53 @@
 
   &--used .power-tile__status::before {
     content: "✓ " / "";
+  }
+
+  // En recharge : la tuile passe au noir. Un voile sombre couvre l'image du héros (on la
+  // voit à travers) ; les textes passent devant, en couleurs claires (color-scheme: dark
+  // recalcule les couleurs du framework), comme le gros compteur posé sur l'image. Jamais
+  // la couleur seule : le nombre et la phrase « Recharge : encore N tours » sont écrits.
+  &--cooldown {
+    position: relative;
+    color-scheme: dark;
+    border-style: dashed;
+    background-color: var(--surface);
+    color: var(--text);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-color: color-mix(in srgb, black #{$cooldown-veil}, transparent);
+      pointer-events: none;
+    }
+
+    .power-tile__icon {
+      width: $cooldown-icon-size;
+      height: $cooldown-icon-size;
+    }
+
+    .power-tile__hero,
+    .power-tile__name,
+    .power-tile__status,
+    .power-tile__counter {
+      position: relative;
+    }
+
+    .power-tile__status {
+      font-weight: 700;
+    }
+  }
+
+  // Le compteur, dans la case de l'image : par-dessus le héros assombri.
+  &__counter {
+    grid-area: icon;
+    justify-self: center;
+    font-size: $cooldown-counter-size;
+    font-weight: 800;
+    line-height: 1;
+    text-shadow: 0 0 0.25rem black;
   }
 }
 

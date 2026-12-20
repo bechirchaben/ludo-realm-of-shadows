@@ -11,6 +11,7 @@ use Ludo\Rules\GameRules;
 use Ludo\Rules\GameState;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\ArcaneShield;
+use Ludo\Rules\Powers\Cooldown;
 use Ludo\Rules\Powers\Power;
 use Ludo\Rules\Powers\PowerOption;
 use Ludo\Rules\PushBack;
@@ -50,6 +51,7 @@ final class BlindBash
         $refusal = match (true) {
             $state->turn->powerUsed => 'Vous avez déjà utilisé un pouvoir pendant ce tour.',
             $pawn !== GameRules::KNIGHT => 'Seul le Chevalier peut utiliser le Coup de bouclier.',
+            Cooldown::refusal($player, Power::ShieldBash) !== null => Cooldown::refusal($player, Power::ShieldBash),
             self::option($player) === null => 'Le Chevalier doit être sur le circuit pour utiliser son pouvoir.',
             default => null,
         };

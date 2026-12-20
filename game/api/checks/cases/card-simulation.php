@@ -7,7 +7,8 @@
 // (PowerInvariants) et les déplacements (GameInvariants). À chaque action, la vue
 // de chaque joueur est comparée à celle qu'il aurait sans les pièges des autres et,
 // la nuit, avec les personnages adverses ailleurs (NightInvariants) ; les tours
-// complets sont recomptés à part (RoundModel).
+// complets sont recomptés à part (RoundModel), comme la recharge des pouvoirs
+// (CooldownModel) ; le Vol à la main pleine et son choix sont vérifiés (StealInvariants).
 
 declare(strict_types=1);
 
@@ -15,11 +16,13 @@ use Ludo\Checks\CardInvariants;
 use Ludo\Checks\CardRequests;
 use Ludo\Checks\Checker;
 use Ludo\Checks\BoardModel;
+use Ludo\Checks\CooldownModel;
 use Ludo\Checks\GameInvariants;
 use Ludo\Checks\NightInvariants;
 use Ludo\Checks\PowerInvariants;
 use Ludo\Checks\RandomStarts;
 use Ludo\Checks\RoundModel;
+use Ludo\Checks\StealInvariants;
 use Ludo\Checks\Table;
 use Ludo\Checks\TrapInvariants;
 use Ludo\Rules\GameStatus;
@@ -47,6 +50,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $traps = new TrapInvariants($check);
         $requests = new CardRequests($check, $powers);
         $nights = new NightInvariants($check);
+        $steals = new StealInvariants($check);
         $totals = [
             'loadedDice' => 0, 'doubleSprint' => 0, 'cursedRoll' => 0, 'forcePush' => 0, 'steal' => 0,
             'pitTrap' => 0, 'spikeTrap' => 0, 'Fosses déclenchées' => 0, 'Pics déclenchés' => 0,
@@ -58,6 +62,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             'demandes au hasard acceptées' => 0, 'ILLEGAL_CARD' => 0, 'WRONG_STEP' => 0,
             'nuits' => 0, 'captures surprises' => 0, 'Voleur +2' => 0, 'blocages traversés la nuit' => 0,
             "bouclier à l'aveugle touché" => 0, "bouclier à l'aveugle raté" => 0, 'pièges posés la nuit' => 0,
+            'vols à la main pleine' => 0, ...StealInvariants::CHOICES,
         ];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -67,6 +72,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             $actions = 0;
             $faceLoaded = false;
             $rounds = new RoundModel($check);
+            $cooldowns = new CooldownModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
@@ -77,7 +83,9 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 $powers->sameOptions($before);
                 // La face pipée n'est retenue que pendant l'étape « move ».
                 $check->true($turn->step->value === 'move' || !$turn->faceLoaded, 'pas de face pipée pendant « roll »');
-                $canAct = $turn->step->value === 'roll' && !$turn->hasRolled;
+                // Pendant le choix du Voleur (règle 39), ni carte ni pouvoir.
+                $isWaiting = $turn->stealChoice !== null;
+                $canAct = $turn->step->value === 'roll' && !$turn->hasRolled && !$isWaiting;
                 $dice = $random->getInt(1, 100);
                 $isNight = BoardModel::isNight($before);
 
@@ -105,6 +113,10 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
 
                     $check->same(['powerUsed'], $table->eventTypes(), 'pouvoir');
                     $totals['steal'] += (int) ($option->power->value === 'steal');
+                    if ($option->power->value === 'steal') {
+                        $steals->afterSteal($before, $table);
+                        $totals['vols à la main pleine'] += (int) ($table->state->turn->stealChoice !== null);
+                    }
                 } elseif ($dice <= 58) {
                     // Demande au hasard : acceptée si et seulement si elle devait l'être.
                     $request = $requests->random($before, $random);
@@ -124,6 +136,8 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                         // Rien ne s'est passé : les événements de l'action précédente ne comptent plus.
                         $table->events = [];
                     }
+                } elseif ($isWaiting) {
+                    $totals[$steals->playChoice($table, $random)]++;
                 } elseif ($dice <= 60) {
                     $table->nowMs = $turn->deadlineMs;
                     $table->expire();
@@ -170,6 +184,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 $after = $table->state;
                 $types = $table->eventTypes();
                 $rounds->afterAction($before, $table);
+                $cooldowns->afterAction($before, $table);
                 $nights->events($before, $table);
                 $phases = array_map(fn ($e) => [$e->type->value, $e->data['phase'] ?? null], $table->events);
                 $totals['nuits'] += (int) in_array(['phaseChanged', 'night'], $phases, true);

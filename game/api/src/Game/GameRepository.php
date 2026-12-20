@@ -101,7 +101,7 @@ final class GameRepository
     {
         $rows = $this->db->fetchAll(
             'SELECT g.*, p.id AS player_id, p.seat, p.name, p.rank, p.left_at IS NOT NULL AS has_left,
-                    p.hand, p.cursed, p.skip_next, w.pawn, w.progress
+                    p.hand, p.cursed, p.skip_next, w.pawn, w.progress, w.cooldown
              FROM games g
              JOIN players p ON p.game_id = g.id AND p.seat IS NOT NULL
              JOIN pawns w ON w.player_id = p.id
@@ -149,7 +149,8 @@ final class GameRepository
             'UPDATE games
              SET version = version + 1, status = ?, turn_seat = ?, turn_step = ?, turn_face = ?, turn_sixes = ?,
                  turn_rolled = ?, turn_power_used = ?, turn_card_played = ?, turn_loaded_face = ?, turn_bonus = ?,
-                 turn_sprint_pending = ?, turn_face_loaded = ?, turn_deadline_ms = ?, last_roll_seat = ?,
+                 turn_sprint_pending = ?, turn_face_loaded = ?, turn_steal_card = ?, turn_steal_victim = ?,
+                 turn_deadline_ms = ?, last_roll_seat = ?,
                  last_roll_face = ?, deck = ?::jsonb, discard = ?::jsonb, traps = ?::jsonb, clock_round = ?,
                  clock_phase = ?, clock_first_seat = ?, updated_at = now()
              WHERE id = ? AND version = ?',
@@ -166,6 +167,8 @@ final class GameRepository
                 $turn?->bonus ?? false,
                 $turn?->sprintPending ?? false,
                 $turn?->faceLoaded ?? false,
+                $turn?->stealChoice?->card->value,
+                $turn?->stealChoice?->victimId,
                 $turn?->deadlineMs,
                 $after->lastRollSeat,
                 $after->lastRollFace,
@@ -230,10 +233,12 @@ final class GameRepository
         }
 
         foreach ($after->pawns as $pawn => $progress) {
-            if ($progress !== $before->pawns[$pawn]) {
+            $cooldown = $after->cooldowns[$pawn];
+
+            if ($progress !== $before->pawns[$pawn] || $cooldown !== $before->cooldowns[$pawn]) {
                 $this->db->run(
-                    'UPDATE pawns SET progress = ? WHERE player_id = ? AND pawn = ?',
-                    [$progress, $after->id, $pawn],
+                    'UPDATE pawns SET progress = ?, cooldown = ? WHERE player_id = ? AND pawn = ?',
+                    [$progress, $cooldown, $after->id, $pawn],
                 );
             }
         }

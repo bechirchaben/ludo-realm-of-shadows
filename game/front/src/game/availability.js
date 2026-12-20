@@ -6,9 +6,10 @@
 // `turn.cards` et `turn.powers` (docs/api.md). Ces raisons servent seulement à
 // l'affichage ; elles sont déduites de l'état reçu, sans recalculer de règle.
 
-import { HAND_MAX, HOME_FRONT } from "../config/constants.js";
+import { HOME_FRONT } from "../config/constants.js";
 import { findCard } from "../cards/cardList.js";
 import { NIGHT_REASON } from "../night/nightMessages.js";
+import { STEAL_WAIT_REASON } from "../steal/stealMessages.js";
 import { isNight } from "../night/nightResponse.js";
 import { isMyTurn, me, pawnOf } from "./gameState.js";
 
@@ -22,9 +23,9 @@ export const REASONS = Object.freeze({
   inStable: "héros à l'écurie",
   offCircuit: "pas sur le circuit",
   powerUsed: "pouvoir du tour déjà utilisé",
-  handFull: `main pleine (${HAND_MAX}\u00a0cartes)`,
   noPowerTarget: "aucune cible à portée",
   night: NIGHT_REASON, // vise un héros adverse : refusé la nuit (règle 34)
+  stealChoice: STEAL_WAIT_REASON, // une carte volée attend mon choix (règle 39)
 });
 
 /**
@@ -49,6 +50,7 @@ function rollState(game) {
 export function cardReason(game, cardId) {
   const { turn } = game;
   if (!isMyTurn(game)) return REASONS.notYourTurn;
+  if (turn.stealChoice) return REASONS.stealChoice;
   if (turn.cards.some(({ card }) => card === cardId)) return null;
   if (turn.cardPlayed) return REASONS.cardPlayed;
   const rolled = rollState(game);
@@ -69,6 +71,7 @@ export function cardReason(game, cardId) {
 export function powerReason(game, pawn, powerId) {
   const { turn } = game;
   if (!isMyTurn(game)) return REASONS.notYourTurn;
+  if (turn.stealChoice) return REASONS.stealChoice;
   if (turn.powers.some((power) => power.pawn === pawn)) return null;
   const { progress } = pawnOf(me(game), pawn);
   if (progress === null) return REASONS.inStable;
@@ -77,6 +80,5 @@ export function powerReason(game, pawn, powerId) {
   const rolled = rollState(game);
   if (rolled === "yes") return REASONS.afterRoll;
   if (powerId === "steal" && isNight(game)) return REASONS.night;
-  if (powerId === "steal" && game.hand.length >= HAND_MAX) return REASONS.handFull;
   return rolled === "unsure" ? REASONS.notNow : REASONS.noPowerTarget;
 }

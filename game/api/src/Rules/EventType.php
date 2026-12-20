@@ -16,6 +16,7 @@ enum EventType: string
     case TrapSet = 'trapSet';
     case TrapTriggered = 'trapTriggered';
     case PhaseChanged = 'phaseChanged';
+    case StealResolved = 'stealResolved';
     case TurnSkipped = 'turnSkipped';
     case DeckShuffled = 'deckShuffled';
     case BonusTurn = 'bonusTurn';
@@ -26,7 +27,8 @@ enum EventType: string
     case Rematch = 'rematch';
 
     /**
-     * Vrai quand le serveur agit seul, faux quand un joueur l'a demandé.
+     * Vrai quand le serveur agit seul, faux quand un joueur l'a demandé. Pour
+     * « stealResolved », cela dépend de l'événement : voir GameEvent::isAutomatic().
      */
     public function isAutomatic(): bool
     {

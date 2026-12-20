@@ -171,6 +171,18 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-20 — Recharge des pouvoirs, Vol à la main pleine
+
+- **Besoin** (Florian) : certains pouvoirs sont trop forts s'ils servent à chaque tour (l'Échange à 10 cases surtout) ; le
+  Vol était impossible avec une main pleine.
+- **Décisions de Florian** (20/12/2026, **à valider par Bach et @OTCHO00**) : recharge de 3 tours pour le Mage et le
+  Voleur, 2 pour le Chevalier, aucune pour le Cheval, avec un compteur sur la tuile du héros ; Vol permis avec une main
+  pleine, en choisissant de jeter la carte volée ou de l'échanger contre une de ses cartes. Détails proposés par l'agent
+  principal et acceptés **avant** le code : compteur qui baisse au début de chacun de ses tours (tour sauté compris, tour
+  en plus du Sprint double non), même recharge jour et nuit, compteurs visibles de tous, choix du Vol avant de lancer, carte
+  volée jetée si le temps finit, carte jetée cachée aux autres.
+- **Écarté pour l'instant** : les cartes du Paquet Sombre (5 idées proposées, mises de côté par Florian).
+
 ## 2026-12-19 — Tour Nocturne, partie 5a
 
 - **Besoin** (Florian) : la section 6 du PDF (nuit tous les 5 tours, 2 tours, Voleur invisible et plus rapide) avec sa

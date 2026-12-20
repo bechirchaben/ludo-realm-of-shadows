@@ -4,7 +4,8 @@
 // et Vol à la tire choisis au hasard parmi ceux proposés, demandes de pouvoir au hasard
 // (souvent illégales), Saut du Cheval quand il est proposé, et la nuit le Coup de
 // bouclier à l'aveugle. Les pouvoirs sont recalculés à part (PowerInvariants), les
-// déplacements aussi (GameInvariants), et la nuit (NightInvariants, RoundModel).
+// déplacements aussi (GameInvariants), la nuit (NightInvariants, RoundModel), la
+// recharge (CooldownModel) et le Vol à la main pleine avec son choix (StealInvariants).
 //
 // Un Échange peut laisser deux camps sur une case non protégée (il ne capture
 // personne) : cette règle n'est donc vérifiée ici qu'à l'arrivée d'un déplacement.
@@ -12,11 +13,13 @@
 declare(strict_types=1);
 
 use Ludo\Checks\Checker;
+use Ludo\Checks\CooldownModel;
 use Ludo\Checks\GameInvariants;
 use Ludo\Checks\NightInvariants;
 use Ludo\Checks\PowerInvariants;
 use Ludo\Checks\RandomStarts;
 use Ludo\Checks\RoundModel;
+use Ludo\Checks\StealInvariants;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
@@ -32,7 +35,7 @@ $maxActions = 20_000;
  *
  * @return array{int, int}|null [place, case] où une pile de plus de 2 est permise
  */
-$playPower = function (Checker $check, PowerInvariants $powers, Table $table, array $request): ?array {
+$playPower = function (Checker $check, PowerInvariants $powers, StealInvariants $steals, Table $table, array $request): ?array {
     [$power, $pawn, $targetSeat, $targetPawn] = $request;
     $before = $table->state;
     $seat = $before->turn->seat;
@@ -60,17 +63,10 @@ $playPower = function (Checker $check, PowerInvariants $powers, Table $table, ar
     }
     $check->same($expected, array_map(fn ($player) => $player->pawns, $table->state->players), 'positions');
 
-    // Vol : une carte de la main du volé passe à la fin de celle du Voleur, et son
-    // nom n'est donné qu'à eux deux.
+    // Vol : une carte de la main du volé passe à la fin de celle du Voleur (ou attend
+    // son choix si sa main est pleine), et son nom n'est donné qu'à eux deux.
     if ($power === 'steal') {
-        $event = $table->events[0];
-        $thiefHand = $table->state->players[$seat]->hand;
-        $victimBefore = $before->players[$targetSeat]->hand;
-        $check->same([$seat * 10, $targetSeat * 10], $event->readers, 'lecteurs du vol');
-        $check->same($event->secret['stolen'], end($thiefHand)->value, 'carte volée');
-        $check->same([...$before->players[$seat]->hand, end($thiefHand)], $thiefHand, 'main du Voleur');
-        $check->same(count($victimBefore) - 1, count($table->state->players[$targetSeat]->hand), 'main du volé');
-        $check->true(in_array(end($thiefHand), $victimBefore, true), 'carte prise au volé');
+        $steals->afterSteal($before, $table);
     }
 
     // Le tour ne change pas, sauf le pouvoir utilisé : pas de relance, même minuteur.
@@ -127,11 +123,13 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
         $moves = new GameInvariants($check);
         $powers = new PowerInvariants($check);
         $nights = new NightInvariants($check);
+        $steals = new StealInvariants($check);
         $totals = [
             'shieldBash' => 0, 'swap' => 0, 'steal' => 0, 'échange entre alliés' => 0, 'captures par le bouclier' => 0,
             'armures contre le bouclier' => 0, 'piles de 3' => 0, 'sauts' => 0, 'demandes au hasard acceptées' => 0,
             'ILLEGAL_POWER' => 0, 'WRONG_STEP' => 0, "bouclier à l'aveugle touché" => 0, "bouclier à l'aveugle raté" => 0,
-            "captures par le bouclier à l'aveugle" => 0,
+            "captures par le bouclier à l'aveugle" => 0, 'refus : recharge' => 0, 'vols à la main pleine' => 0,
+            ...StealInvariants::CHOICES,
         ];
 
         for ($seed = 1; $seed <= $gameCount; $seed++) {
@@ -140,6 +138,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
             $table = new Table($seed % 2 === 0 ? RandomStarts::clustered($random, $seats) : [], $seats);
             $actions = 0;
             $rounds = new RoundModel($check);
+            $cooldowns = new CooldownModel($check);
 
             while ($table->state->status === GameStatus::Playing) {
                 $check->true(++$actions < $maxActions, "la partie $seed se termine");
@@ -147,9 +146,11 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                 $turn = $before->turn;
                 $powers->sameOptions($before);
                 $allowedPile = null;
-                $canUsePower = $turn->step->value === 'roll' && !$turn->hasRolled;
+                $isWaiting = $turn->stealChoice !== null;
+                $canUsePower = $turn->step->value === 'roll' && !$turn->hasRolled && !$isWaiting;
 
-                if ($canUsePower && $before->powers() !== [] && $random->getInt(1, 2) === 1) {
+                // Trois fois sur quatre : avec la recharge, les pouvoirs sont plus rares.
+                if ($canUsePower && $before->powers() !== [] && $random->getInt(1, 4) > 1) {
                     $request = $proposedRequest($before, $random);
 
                     if (isset($request[4])) {
@@ -163,10 +164,11 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                         $allowedPile = $target === null ? null : [$pushedSeat, (14 * ($pushedSeat - 1) + $pushedTo) % 56];
                         $request = ['shieldBash', 1, $pushedSeat, null];
                     } else {
-                        $allowedPile = $playPower($check, $powers, $table, $request);
+                        $allowedPile = $playPower($check, $powers, $steals, $table, $request);
                     }
 
                     $totals[$request[0]]++;
+                    $totals['vols à la main pleine'] += (int) ($table->state->turn->stealChoice !== null);
                     $totals['échange entre alliés'] += (int) ($request[0] === 'swap' && $request[2] === $turn->seat);
                     $totals['captures par le bouclier'] += count($table->events[0]->data['captured']);
                     $totals['armures contre le bouclier'] += count($table->events[0]->data['resisted']);
@@ -176,17 +178,18 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
                     $isLegal = $canUsePower && $powers->expectedResult($before, ...$request) !== null;
 
                     if ($isLegal) {
-                        $allowedPile = $playPower($check, $powers, $table, $request);
+                        $allowedPile = $playPower($check, $powers, $steals, $table, $request);
                         $totals['demandes au hasard acceptées']++;
                     } else {
                         $code = !$canUsePower ? 'WRONG_STEP' : 'ILLEGAL_POWER';
-                        $snapshot = serialize($before);
-                        $check->refused($code, fn () => $table->power(...$request));
-                        $check->same($snapshot, serialize($table->state), 'refus : rien ne change');
+                        $message = $table->refused($code, fn () => $table->power(...$request));
                         // Rien ne s'est passé : les événements de l'action précédente ne comptent plus.
                         $table->events = [];
                         $totals[$code]++;
+                        $totals['refus : recharge'] += (int) str_starts_with($message, 'Pouvoir en recharge');
                     }
+                } elseif ($isWaiting) {
+                    $totals[$steals->playChoice($table, $random)]++;
                 } elseif ($random->getInt(1, 50) === 1) {
                     $table->nowMs = $turn->deadlineMs;
                     $table->expire();
@@ -201,6 +204,7 @@ foreach ([[1, 3], [1, 2, 3], [1, 2, 3, 4]] as $seats) {
 
                 $powers->noPileGrows($before, $table->state, $allowedPile);
                 $rounds->afterAction($before, $table);
+                $cooldowns->afterAction($before, $table);
                 $nights->events($before, $table);
                 $moves->someoneCanMove($table->state);
 

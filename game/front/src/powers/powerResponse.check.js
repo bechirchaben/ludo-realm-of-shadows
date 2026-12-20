@@ -15,7 +15,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, shielded = [false, false, false, false]) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount: 0, cursed: false, skipNext: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: shielded[pawn], hidden: false })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: shielded[pawn], hidden: false, cooldown: 0 })),
 });
 
 // Exemple du contrat : `turn.powers` de la section « Synchronisation ».
@@ -37,7 +37,7 @@ const game = {
   turn: {
     playerId: 3, step: "roll", face: null, sixesInARow: 0, moves: [], powerUsed: false, powers,
     cardPlayed: false, cards: [], loadedFace: null, bonus: false, sprintPending: false,
-    remainingMs: 48200, durationMs: 60000,
+    stealChoice: null, remainingMs: 48200, durationMs: 60000,
   },
   lastRoll: null,
   hand: [],

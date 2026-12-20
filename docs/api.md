@@ -165,10 +165,10 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
       "id": 3, "seat": 1, "camp": "red", "name": "Alice", "rank": null, "left": false,
       "handCount": 2, "cursed": false, "skipNext": false,
       "pawns": [
-        { "pawn": 0, "character": "horse", "progress": 12, "shielded": false, "hidden": false },
-        { "pawn": 1, "character": "knight", "progress": null, "shielded": false, "hidden": false },
-        { "pawn": 2, "character": "mage", "progress": 57, "shielded": false, "hidden": false },
-        { "pawn": 3, "character": "thief", "progress": 60, "shielded": false, "hidden": false }
+        { "pawn": 0, "character": "horse", "progress": 12, "shielded": false, "hidden": false, "cooldown": 0 },
+        { "pawn": 1, "character": "knight", "progress": null, "shielded": false, "hidden": false, "cooldown": 2 },
+        { "pawn": 2, "character": "mage", "progress": 57, "shielded": false, "hidden": false, "cooldown": 0 },
+        { "pawn": 3, "character": "thief", "progress": 60, "shielded": false, "hidden": false, "cooldown": 0 }
       ]
     }
   ],
@@ -182,7 +182,7 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
     "powers": [],
     "cardPlayed": false,
     "cards": [],
-    "loadedFace": null, "bonus": false, "sprintPending": false,
+    "loadedFace": null, "bonus": false, "sprintPending": false, "stealChoice": null,
     "remainingMs": 48200, "durationMs": 60000
   },
   "lastRoll": { "playerId": 3, "face": 6 },
@@ -225,6 +225,8 @@ Chaque navigateur interroge cette route environ une fois par seconde, avec la de
 | `turn.loadedFace` | Face choisie par un Dé pipé pour le prochain lancer de ce tour, sinon `null` |
 | `turn.bonus` | Vrai si ce tour est le tour en plus donné par un Sprint double |
 | `turn.sprintPending` | Vrai si un Sprint double a été joué pendant ce tour : le même joueur rejouera un tour complet ensuite |
+| `turn.stealChoice` | `null`, sauf quand le Voleur a volé avec une main pleine et doit choisir (règle 39) : `{ "card": "loadedDice" }` pour le joueur qui choisit (la carte volée), `{ "card": null }` pour les autres |
+| `players[].pawns[].cooldown` | Recharge du pouvoir de ce personnage (règle 38) : nombre de ses tours avant de pouvoir le réutiliser, 0 = disponible. Toujours 0 pour le Cheval. Visible de tous, même la nuit pour un personnage caché |
 
 **`turn.powers`** : un élément par personnage qui peut utiliser son pouvoir, dans l'ordre des `pawn`, avec toutes ses
 cibles permises et leur résultat déjà calculé. Comme `moves`, le navigateur les **affiche** sans les recalculer.
@@ -266,6 +268,7 @@ sans `since`. Ils servent aux animations et aux messages ; **`game` reste toujou
 | `trapSet` | `card`, `square` | Ce joueur pose un piège (règle 25). `card` et `square` : **pour lui seul**, `null` pour les autres |
 | `trapTriggered` | `ownerId`, `card`, `square`, `pawn`, `from`, `to`, `turnLost` | Un piège se déclenche, visible de tous (règle 27). `playerId` : la victime ; `ownerId` : celui qui l'avait posé ; `pawn` : le personnage piégé ; `from` / `to` : sa position avant et après (`to` = `from` pour une Fosse) ; `turnLost` : vrai pour une Fosse. Vient après le `moved` du même déplacement et après ses éventuels `deckShuffled` et `cardDrawn` de capture |
 | `phaseChanged` | `phase`, `round` | La nuit tombe (`night`) ou le jour se lève (`day`) au début d'un tour complet (règle 30). `playerId` : celui dont le tour commence. Vient avant la pioche de ce tour |
+| `stealResolved` | `kept`, `dropped`, `stolen`, `automatic` | Le Voleur à la main pleine a choisi (règle 39). `kept` : vrai s'il garde la carte volée (une de ses cartes part alors à la défausse), faux s'il jette la carte volée ; `dropped` : nom de la carte partie à la défausse, **pour lui seul**, `null` pour les autres ; `stolen` : la carte volée, pour le Voleur et le volé, `null` pour les autres (comme `powerUsed.stolen`) ; `automatic` : vrai seulement après un temps écoulé (alors `kept` faux), donné à tous. Le `stealResolved` automatique vient juste **après** le `timedOut` du même joueur |
 | `turnSkipped` | — | Le tour de ce joueur est sauté à cause d'une Fosse piégée (règle 27) : pas de pioche, la main passe tout de suite |
 | `deckShuffled` | `count` | La défausse est mélangée pour refaire le Paquet Jour (`playerId` : celui qui allait piocher) |
 | `bonusTurn` | — | Ce joueur commence le tour en plus de son Sprint double |
@@ -298,6 +301,8 @@ certains champs des événements sont cachés à certains joueurs : voir la règ
   `{ "type": "power", "version": 42, "power": "shieldBash", "pawn": 1, "side": "ahead" }` (règle 35). `side` le jour, ou
   `target` pour un Coup de bouclier la nuit : 422 `INVALID_ACTION`. Le Saut du Cheval
   n'a pas d'action à lui : c'est un `move` dont l'élément de `turn.moves` a `jump` vrai.
+- Choix après un Vol à la main pleine : `{ "type": "stealChoice", "version": 42, "drop": null }` pour jeter la carte
+  volée, ou `"drop": 2` pour garder la carte volée et jeter la carte d'indice 2 de `hand` (entier de 0 à 3). Règle 39.
 - `version` et `pawn` sont des **nombres entiers JSON** (`"41"` ou `41.5` sont refusés). Tout champ en trop (une
   valeur de dé, par exemple) est refusé.
 - Réponse 200 : `{ "changed": true, "game", "events" }`, événements postérieurs à la `version` envoyée.
@@ -437,8 +442,8 @@ Règles 16 à 23 (étape 3, demande de Florian du 17/12/2026). Noms des cartes d
     distance, ni sur une case protégée ni `shielded`. Il recule de **2 cases**, avec exactement la règle du Coup de
     bouclier pour le reste (règle 13 : jamais moins que 0, capture sur une case non protégée, armure, aucune relance).
 23. **Vol à la tire** (Voleur, pouvoir `steal`, règle 11) : `target` est un personnage adverse du circuit à **4 cases ou
-    moins** du Voleur, ni sur une case protégée ni `shielded`, dont le joueur a au moins une carte ; la main du Voleur doit
-    avoir moins de 4 cartes. Le Voleur prend **une carte au hasard** de ce joueur (`stolen`). Dans `turn.powers`, un seul
+    moins** du Voleur, ni sur une case protégée ni `shielded`, dont le joueur a au moins une carte. Avec une main pleine,
+    voir la règle 39. Le Voleur prend **une carte au hasard** de ce joueur (`stolen`). Dans `turn.powers`, un seul
     élément de `targets` par adversaire volable (son premier personnage à portée) ; `to` et `targetTo` ne changent pas,
     `captured` et `resisted` sont vides. Le serveur accepte tout personnage de ce joueur qui remplit les conditions.
 
@@ -529,8 +534,29 @@ Décisions de Florian du 19/12/2026, à valider par Bach et @OTCHO00 (`docs/regl
 36. **Voleur la nuit** (`thief`) : sur le circuit, il avance de la face **plus 2 cases** (`shadow` vrai), si l'arrivée
     est au plus à 54 et si le trajet est permis ; sinon de la face. Pas de bonus avec une face de Dé pipé (comme le trot).
     La face reste celle du dé (armure, relance).
-37. Le reste ne change pas la nuit : 60 s par tour, pioche, pièges, armure, étoiles, Protection du Mage, Dé pipé, Sprint
+37. Le reste ne change pas la nuit (sauf la recharge des pouvoirs, règle 38, qui s'applique de jour comme de nuit) : 60 s par tour, pioche, pièges, armure, étoiles, Protection du Mage, Dé pipé, Sprint
     double, Lancer maudit.
+
+### Recharge des pouvoirs et Vol à la main pleine
+
+Décisions de Florian du 20/12/2026, à valider par Bach et @OTCHO00.
+
+38. **Recharge** (`cooldown`) : après avoir utilisé son pouvoir, un personnage doit attendre : **Mage** (Échange, même avec
+    un allié) **3**, **Chevalier** (Coup de bouclier, de jour comme à l'aveugle la nuit) **2**, **Voleur** (Vol) **3**,
+    **Cheval** (Saut) **0** (jamais de recharge). Le compteur prend cette valeur au moment où le pouvoir est utilisé, puis
+    baisse de 1 **au début de chaque tour de ce joueur** (un tour sauté par une Fosse compte ; le tour en plus d'un Sprint
+    double ne compte pas ; une relance non plus). À 0, le pouvoir revient. Un personnage en recharge n'apparaît pas dans
+    `turn.powers` ; sinon 422 `ILLEGAL_POWER` (« pouvoir en recharge »). La règle « un seul pouvoir par tour » (11) reste.
+    Les parties déjà commencées démarrent avec tous les compteurs à 0.
+39. **Vol à la main pleine** : le Vol est permis même avec 4 cartes. Le Voleur prend la carte au hasard comme d'habitude
+    (`powerUsed`, `stolen`), mais elle n'entre pas encore dans sa main : `turn.stealChoice` attend son choix, pendant
+    `roll`. Tant qu'il n'a pas choisi, lancer, jouer une carte ou un pouvoir sont refusés (422 `WRONG_STEP`), et `turn.cards`
+    et `turn.powers` sont vides. Action
+    `stealChoice` : `drop` `null` jette la carte volée dans la défausse ; `drop` = indice d'une carte de `hand` (0 à 3) la
+    jette et met la carte volée à sa place (à la fin de `hand`). Indice hors de la main : 422 `ILLEGAL_POWER`. Si le temps
+    du tour finit avant le choix, la carte volée va à la défausse (`stealResolved` automatique), puis le tour passe comme
+    d'habitude. Le volé sait toujours quelle carte on lui a prise (`stolen`) ; les autres ne savent pas quelle carte part à
+    la défausse. Avec moins de 4 cartes, rien ne change : la carte volée entre dans la main.
 
 **Information cachée** : `hand`, `traps` et le contenu des cartes piochées, volées ou posées ne sont envoyés **qu'au
 joueur concerné** (et au volé pour `stolen`), dans l'état comme dans les événements. L'ordre du paquet n'est jamais envoyé.
@@ -546,10 +572,10 @@ La nuit, la position des personnages adverses n'est jamais envoyée (règles 31 
 | 4 | 422 | `INVALID_ACTION` | Corps invalide, type inconnu, champ manquant, mal typé ou en trop (`details.fields` : noms des champs en cause) |
 | 5 | 403 | `NOT_YOUR_TURN` | Ce n'est pas le tour de ce joueur |
 | 6 | 409 | `STALE_VERSION` | Version périmée (`details.currentVersion`) |
-| 7 | 422 | `WRONG_STEP` | Lancer pendant `move`, déplacer pendant `roll`, ou pouvoir ou carte après le premier lancer du tour |
+| 7 | 422 | `WRONG_STEP` | Choix du Vol attendu (règle 39), choix du Vol sans Vol en attente, lancer pendant `move`, déplacer pendant `roll`, ou pouvoir ou carte après le premier lancer du tour |
 | 8 | 422 | `ILLEGAL_MOVE` | Ce personnage ne peut pas jouer cette face (face, couloir, blocage ou case pleine) |
 | 8 | 422 | `ILLEGAL_CARD` | Carte refusée (pas dans la main, déjà une carte jouée ce tour, cible, face ou case interdite, piège déjà caché sur la case) ; `message` dit pourquoi |
-| 8 | 422 | `ILLEGAL_POWER` | Pouvoir refusé (déjà utilisé ce tour, mauvais personnage, personnage hors du circuit, cible inconnue, hors de portée, protégée ou interdite) ; `message` dit pourquoi. `target.pawn` hors de 0 à 3 : 422 `INVALID_ACTION` |
+| 8 | 422 | `ILLEGAL_POWER` | Pouvoir refusé (déjà utilisé ce tour, mauvais personnage, personnage hors du circuit, cible inconnue, hors de portée, protégée ou interdite, en recharge (règle 38) ; pour `stealChoice`, indice `drop` hors de la main (règle 39)) ; `message` dit pourquoi. `target.pawn` hors de 0 à 3 : 422 `INVALID_ACTION` |
 
 Créer ou rejoindre : 422 `INVALID_REQUEST` (`details.fields`), 404 `GAME_NOT_FOUND` (code inconnu), 409 `GAME_FULL`
 (déjà 4 joueurs, partie commencée ou finie), 409 `NAME_TAKEN`. Route inconnue : 404 `NOT_FOUND` ; mauvaise méthode : 405

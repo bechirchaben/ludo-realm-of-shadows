@@ -59,6 +59,12 @@ final class GameRules
     public const int ARCANE_SHIELD_RANGE = 3;
     /** Vol à la tire : distance maximale entre le Voleur et l'adversaire visé. */
     public const int STEAL_RANGE = 4;
+    /**
+     * Recharge (règle 38), par personnage : nombre de ses tours avant de réutiliser
+     * son pouvoir. Cheval 0 (le Saut n'a pas de recharge), Chevalier 2, Mage 3, Voleur 3.
+     * La migration 20261220_1200_power_cooldown.sql écrit ces maximums dans ses contraintes.
+     */
+    public const array POWER_COOLDOWNS = [self::HORSE => 0, self::KNIGHT => 2, self::MAGE => 3, self::THIEF => 3];
 
     // Cartes Jour (règles 16 à 22) et pièges (règles 24 à 29)
     /**

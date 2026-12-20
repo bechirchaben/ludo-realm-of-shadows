@@ -10,9 +10,10 @@ namespace Ludo\Rules;
  * Deux façons de cacher une information, choisies par l'événement :
  * - $secret : des champs que seuls les joueurs de $readers voient, les autres
  *   reçoivent null (cartes piochées, carte volée, piège posé) ;
- * - $views : la nuit, une version complète des champs pour chaque joueur, et
- *   $others pour tout autre lecteur (règle 33). $data garde alors la vérité, qui
- *   n'est envoyée telle quelle à personne : seul le moteur et ses vérifications la lisent.
+ * - $views : une version complète des champs pour chaque joueur, et $others pour
+ *   tout autre lecteur (la nuit, règle 33 ; « stealResolved », règle 39). $data garde
+ *   alors la vérité, qui n'est envoyée telle quelle à personne : seul le moteur et
+ *   ses vérifications la lisent.
  */
 final class GameEvent
 {
@@ -41,6 +42,45 @@ final class GameEvent
         public readonly array $views = [],
         public readonly ?array $others = null,
     ) {
+    }
+
+    /**
+     * Le même événement, avec la version de chacun de ces joueurs et celle de tout
+     * autre lecteur ($view reçoit null). $data garde la vérité.
+     *
+     * @param list<int> $playerIds joueurs de la partie
+     * @param \Closure(int|null): array<string, mixed> $view champs vus par ce lecteur
+     * @param array<string, mixed>|null $replay données de rejeu, si elles changent
+     */
+    public function withViews(array $playerIds, \Closure $view, ?array $replay = null): self
+    {
+        $views = [];
+
+        foreach ($playerIds as $playerId) {
+            $views[$playerId] = $view($playerId);
+        }
+
+        return new self(
+            $this->type,
+            $this->playerId,
+            // La vérité reste dans $data (pour le moteur) ; le lecteur reçoit sa version.
+            $this->data,
+            $this->secret,
+            $this->readers,
+            $replay ?? $this->replay,
+            $views,
+            $view(null),
+        );
+    }
+
+    /**
+     * Vrai quand le serveur a agi seul (colonne « automatic » de l'historique). Un
+     * choix du Vol est fait par le joueur, sauf quand le temps finit (règle 39).
+     */
+    public function isAutomatic(): bool
+    {
+        return $this->type->isAutomatic()
+            || ($this->type === EventType::StealResolved && $this->data['automatic'] === true);
     }
 
     /**

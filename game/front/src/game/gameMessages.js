@@ -2,7 +2,7 @@
 // Elles disent seulement ce que le serveur a écrit dans les événements et l'état.
 // Celles d'un déplacement sont dans moveMessages.js, celles d'un pouvoir dans
 // powers/powerMessages.js, celles des cartes dans cards/cardMessages.js, celles des
-// pièges dans traps/trapMessages.js.
+// pièges dans traps/trapMessages.js, celles du Vol à la main pleine dans steal/stealMessages.js.
 
 import { describeCardEvent } from "../cards/cardMessages.js";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../config/constants.js";
@@ -15,6 +15,7 @@ import { departuresText, gameOverText } from "./departure.js";
 import { activePlayer, canStart, findPlayer, isHost, isMyTurn } from "./gameState.js";
 import { describeMove } from "./moveMessages.js";
 import { describePhaseEvent } from "../night/nightMessages.js";
+import { describeStealResolved } from "../steal/stealMessages.js";
 
 /**
  * Phrase d'un événement.
@@ -50,6 +51,8 @@ export function describeEvent(event, game) {
       return describeTrapEvent(event, game);
     case "phaseChanged":
       return describePhaseEvent(event);
+    case "stealResolved":
+      return describeStealResolved(event, game);
     case "timedOut":
       return isYou ? "Temps écoulé : votre tour est terminé." : `Temps écoulé pour ${name}.`;
     case "finished":

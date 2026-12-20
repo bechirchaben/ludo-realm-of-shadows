@@ -26,7 +26,7 @@ $world = new HttpWorld(
 try {
     $groups = [
         'lobby', 'start', 'state', 'actions', 'arrival', 'traits', 'leave-waiting', 'leave-playing', 'rematch',
-        'powers', 'cards', 'traps', 'night', 'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
+        'powers', 'cards', 'traps', 'night', 'steal-choice', 'concurrency', 'start-concurrency', 'leave-concurrency', 'rematch-concurrency', 'full-game',
     ];
 
     // Un nom de groupe en argument ne lance que celui-là : php http.php cards

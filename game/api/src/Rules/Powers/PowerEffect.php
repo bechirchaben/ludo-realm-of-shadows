@@ -48,12 +48,16 @@ final class PowerEffect
         }
 
         if ($isBlind) {
-            return BlindBash::apply($state, $pawn, $side, $random);
+            $event = BlindBash::apply($state, $pawn, $side, $random);
+        } else {
+            $result = PowerFinder::one($state, $power, $pawn, $targetPlayerId, $targetPawn);
+            $event = NightEvents::veil($state, self::apply($state, $power, $pawn, $result, $random));
         }
 
-        $result = PowerFinder::one($state, $power, $pawn, $targetPlayerId, $targetPawn);
+        // Le pouvoir a servi : son personnage entre en recharge (règle 38).
+        Cooldown::start($state->activePlayer(), $pawn);
 
-        return NightEvents::veil($state, self::apply($state, $power, $pawn, $result, $random));
+        return $event;
     }
 
     /**
@@ -100,7 +104,7 @@ final class PowerEffect
         }
 
         // La carte volée n'est montrée qu'au Voleur et au volé (« stolen »).
-        $stolen = Steal::take($player, $target, $random);
+        $stolen = Steal::take($player, $target, $state->turn, $random);
 
         return new GameEvent(EventType::PowerUsed, $player->id, $data, ['stolen' => $stolen->value], [
             $player->id,

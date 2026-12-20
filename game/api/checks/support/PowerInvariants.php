@@ -46,7 +46,8 @@ final class PowerInvariants
         // La nuit, le Coup de bouclier à l'aveugle : dès que le Chevalier est sur le circuit.
         $turn = $state->turn;
         $canBash = $turn !== null && BoardModel::isNight($state) && $turn->step->value === 'roll'
-            && !$turn->hasRolled && !$turn->powerUsed && $this->isOnCircuit($state->players[$turn->seat]->pawns[1]);
+            && !$turn->hasRolled && !$turn->powerUsed && $this->isOnCircuit($state->players[$turn->seat]->pawns[1])
+            && $state->players[$turn->seat]->cooldowns[1] === 0;
         $this->check->same($canBash ? [['shieldBash', 1, []]] : [], $blind, "Coup de bouclier à l'aveugle proposé");
     }
 
@@ -66,7 +67,7 @@ final class PowerInvariants
 
         if (
             $turn->step->value !== 'roll' || $turn->hasRolled || $turn->powerUsed
-            || (self::POWERS[$power] ?? null) !== $pawn || $target === null || $target->left
+            || (self::POWERS[$power] ?? null) !== $pawn || $state->players[$seat]->cooldowns[$pawn] > 0 || $target === null || $target->left
             || !$this->isOnCircuit($from) || !$this->isOnCircuit($targetFrom)
             || ($targetSeat === $seat && $targetPawn === $pawn)
         ) {
@@ -91,9 +92,9 @@ final class PowerInvariants
             return $isOpponent && $distance === 1 ? [$from, max(0, $targetFrom - 3)] : null;
         }
 
-        // Vol : à 4 cases ou moins, main du Voleur pas pleine, volé avec au moins une carte.
+        // Vol : à 4 cases ou moins, volé avec au moins une carte (main pleine permise, règle 39).
         if ($power === 'steal') {
-            $canSteal = $isOpponent && $distance <= 4 && count($state->players[$seat]->hand) < 4 && $target->hand !== [];
+            $canSteal = $isOpponent && $distance <= 4 && $target->hand !== [];
 
             return $canSteal ? [$from, $targetFrom] : null;
         }

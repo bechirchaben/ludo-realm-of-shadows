@@ -105,3 +105,15 @@ $power-glow-count: 4;
 // apparition du bandeau qui l'annonce (coupés sous « réduire les animations »).
 $phase-fade-duration: 1.2s;
 $phase-banner-duration: 0.4s;
+
+// Recharge d'un pouvoir (src/powers/powerPanel.js) : voile sombre posé sur la tuile (on
+// voit encore le héros à travers), taille de l'image du héros et du gros compteur posé
+// dessus.
+$cooldown-veil: 55%;
+$cooldown-icon-size: 2.75rem;
+$cooldown-counter-size: 2rem;
+
+// Vol à la main pleine (src/steal/stealDialog.js) : largeur de la fenêtre du choix, et
+// largeur d'une carte dedans.
+$steal-dialog-max-width: 44rem;
+$steal-card-min-width: 7.5rem;

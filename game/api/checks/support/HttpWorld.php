@@ -224,6 +224,14 @@ final class HttpWorld
     }
 
     /**
+     * @param list<string> $cards main de ce joueur (noms de cartes)
+     */
+    public function setHand(int $playerId, array $cards): void
+    {
+        $this->db->run('UPDATE players SET hand = ?::jsonb WHERE id = ?', [json_encode($cards), $playerId]);
+    }
+
+    /**
      * Comme si le joueur actif venait de lancer cette face : il doit choisir un
      * personnage. Un 6 compte comme un vrai 6 (pas celui d'un Dé pipé) : relance.
      */

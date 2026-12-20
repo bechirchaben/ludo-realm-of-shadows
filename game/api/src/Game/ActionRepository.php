@@ -52,7 +52,7 @@ final class ActionRepository
                     // la plus cachée (storedData). (object) : sans données, on veut {} et non [].
                     json_encode((object) $event->storedData(), JSON_THROW_ON_ERROR),
                     json_encode($secret, JSON_THROW_ON_ERROR),
-                    $event->type->isAutomatic(),
+                    $event->isAutomatic(),
                 ],
             );
         }

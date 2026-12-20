@@ -36,6 +36,7 @@ final class PowerFinder
     {
         $turn = $state->turn;
 
+        // Pendant le choix du Voleur (règle 39), powerUsed est déjà vrai : rien non plus.
         if ($turn === null || $turn->step !== TurnStep::Roll || $turn->hasRolled || $turn->powerUsed) {
             return [];
         }
@@ -44,6 +45,11 @@ final class PowerFinder
         $options = [];
 
         foreach (Power::cases() as $power) {
+            // Un personnage en recharge ne propose pas son pouvoir (règle 38).
+            if (Cooldown::refusal($player, $power) !== null) {
+                continue;
+            }
+
             // La nuit, le Coup de bouclier n'a pas de cible : on frappe à l'aveugle.
             if ($power === Power::ShieldBash && $state->isNight()) {
                 $blind = BlindBash::option($player);
@@ -97,6 +103,7 @@ final class PowerFinder
         $result = match (true) {
             $state->turn->powerUsed => 'Vous avez déjà utilisé un pouvoir pendant ce tour.',
             $pawn !== $power->character() => self::wrongCharacter($power),
+            Cooldown::refusal($player, $power) !== null => Cooldown::refusal($player, $power),
             $target === null || !array_key_exists($targetPawn, $target->pawns) => "Le personnage visé n'existe pas.",
             default => self::attempt($state, $player, $power, $target, $targetPawn),
         };

@@ -7,11 +7,13 @@ namespace Ludo\Rules;
 use Ludo\Rules\Cards\Deck;
 use Ludo\Rules\Cards\DoubleSprint;
 use Ludo\Rules\Night\RoundClock;
+use Ludo\Rules\Powers\Cooldown;
 
 /**
  * Le passage d'un tour à l'autre : qui a la main ensuite, le tour sauté après une
  * Fosse piégée (règle 27), le compte des tours complets avec le jour et la nuit
- * (règle 30), et la pioche automatique au début de chaque tour (règle 17).
+ * (règle 30), la recharge des pouvoirs (règle 38) et la pioche automatique au début
+ * de chaque tour (règle 17).
  */
 final class TurnCycle
 {
@@ -66,7 +68,9 @@ final class TurnCycle
     /**
      * La main passe à la place suivante occupée par un joueur encore en course.
      * Si elle repasse par la place qui a ouvert le tour complet, tout le monde a
-     * joué : un nouveau tour complet commence avec ce tour-ci.
+     * joué : un nouveau tour complet commence avec ce tour-ci. Les recharges de ce
+     * joueur baissent de 1, même si ce tour est ensuite sauté (le tour en plus d'un
+     * Sprint double ne passe pas par ici).
      *
      * @return list<GameEvent> « phaseChanged » si la nuit tombe ou si le jour se lève
      */
@@ -83,6 +87,7 @@ final class TurnCycle
         } while ($player === null || $player->rank !== null);
 
         $state->turn = new Turn($seat, $nowMs + GameRules::TURN_DURATION_MS);
+        Cooldown::tick($player);
 
         if (!$isNewRound) {
             return [];

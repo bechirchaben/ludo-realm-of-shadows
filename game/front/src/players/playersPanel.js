@@ -1,10 +1,12 @@
 // Panneau des joueurs : nom, camp (couleur, motif et nom), personnages par
 // zone, nombre de cartes (jamais lesquelles), Lancer maudit ou tour sauté qui l'attend, rang, et
-// joueur dont c'est le tour.
+// joueur dont c'est le tour. Pour les autres joueurs, discrètement, leurs pouvoirs en recharge
+// (« Mage : recharge 2 ») ; les miens sont sur mes tuiles de pouvoir.
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { CURSED_TEXT, handCountText } from "../cards/cardMessages.js";
 import { CAMPS, MAX_PLAYERS } from "../config/constants.js";
+import { cooldownNotes } from "../powers/cooldown.js";
 import { SKIP_TEXT } from "../traps/trapMessages.js";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
 
@@ -12,10 +14,15 @@ const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 
 const text = (tag, className, content) => ({ tag, props: { class: className }, children: [content] });
 
-/** Cartes en main (le nombre seulement), Lancer maudit et Fosse piégée, une fois la partie lancée. */
-function cardLines(player, isPlaying) {
+/**
+ * Cartes en main (le nombre seulement), pouvoirs en recharge d'un autre joueur, Lancer maudit
+ * et Fosse piégée, une fois la partie lancée.
+ */
+function cardLines(player, isPlaying, isYou) {
   if (!isPlaying) return [];
   const lines = [text("p", "player__details", `Cartes\u00a0: ${handCountText(player.handCount)}`)];
+  const cooldowns = isYou ? [] : cooldownNotes(player);
+  if (cooldowns.length > 0) lines.push(text("p", "player__details player__cooldowns", cooldowns.join(", ")));
   if (player.cursed) lines.push(text("p", "player__cursed", CURSED_TEXT));
   if (player.skipNext) lines.push(text("p", "player__skip", SKIP_TEXT));
   return lines;
@@ -28,7 +35,7 @@ function PlayerLine({ player, isYou, isActive, isPlaying }) {
   const details = player.left
     ? [text("p", "player__details", camp), text("p", "player__left", "A quitté la partie")]
     : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`),
-      ...cardLines(player, isPlaying)];
+      ...cardLines(player, isPlaying, isYou)];
   const badges = [];
   if (player.rank !== null) badges.push(text("span", "player__badge", rankLabel(player.rank)));
   if (isActive) {

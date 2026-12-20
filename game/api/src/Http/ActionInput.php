@@ -18,6 +18,7 @@ final class ActionInput
     public const string MOVE = 'move';
     public const string POWER = 'power';
     public const string CARD = 'card';
+    public const string STEAL_CHOICE = 'stealChoice';
 
     /** Champs attendus pour chaque type d'action, ni plus ni moins. */
     private const array FIELDS = [
@@ -25,6 +26,7 @@ final class ActionInput
         self::MOVE => ['type', 'version', 'pawn'],
         self::POWER => ['type', 'version', 'power', 'pawn', 'target'],
         self::CARD => ['type', 'version', 'card'],
+        self::STEAL_CHOICE => ['type', 'version', 'drop'],
     ];
 
     /** La nuit, le Coup de bouclier frappe un côté au lieu de viser une cible (règle 35). */
@@ -49,6 +51,8 @@ final class ActionInput
      * @param array{playerId: int, pawn?: int}|null $target personnage visé, ou joueur visé
      * @param Card|null $card seulement pour l'action « card », comme $face et $square
      * @param Side|null $side seulement pour le Coup de bouclier de la nuit
+     * @param int|null $drop seulement pour « stealChoice » : indice de la carte à jeter,
+     *        null pour jeter la carte volée (règle 39)
      */
     private function __construct(
         public readonly string $type,
@@ -60,6 +64,7 @@ final class ActionInput
         public readonly ?int $face = null,
         public readonly ?int $square = null,
         public readonly ?Side $side = null,
+        public readonly ?int $drop = null,
     ) {
     }
 
@@ -137,13 +142,23 @@ final class ActionInput
             $invalid[] = 'side';
         }
 
+        // Obligatoire, mais null est permis : un entier, ou null pour jeter la carte
+        // volée. Un indice hors de la main est refusé par la règle (ILLEGAL_POWER).
+        $drop = $body['drop'] ?? null;
+        $hasDrop = array_key_exists('drop', $body) && ($drop === null || is_int($drop));
+        if (in_array('drop', $expected, true) && !$hasDrop) {
+            $invalid[] = 'drop';
+        }
+
         if ($invalid !== []) {
             throw ApiError::invalidAction($invalid);
         }
 
         $hasTarget = in_array('target', $expected, true);
 
-        return new self($type, $version, $pawn, $power, $hasTarget ? $target : null, $card, $face, $square, $side);
+        $target = $hasTarget ? $target : null;
+
+        return new self($type, $version, $pawn, $power, $target, $card, $face, $square, $side, $drop);
     }
 
     /**

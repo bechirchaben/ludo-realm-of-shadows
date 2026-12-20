@@ -103,6 +103,12 @@ export const POWERS = Object.freeze([
 // choisit en déplaçant le Cheval (`jump` dans `turn.moves`).
 export const JUMP_POWER = Object.freeze({ id: "jump", name: "Saut d'obstacle", character: "horse" });
 
+// Recharge (docs/api.md, règle 38) : après usage, nombre de ses tours avant de pouvoir
+// réutiliser le pouvoir. C'est le serveur qui compte (`cooldown`) : ces nombres servent
+// à l'aide et à vérifier les réponses. Le Cheval n'a pas de recharge.
+export const POWER_COOLDOWNS = Object.freeze({ shieldBash: 2, swap: 3, steal: 3 });
+export const COOLDOWN_MAX = Math.max(...Object.values(POWER_COOLDOWNS));
+
 // --- Tour Nocturne (docs/api.md, règles 30 à 37) ---
 
 // Phases du jeu (`clock.phase`) et nombre de tours complets de chacune : 5 de jour,

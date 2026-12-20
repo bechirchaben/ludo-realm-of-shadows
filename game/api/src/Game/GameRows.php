@@ -9,6 +9,7 @@ use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
 use Ludo\Rules\Night\RoundClock;
 use Ludo\Rules\PlayerState;
+use Ludo\Rules\Powers\StolenCard;
 use Ludo\Rules\Traps\Trap;
 use Ludo\Rules\Turn;
 use Ludo\Rules\TurnStep;
@@ -47,6 +48,7 @@ final class GameRows
                 $row['skip_next'],
             );
             $players[$seat]->pawns[] = $row['progress'];
+            $players[$seat]->cooldowns[$row['pawn']] = $row['cooldown'];
         }
 
         $game = $rows[0];
@@ -135,6 +137,9 @@ final class GameRows
             $game['turn_bonus'],
             $game['turn_sprint_pending'],
             $game['turn_face_loaded'],
+            $game['turn_steal_card'] === null
+                ? null
+                : new StolenCard(Card::from($game['turn_steal_card']), $game['turn_steal_victim']),
         );
     }
 }

@@ -48,7 +48,8 @@ return [
             $check->same([
                 'playerId' => $game['players'][0], 'step' => 'roll', 'face' => null, 'sixesInARow' => 0,
                 'moves' => [], 'powerUsed' => false, 'powers' => [], 'cardPlayed' => false, 'cards' => [],
-                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'durationMs' => 60_000,
+                'loadedFace' => null, 'bonus' => false, 'sprintPending' => false, 'stealChoice' => null,
+                'durationMs' => 60_000,
             ], $state['turn'], 'tour (vu par un joueur qui attend : aucune carte jouable)');
         }
     },

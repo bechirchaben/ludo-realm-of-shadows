@@ -53,11 +53,10 @@ return [
             'message',
         );
     },
-    'Refusé : main du Voleur pleine, adversaire sans carte' => function (Checker $check) use ($thiefTable): void {
+    "Refusé : adversaire sans carte (une main pleine ne l'empêche plus, voir steal-choice)" => function (Checker $check) use ($thiefTable): void {
         $full = ['loadedDice', 'loadedDice', 'cursedRoll', 'forcePush'];
         $table = $thiefTable($full, ['doubleSprint']);
-        $check->same([], $table->targets('steal'), 'main pleine : rien de proposé');
-        $check->same('Votre main est pleine (4 cartes) : vous ne pouvez pas voler.', $table->powerRefusal('steal', 3, 3, 0), 'main pleine');
+        $check->same([[3, 0, 10, 41]], $table->targets('steal'), 'main pleine : proposé (règle 39)');
 
         $table = $thiefTable([], []);
         $check->same([], $table->targets('steal'), 'adversaire sans carte : rien de proposé');

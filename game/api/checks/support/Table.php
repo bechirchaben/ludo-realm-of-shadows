@@ -113,10 +113,20 @@ final class Table
         string $code = RuleException::ILLEGAL_CARD,
         ?int $square = null,
     ): string {
+        return $this->refused($code, fn () => $this->card($card, $face, $targetSeat, $targetPawn, $square));
+    }
+
+    /**
+     * Message reçu quand cette action est refusée avec ce code. Rien ne doit changer.
+     *
+     * @param \Closure(): mixed $action une action sur cette table
+     */
+    public function refused(string $code, \Closure $action): string
+    {
         $before = serialize($this->state);
 
         try {
-            $this->card($card, $face, $targetSeat, $targetPawn, $square);
+            $action();
         } catch (RuleException $exception) {
             if ($exception->ruleCode === $code && serialize($this->state) === $before) {
                 return $exception->getMessage();
@@ -125,7 +135,16 @@ final class Table
             throw $exception;
         }
 
-        throw new \RuntimeException("La carte $card devait être refusée.");
+        throw new \RuntimeException("Cette action devait être refusée ($code).");
+    }
+
+    /**
+     * Choix du Voleur actif après un Vol à la main pleine : null jette la carte volée,
+     * sinon l'indice de la carte de sa main à jeter (règle 39).
+     */
+    public function stealChoice(?int $drop): self
+    {
+        return $this->apply($this->engine->stealChoice($this->state, $this->activeSeat() * 10, $drop));
     }
 
     /**
@@ -156,11 +175,13 @@ final class Table
     }
 
     /**
-     * Nombre total de cartes : paquet, défausse, mains et pièges posés. Toujours 15.
+     * Nombre total de cartes : paquet, défausse, mains, pièges posés et carte volée
+     * en attente du choix du Voleur. Toujours 15.
      */
     public function cardTotal(): int
     {
         $total = count($this->state->deck ?? []) + count($this->state->discard) + count($this->state->traps);
+        $total += (int) ($this->state->turn?->stealChoice !== null);
 
         foreach ($this->state->players as $player) {
             $total += count($player->hand);
@@ -175,19 +196,9 @@ final class Table
      */
     public function powerRefusal(string $power, int $pawn, ?int $targetSeat, ?int $targetPawn, ?string $side = null): string
     {
-        $before = serialize($this->state);
+        $request = fn () => $this->power($power, $pawn, $targetSeat, $targetPawn, $side);
 
-        try {
-            $this->power($power, $pawn, $targetSeat, $targetPawn, $side);
-        } catch (RuleException $exception) {
-            if ($exception->ruleCode === RuleException::ILLEGAL_POWER && serialize($this->state) === $before) {
-                return $exception->getMessage();
-            }
-
-            throw $exception;
-        }
-
-        throw new \RuntimeException("Le pouvoir $power devait être refusé.");
+        return $this->refused(RuleException::ILLEGAL_POWER, $request);
     }
 
     /**
@@ -258,17 +269,7 @@ final class Table
      */
     public function refusal(int $pawn): string
     {
-        try {
-            $this->move($pawn);
-        } catch (RuleException $exception) {
-            if ($exception->ruleCode === RuleException::ILLEGAL_MOVE) {
-                return $exception->getMessage();
-            }
-
-            throw $exception;
-        }
-
-        throw new \RuntimeException("Le personnage $pawn devait être refusé.");
+        return $this->refused(RuleException::ILLEGAL_MOVE, fn () => $this->move($pawn));
     }
 
     /**

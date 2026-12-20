@@ -15,6 +15,7 @@ use Ludo\Rules\Night\NightEvents;
 use Ludo\Rules\Night\Side;
 use Ludo\Rules\Powers\Power;
 use Ludo\Rules\Powers\PowerEffect;
+use Ludo\Rules\Powers\StealChoice;
 use Ludo\Rules\Traps\TrapTrigger;
 
 /**
@@ -66,8 +67,8 @@ final class GameEngine
      */
     public function roll(GameState $state, int $playerId, int $drawnFace, int $nowMs): Outcome
     {
-        $this->requireTurnOf($state, $playerId);
-        $this->requireStep($state, TurnStep::Roll);
+        TurnGuard::requireTurnOf($state, $playerId);
+        TurnGuard::requireStep($state, TurnStep::Roll);
 
         if ($drawnFace < GameRules::MIN_FACE || $drawnFace > GameRules::MAX_FACE) {
             throw new \InvalidArgumentException('Face de dé impossible : ' . $drawnFace);
@@ -122,8 +123,8 @@ final class GameEngine
      */
     public function move(GameState $state, int $playerId, int $pawn, int $nowMs): Outcome
     {
-        $this->requireTurnOf($state, $playerId);
-        $this->requireStep($state, TurnStep::Move);
+        TurnGuard::requireTurnOf($state, $playerId);
+        TurnGuard::requireStep($state, TurnStep::Move);
 
         $next = $state->copy();
         $turn = $next->turn;
@@ -200,7 +201,7 @@ final class GameEngine
         ?int $targetPawn,
         ?Side $side = null,
     ): Outcome {
-        $this->requireBeforeFirstRoll($state, $playerId, 'Un pouvoir se joue avant le premier lancer du tour.');
+        TurnGuard::requireBeforeFirstRoll($state, $playerId, 'Un pouvoir se joue avant le premier lancer du tour.');
 
         $next = $state->copy();
         $event = PowerEffect::play($next, $power, $pawn, $targetPlayerId, $targetPawn, $side, $this->random);
@@ -214,12 +215,26 @@ final class GameEngine
      */
     public function card(GameState $state, int $playerId, CardPlay $play): Outcome
     {
-        $this->requireBeforeFirstRoll($state, $playerId, 'Une carte se joue avant le premier lancer du tour.');
+        TurnGuard::requireBeforeFirstRoll($state, $playerId, 'Une carte se joue avant le premier lancer du tour.');
 
         $next = $state->copy();
         $target = CardFinder::one($next, $play);
 
         return new Outcome($next, [CardEffect::apply($next, $play, $target)]);
+    }
+
+    /**
+     * Choix du Voleur après un Vol à la main pleine (règle 39) : $drop null jette la
+     * carte volée, sinon l'indice de la carte de sa main à jeter. L'étape et le
+     * minuteur ne changent pas.
+     */
+    public function stealChoice(GameState $state, int $playerId, ?int $drop): Outcome
+    {
+        TurnGuard::requireTurnOf($state, $playerId);
+
+        $next = $state->copy();
+
+        return new Outcome($next, [StealChoice::resolve($next, $drop)]);
     }
 
     /**
@@ -241,7 +256,9 @@ final class GameEngine
     }
 
     /**
-     * Temps écoulé : la main passe au suivant, sans coup automatique.
+     * Temps écoulé : la main passe au suivant, sans coup automatique. Une carte
+     * volée qui attendait le choix du Voleur part à la défausse (« stealResolved »
+     * automatique, juste après « timedOut »), puis la main passe (règle 39).
      */
     public function expireTurn(GameState $state, int $nowMs): Outcome
     {
@@ -250,47 +267,10 @@ final class GameEngine
         }
 
         $next = $state->copy();
-        $event = new GameEvent(EventType::TimedOut, $next->activePlayer()->id);
+        $events = [new GameEvent(EventType::TimedOut, $next->activePlayer()->id)];
+        $discarded = StealChoice::discardPending($next);
+        array_push($events, ...($discarded === null ? [] : [$discarded]));
 
-        return new Outcome($next, [$event, ...TurnCycle::next($next, $nowMs, $this->random)]);
-    }
-
-    public function requirePlaying(GameState $state): void
-    {
-        if ($state->status !== GameStatus::Playing) {
-            throw new RuleException(RuleException::GAME_NOT_PLAYING, "La partie n'est pas en cours.");
-        }
-    }
-
-    public function requireTurnOf(GameState $state, int $playerId): void
-    {
-        $this->requirePlaying($state);
-
-        if ($state->activePlayer()->id !== $playerId) {
-            throw new RuleException(RuleException::NOT_YOUR_TURN, "Ce n'est pas votre tour.");
-        }
-    }
-
-    /**
-     * Pouvoirs et cartes : pendant « roll », avant le premier lancer du tour.
-     */
-    private function requireBeforeFirstRoll(GameState $state, int $playerId, string $message): void
-    {
-        $this->requireTurnOf($state, $playerId);
-
-        if ($state->turn->step !== TurnStep::Roll || $state->turn->hasRolled) {
-            throw new RuleException(RuleException::WRONG_STEP, $message);
-        }
-    }
-
-    private function requireStep(GameState $state, TurnStep $expected): void
-    {
-        if ($state->turn->step !== $expected) {
-            $message = $expected === TurnStep::Roll
-                ? "Choisissez d'abord un personnage à déplacer."
-                : "Lancez d'abord le dé.";
-
-            throw new RuleException(RuleException::WRONG_STEP, $message);
-        }
+        return new Outcome($next, [...$events, ...TurnCycle::next($next, $nowMs, $this->random)]);
     }
 }

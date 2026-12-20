@@ -7,6 +7,7 @@ namespace Ludo\Rules\Night;
 use Ludo\Rules\EventType;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
+use Ludo\Rules\PlayerState;
 use Ludo\Rules\Powers\Power;
 
 /**
@@ -83,23 +84,9 @@ final class NightEvents
      */
     public static function veiled(GameState $state, GameEvent $event, \Closure $view, ?array $replay = null): GameEvent
     {
-        $views = [];
+        $playerIds = array_map(fn (PlayerState $player) => $player->id, array_values($state->players));
 
-        foreach ($state->players as $player) {
-            $views[$player->id] = $view($player->id);
-        }
-
-        return new GameEvent(
-            $event->type,
-            $event->playerId,
-            // La vérité reste dans $data (pour le moteur) ; le lecteur reçoit sa version.
-            $event->data,
-            $event->secret,
-            $event->readers,
-            $replay ?? $event->replay,
-            $views,
-            $view(null),
-        );
+        return $event->withViews($playerIds, $view, $replay);
     }
 
     /**

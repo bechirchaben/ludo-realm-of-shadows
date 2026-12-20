@@ -27,7 +27,10 @@ final class CardFinder
     {
         $turn = $state->turn;
 
-        if ($turn === null || $turn->step !== TurnStep::Roll || $turn->hasRolled || $turn->cardPlayed) {
+        // Rien non plus pendant le choix du Voleur après un Vol à la main pleine (règle 39).
+        $isWaiting = $turn?->stealChoice !== null;
+
+        if ($turn === null || $turn->step !== TurnStep::Roll || $turn->hasRolled || $turn->cardPlayed || $isWaiting) {
             return [];
         }
 

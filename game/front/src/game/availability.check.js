@@ -67,14 +67,17 @@ check("relance après une capture (dernier lancer : le mien) : raison neutre, ja
   assert.equal(cardReason(othersRolled, "cursedRoll"), "aucune cible possible");
 });
 
-check("Vol à la tire : main pleine, sinon aucune cible", () => {
-  const thiefOnCircuit = (hand) => {
-    const state = game({}, hand);
+check("Vol à la tire : permis main pleine (règle 39) ; choix en attente : tout attend", () => {
+  const thiefOnCircuit = (hand, turn = {}) => {
+    const state = game(turn, hand);
     state.players[0].pawns[3].progress = 30;
     return state;
   };
-  assert.equal(powerReason(thiefOnCircuit(["a", "b", "c", "d"]), 3, "steal"), "main pleine (4\u00a0cartes)");
+  assert.equal(powerReason(thiefOnCircuit(["a", "b", "c", "d"]), 3, "steal"), "aucune cible à portée");
   assert.equal(powerReason(thiefOnCircuit(["a", "b", "c"]), 3, "steal"), "aucune cible à portée");
+  const waiting = thiefOnCircuit(["a", "b", "c", "d"], { stealChoice: { card: "loadedDice" }, powerUsed: true });
+  assert.equal(powerReason(waiting, 1, "shieldBash"), REASONS.stealChoice);
+  assert.equal(cardReason(waiting, "a"), "choisissez d'abord quoi faire de la carte volée");
 });
 
 console.log(`\n${passed} vérifications réussies.`);

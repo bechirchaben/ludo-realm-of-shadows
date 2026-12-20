@@ -17,6 +17,8 @@ final class PlayerState
      * @param list<Card> $hand ses cartes, dans l'ordre où il les a reçues (secrètes)
      * @param bool $cursed un Lancer maudit attend son prochain lancer
      * @param bool $skipNext tombé dans une Fosse piégée : son prochain tour sera sauté
+     * @param list<int> $cooldowns recharge du pouvoir de chaque personnage (règle 38) :
+     *        nombre de ses tours avant de pouvoir le réutiliser, 0 = disponible
      */
     public function __construct(
         public readonly int $id,
@@ -28,6 +30,7 @@ final class PlayerState
         public array $hand = [],
         public bool $cursed = false,
         public bool $skipNext = false,
+        public array $cooldowns = [0, 0, 0, 0],
     ) {
     }
 

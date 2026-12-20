@@ -59,7 +59,12 @@ ni dans le couloir). La distance se compte en cases du circuit, dans le sens le 
 | **Cheval** | *Saut d'obstacle* : il passe par-dessus le premier blocage adverse de son chemin. Il ne peut pas s'arrêter dessus | En le déplaçant, seulement si un blocage l'empêche de jouer |
 | **Chevalier** | *Coup de bouclier* : il repousse de 3 cases un adversaire juste à côté de lui (devant ou derrière). Si le repoussé tombe sur quelqu'un, il le capture, comme s'il y était arrivé normalement (sauf sur une étoile ou un départ, et sauf un Chevalier, protégé par son armure) | Avant de lancer le dé |
 | **Mage** | *Échange téléporté* : il échange sa place avec un héros (allié ou adverse) à 10 cases ou moins, pas sur sa propre case. Personne n'est capturé | Avant de lancer le dé |
-| **Voleur** | *Vol à la tire* : il prend une carte au hasard à un adversaire dont un héros est à 4 cases ou moins de lui (hors étoile ou départ, hors protection du Mage). Impossible si votre main est pleine | Avant de lancer le dé |
+| **Voleur** | *Vol à la tire* : il prend une carte au hasard à un adversaire dont un héros est à 4 cases ou moins de lui (hors étoile ou départ, hors protection du Mage). Si votre main est pleine (4 cartes), vous voyez la carte volée et vous choisissez : la jeter, ou la garder en jetant une de vos cartes | Avant de lancer le dé |
+
+**Recharge** (20/12/2026, décision de Florian) : après usage, le pouvoir revient au bout de **3** de vos tours pour le
+Mage et le Voleur, **2** pour le Chevalier ; le Cheval n'a pas de recharge. La tuile du héros s'assombrit avec un
+compteur (3, 2, 1, puis de nouveau disponible). Un tour sauté (Fosse) fait baisser le compteur, le tour en plus d'un
+Sprint double non. Tout le monde voit les compteurs.
 
 On ne peut pas viser un adversaire posé sur une étoile ou un départ, ni un adversaire protégé par son Mage. Un héros repoussé
 ne recule jamais derrière sa case de départ. Un échange est impossible s'il ferait passer l'un des deux derrière sa case

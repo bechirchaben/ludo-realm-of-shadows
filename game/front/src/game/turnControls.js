@@ -1,7 +1,9 @@
 // Commandes du joueur : lancer le dé, jouer une carte ou utiliser un pouvoir avant
 // le lancer et choisir un personnage, depuis le panneau ou depuis le plateau. Une
 // carte piège se pose en deux temps : sa carte ouvre la pose, puis une case du
-// plateau est choisie parmi celles permises par le serveur (`turn.cards[].squares`). Elles ne
+// plateau est choisie parmi celles permises par le serveur (`turn.cards[].squares`). Après un Vol
+// à la main pleine, la carte volée attend mon choix (`turn.stealChoice`) : le jeter, ou la
+// garder en jetant une de mes cartes (action `stealChoice`, `drop`). Elles ne
 // répondent que si l'écran montre le dernier état connu, si aucun envoi n'est en
 // cours et si le serveur attend cette action de ce joueur. Ce qui est possible est
 // écrit dans le store (champs `controls` et `targets`). Vérifié par
@@ -11,8 +13,10 @@ import { ApiError } from "../api/apiErrors.js";
 import { placeOf } from "../board/pawnPath.js";
 import { cardOptions } from "../cards/cardOptions.js";
 import { powerOptions } from "../powers/powerOptions.js";
+import { pendingSteal, STEAL_WAIT_REASON } from "../steal/stealMessages.js";
 import { trapRefusalText } from "../traps/trapMessages.js";
 import { errorMessage, panelMessage } from "../ui/panelMessage.js";
+import { isInteger } from "../utils/checks.js";
 import { canRoll, me, pawnOf, playableMoves } from "./gameState.js";
 import { choiceText } from "./moveMessages.js";
 
@@ -66,10 +70,14 @@ export function createTurnControls({ store, send, announce }) {
     }
     const player = me(game);
     const trap = trapBlock();
+    const stolen = pendingSteal(game);
     if (!trap) trapCard = null; // jouée, ou plus proposée (tour fini)
     setControls({
       isBusy: false,
       canRoll: canRoll(game),
+      // Le dé attend le choix de la carte volée : la raison est écrite sous le bouton.
+      rollReason: stolen ? STEAL_WAIT_REASON : null,
+      steal: stolen ? { card: stolen } : null,
       choices: playableMoves(game).map((move) => ({
         pawn: move.pawn,
         campId: player.camp,
@@ -145,6 +153,15 @@ export function createTurnControls({ store, send, announce }) {
     if (option) act({ type: "card", ...option.action }, trapRefusalText);
   }
 
+  /**
+   * Vol à la main pleine : `drop` null jette la carte volée ; un indice de ma main garde
+   * la carte volée et jette celle-ci. Seulement si le serveur attend ce choix.
+   */
+  function chooseSteal(drop) {
+    const isValid = drop === null || isInteger(drop, 0, game.hand.length - 1);
+    if (isReady() && pendingSteal(game) && isValid) act({ type: "stealChoice", drop });
+  }
+
   function cancelTrap() {
     if (trapCard === null) return;
     trapCard = null;
@@ -179,6 +196,7 @@ export function createTurnControls({ store, send, announce }) {
     startTrap,
     placeTrap,
     cancelTrap,
+    chooseSteal,
     /** Des événements se jouent : commandes en attente. */
     pause() {
       playing = true;

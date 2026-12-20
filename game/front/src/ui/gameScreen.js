@@ -70,6 +70,7 @@ export class GameScreen extends Component {
       },
       placeTrap: controls.placeTrap,
       cancelTrap: controls.cancelTrap,
+      chooseSteal: controls.chooseSteal,
       start: this.sync.launch,
       askRematch: this.sync.rematch,
       onRematch: props.onRematch,

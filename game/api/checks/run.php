@@ -18,7 +18,7 @@ $groups = [
     'trot', 'armor', 'blockade', 'blockade-limits', 'extra-roll', 'trait-combos',
     'powers-turn', 'powers-jump', 'powers-bash', 'powers-swap', 'powers-arcane',
     'cards-deck', 'cards-play', 'cards-dice', 'cards-sprint', 'cards-push', 'cards-steal',
-    'traps-set', 'traps-trigger', 'traps-turns',
+    'traps-set', 'traps-trigger', 'traps-turns', 'powers-cooldown', 'steal-choice',
     'night-clock', 'night-moves', 'night-powers', 'night-view',
     'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation', 'card-simulation',
 ];

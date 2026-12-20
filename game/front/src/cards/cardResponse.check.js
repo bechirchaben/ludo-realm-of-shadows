@@ -16,7 +16,7 @@ function check(description, test) {
 const CHARACTER_IDS = ["horse", "knight", "mage", "thief"];
 const player = (id, seat, camp, progress, handCount) => ({
   id, seat, camp, name: `Joueur ${seat}`, rank: null, left: false, handCount, cursed: false, skipNext: false,
-  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false, hidden: false })),
+  pawns: progress.map((value, pawn) => ({ pawn, character: CHARACTER_IDS[pawn], progress: value, shielded: false, hidden: false, cooldown: 0 })),
 });
 
 // Exemple du contrat : `turn.cards` de la section « Cartes Jour ».
@@ -36,7 +36,7 @@ const game = {
   turn: {
     playerId: 3, step: "roll", face: null, sixesInARow: 0, moves: [], powerUsed: false, powers: [],
     cardPlayed: false, cards, loadedFace: null, bonus: false, sprintPending: false,
-    remainingMs: 48200, durationMs: 60000,
+    stealChoice: null, remainingMs: 48200, durationMs: 60000,
   },
   lastRoll: null,
   hand: ["loadedDice", "doubleSprint", "cursedRoll", "forcePush"],

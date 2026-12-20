@@ -16,6 +16,7 @@ import { PlayersPanel } from "../players/playersPanel.js";
 import { ResultBanner } from "../players/resultBanner.js";
 import { TraitsHelp } from "../players/traitsHelp.js";
 import { PowerPanel } from "../powers/powerPanel.js";
+import { StealDialog } from "../steal/stealDialog.js";
 import { TurnPanel } from "../turn/turnPanel.js";
 import { Announcer } from "./announcer.js";
 import { AppHeader, Identity } from "./appHeader.js";
@@ -129,6 +130,7 @@ export function GameLayout({ store, campId, actions }) {
         props: { store, onLeave: actions.leave, onClosed: () => requestFocus("leave") },
       },
       { tag: AttackDialog, props: { store, onClosed: backToDice } },
+      { tag: StealDialog, props: { store, onChoose: actions.chooseSteal, onDone: backToDice } },
       { tag: Announcer, props: { store } },
     ],
   };
