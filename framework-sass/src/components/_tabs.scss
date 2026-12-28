@@ -1,0 +1,60 @@
+@use "../abstracts" as ab;
+
+// Onglets : plusieurs contenus au même endroit, un seul visible à la fois.
+//
+//   <div class="tabs">
+//     <div class="tabs__list" role="tablist" aria-label="Réglages">
+//       <button class="tabs__tab" role="tab" id="onglet-1" aria-selected="true"
+//               aria-controls="contenu-1" type="button">Profil</button>
+//       <button class="tabs__tab" role="tab" id="onglet-2" aria-selected="false"
+//               aria-controls="contenu-2" tabindex="-1" type="button">Sécurité</button>
+//     </div>
+//     <div class="tabs__panel" role="tabpanel" id="contenu-1" aria-labelledby="onglet-1">…</div>
+//     <div class="tabs__panel" role="tabpanel" id="contenu-2" aria-labelledby="onglet-2" hidden>…</div>
+//   </div>
+//
+// Le changement d'onglet demande un peu de JavaScript dans l'application :
+// au clic, et avec les flèches gauche et droite (seul l'onglet choisi est
+// atteignable par Tab, les autres ont tabindex="-1"). Le CSS suit
+// aria-selected : l'état est donc toujours le même pour l'œil et pour le
+// lecteur d'écran.
+.tabs {
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: ab.space(1);
+    border-block-end: ab.$border-thin solid var(--border);
+  }
+
+  &__tab {
+    box-sizing: border-box;
+    min-height: ab.$control-min-height;
+    // Posé sur le trait de la liste : le trait de l'onglet choisi le recouvre.
+    margin-block-end: -#{ab.$border-thin};
+    padding: ab.space(2) ab.space(4);
+    border-block-end: ab.$border-thick solid transparent;
+    border-radius: ab.$radius-md ab.$radius-md 0 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast),
+      background-color var(--duration-fast);
+
+    &:hover {
+      background-color: ab.$hover-background;
+      color: var(--text);
+    }
+
+    // Onglet choisi : trait épais de la couleur principale ET texte en gras
+    // de la couleur du texte (jamais la couleur seule).
+    &[aria-selected="true"] {
+      border-block-end-color: var(--primary);
+      color: var(--text);
+      font-weight: 700;
+    }
+  }
+
+  &__panel {
+    padding-block: ab.space(4);
+  }
+}

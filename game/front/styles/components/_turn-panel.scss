@@ -1,10 +1,12 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Panneau « Tour » : à qui de jouer, consigne et temps restant. Bande de la
-// couleur et du motif du camp actif ; quand c'est mon tour, cadre épais et
-// couleurs inversées sur le titre.
+// couleur et du motif du camp actif ; quand c'est mon tour, couleurs inversées
+// sur le titre (le cadre reste fin : le gros trait violet est réservé au focus
+// clavier). Un panneau du framework.
 .turn-panel {
-  @include panel;
+  @include fw.panel;
 
   border-inline-start: 0.5rem solid var(--border);
 
@@ -15,20 +17,20 @@
   }
 
   &__title {
-    margin-block: 0;
-    line-height: 1.2;
+    @include fw.component-title;
+
     overflow-wrap: anywhere;
   }
 
   &__instruction {
-    margin-block: 0.25rem 0.5rem;
+    margin-block: fw.space(1) fw.space(2);
     overflow-wrap: anywhere;
   }
 
   // Effets des cartes sur ce tour (Dé pipé, tour en plus) : texte en gras, discret.
   &__effects {
-    margin-block: 0 0.5rem;
-    font-size: 0.875rem;
+    margin-block: 0 fw.space(2);
+    font-size: fw.$font-size-small;
     font-weight: 700;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -40,8 +42,8 @@
 
   // Répète le journal, trop bas sur mobile ; inutile quand il est à côté.
   &__highlight {
-    margin-block: 0.5rem 0;
-    font-size: 0.875rem;
+    margin-block: fw.space(2) 0;
+    font-size: fw.$font-size-small;
     line-height: 1.4;
     overflow-wrap: anywhere;
 
@@ -49,27 +51,22 @@
       display: none;
     }
 
-    @media (min-width: $layout-wide-min) {
+    @include fw.from($layout-wide-min) {
       display: none;
     }
   }
 
-  @include low-side-column {
-    padding-block: 0.5rem;
+  @include low-wide-screen {
+    padding-block: fw.space(2);
 
     &__instruction {
       margin-block: 0.125rem;
     }
   }
 
-  &--mine {
-    border-block: 3px solid var(--primary);
-    border-inline-end: 3px solid var(--primary);
-  }
-
   &--mine &__title {
-    padding: 0.25rem 0.5rem;
-    border-radius: $radius;
+    padding: fw.space(1) fw.space(2);
+    border-radius: fw.$radius-md;
     background-color: var(--primary);
     color: var(--on-primary);
   }
@@ -78,7 +75,7 @@
 // Temps restant : texte et barre. La barre se vide vers la gauche.
 .timer {
   &__value {
-    margin-block: 0 0.25rem;
+    margin-block: 0 fw.space(1);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

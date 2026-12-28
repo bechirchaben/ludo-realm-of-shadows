@@ -9,7 +9,7 @@ Dernière mise à jour : 18 décembre 2026 (sprint 1).
 | 0 | Mise en place (méthode, agents, documents) | Fait (pas encore fusionné dans `main`) |
 | 1 | Frameworks fournis dans le dépôt | Fait (pas encore fusionné dans `main`) |
 | 2 | Lancement Docker | Fait pour le jeu (`framework-docker/`, 13/12/2026) ; n8n à ajouter, emplacement à valider par Bach |
-| 3 | Framework SASS v0.1.0 + charte | En cours — configuration et thèmes faits ; grille, mixins, composants à faire |
+| 3 | Framework SASS v0.1.0 + charte | En cours — framework complété et utilisé par tout le jeu le 28/12/2026 (réglages, mixins, grille, 8 composants, utilitaires, guide de style) ; reste : tag `sass-v0.1.0` |
 | 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; reste dans « Problèmes connus » |
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
@@ -30,6 +30,23 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 | — | Aucune tâche en cours | — |
 
 ## Ce qui fonctionne
+
+- **Framework SASS complété** (28/12/2026, branche `feat/framework-sass-amelioration`, demande de Florian) : réglages
+  configurables (espacements, arrondis, ombres, durées, focus, plans), fonctions et mixins, grille de 12 colonnes et
+  grille automatique, `stack` / `cluster` / `sidebar-layout`, composants `panel`, `form-field`, `dialog`, `alert`,
+  `badge`, `avatar`, `tabs`, `option-list`, variantes de bouton, utilitaires, guide de style refait. Détail :
+  `framework-sass/CHANGELOG.md`. Vérifié : compilation sans avertissement, guide dans Edge (contrastes AA, clavier,
+  360 et 1366 px), relecture indépendante, styles calculés du jeu identiques avant/après (28 situations).
+  **Étape 2 faite le même jour** : les styles du jeu passent par le framework (configuration `@use … with`, fichier
+  `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
+  focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
+  Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Le gros trait violet ne sert plus qu'au focus** (28/12/2026, RGAA, demande de Florian) : « Alice (vous) », « À vous
+  de jouer », pouvoirs et cartes prêts ou ouverts ont un cadre fin (fond `--safe` si actif ou ouvert ; bord double en
+  contraste élevé), pour ne plus être confondus avec le contour du Tab.
+- **Écran large sans défilement interne** (28/12/2026, RGAA, demande de Florian) : la page défile, le plateau reste
+  visible (collant) ; au clavier, Tab atteint les pouvoirs des héros et « Quitter la partie », chaque élément restant
+  visible. L'aide du plateau et « Quitter » sont à la fin de la colonne de droite. Téléphone inchangé.
 
 - **Recharge des pouvoirs et Vol à la main pleine** (20/12/2026, décisions de Florian, à valider par Bach et @OTCHO00) :
   Échange du Mage 3 tours, Coup de bouclier 2 tours, Vol 3 tours, Saut du Cheval sans limite ; tuile assombrie avec

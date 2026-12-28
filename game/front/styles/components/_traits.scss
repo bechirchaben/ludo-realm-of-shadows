@@ -1,15 +1,17 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Aides repliables « Traits et pouvoirs des héros » et « Les cartes Jour »
 // (src/players/traitsHelp.js, src/cards/cardsHelp.js) : des listes (une image, un nom
-// et une phrase), sous un petit titre, puis une remarque.
+// et une phrase), sous un petit titre, puis une remarque. Un panneau du framework, sans
+// marge en haut ni en bas : le titre repliable a la sienne.
 .traits {
-  @include panel;
+  @include fw.panel;
 
   padding-block: 0;
 
   &__title {
-    padding-block: 0.75rem;
+    padding-block: fw.space(3);
     font-weight: 700;
     cursor: pointer;
   }
@@ -17,33 +19,33 @@
   // En haut du premier : la place du contour de focus du titre.
   // Police du texte, comme le titre repliable : en petit, celle des titres se lit mal.
   &__subtitle {
-    margin-block: 0.5rem 0;
+    margin-block: fw.space(2) 0;
     font-family: var(--main-font);
     font-size: 0.9375rem;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: fw.$line-height-compact;
   }
 
   &__list {
     display: grid;
-    gap: 0.75rem;
-    padding-block: 0.5rem 1rem;
+    gap: fw.space(3);
+    padding-block: fw.space(2) fw.space(4);
   }
 
   &__note {
-    padding-block-end: 1rem;
+    padding-block-end: fw.space(4);
   }
 
   &__line {
     display: flex;
-    gap: 0.75rem;
+    gap: fw.space(3);
   }
 
   &__text {
     flex: 1;
     min-width: 0;
     margin-block: 0;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     line-height: 1.4;
   }
 
@@ -64,7 +66,7 @@
     // Une carte : son image sur la couleur de sa sorte, comme dans la main
     // (components/_day-card.scss).
     &--card {
-      padding: 0.25rem;
+      padding: fw.space(1);
       border-radius: 0.25rem;
       background-color: var(--primary);
       color: var(--on-primary);

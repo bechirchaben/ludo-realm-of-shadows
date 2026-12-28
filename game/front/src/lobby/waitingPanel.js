@@ -92,7 +92,7 @@ export class WaitingPanel extends Component {
           tag: "button",
           props: {
             type: "button",
-            class: `button waiting__button waiting__copy${canLaunch ? "" : " button--primary"}`,
+            class: `button waiting__button waiting__copy ${canLaunch ? "button--outline" : "button--primary"}`,
             onClick: this.copy,
           },
           children: ["Copier le lien"],
@@ -127,7 +127,7 @@ export class WaitingPanel extends Component {
         tag: "button",
         props: {
           type: "button",
-          class: `button button--lg waiting__button waiting__start${canLaunch ? " button--primary" : ""}`,
+          class: `button button--lg waiting__button waiting__start ${canLaunch ? "button--primary" : "button--outline"}`,
           "aria-describedby": "waiting-room-advice",
           "aria-disabled": !canLaunch || isStarting,
           hidden: !isHost(game),

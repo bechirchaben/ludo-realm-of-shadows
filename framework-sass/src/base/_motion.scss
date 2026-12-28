@@ -4,7 +4,9 @@
 // départ). Une seule règle pour tout le framework : aucun composant n'a à
 // gérer ce cas lui-même. !important est nécessaire pour l'emporter sur les
 // règles des composants, plus précises que le sélecteur universel.
-@media (prefers-reduced-motion: reduce) {
+@use "../abstracts" as ab;
+
+@include ab.motion-reduce {
   *,
   *::before,
   *::after {

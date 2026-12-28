@@ -1,4 +1,5 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // « Vous êtes Rouge » : étiquette posée sur l'en-tête, avec la marque du camp.
 .identity {
@@ -6,13 +7,13 @@
   align-items: center;
   gap: 0.375rem;
   margin-block: 0;
-  padding-inline: 0.25rem 1rem;
+  padding-inline: fw.space(1) fw.space(4);
   border-radius: 2rem;
   background-color: var(--surface);
   color: var(--text);
   font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: fw.$line-height-tight;
 
   &__mark {
     @include camp-mark;

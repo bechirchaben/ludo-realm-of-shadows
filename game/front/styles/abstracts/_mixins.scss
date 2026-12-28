@@ -1,15 +1,8 @@
+// Mixins propres au jeu : plateau, camps, cartes, colonnes de l'écran de partie.
+// Les outils génériques (panneau, champ, focus, bouton à contour, tailles d'écran)
+// viennent du framework : @include fw.panel, fw.focus-ring, fw.from…
 @use "sizes" as *;
-
-// Contour de focus de la charte : couleur --focus, séparé de l'élément par un
-// liseré de la couleur du fond de page. Le contour est donc toujours posé
-// sur --background, quelle que soit la couleur de l'élément ou de ses voisins :
-// 5,3:1 en jour et 11:1 en nuit sur le fond neutre ; au moins 4,4:1 et 7,3:1 sur
-// le fond aux couleurs du joueur.
-@mixin focus-ring {
-  outline: $focus-width solid var(--focus);
-  outline-offset: $focus-offset;
-  box-shadow: 0 0 0 $focus-offset var(--background);
-}
+@use "framework" as fw;
 
 // Épaissit une forme découpée d'un trait de cette couleur, sur tous ses bords.
 @function thicken($width, $color) {
@@ -17,53 +10,27 @@
     drop-shadow(0 $width $color) drop-shadow(0 (-$width) $color);
 }
 
-// Panneau de surface : tour, dé, joueurs, journal, formulaires.
-@mixin panel {
-  box-sizing: border-box;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background-color: var(--surface);
-}
-
-// Champ de saisie. Le texte reste à 16 px au moins : en dessous, iOS agrandit
-// la page quand on touche le champ. Bord : au moins 3:1 avec la surface.
-@mixin control {
-  box-sizing: border-box;
-  min-height: $control-min-height;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--text-secondary);
-  border-radius: $radius;
-  background-color: var(--surface);
-  color: var(--text);
-  font-size: 1rem;
-}
-
-// Bouton secondaire (avec .button) : un simple contour sur la surface.
-@mixin outline-button($border, $text) {
-  border: 2px solid $border;
-  background-color: var(--surface);
-  color: $text;
-
-  &:not([aria-disabled="true"]):hover {
-    background-color: var(--safe);
-    color: var(--text);
+// Écran large (plusieurs colonnes) mais bas : d'au plus $layout-low-max de haut.
+// Le tour, le dé et le bandeau du résultat y sont resserrés. Sur téléphone (une
+// colonne), rien ne change.
+@mixin low-wide-screen {
+  @include fw.from($layout-wide-min) {
+    @include fw.short-screen($layout-low-max) {
+      @content;
+    }
   }
 }
 
-// Colonne de droite d'un écran large (layout/_app.scss) : ses panneaux se règlent
-// sur la hauteur qu'elle a vraiment, sous l'en-tête et un éventuel bandeau.
-@mixin side-column {
-  container: side / size;
-  height: 100%;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
+// Petit bouton à contour du framework (fw.button-outline), aussi haut qu'une commande
+// mais moins large : « Fermer » d'une liste de choix ou du bandeau de la nuit,
+// « Annuler » de la pose d'un piège. Inclus en fin de bloc : il contient le survol
+// (une règle imbriquée), après laquelle Sass ne veut plus de déclaration.
+@mixin compact-outline-button {
+  min-height: fw.$control-min-height;
+  padding: fw.space(1) fw.space(3);
+  border-radius: fw.$radius-md;
 
-@mixin low-side-column {
-  @container side (height < #{$side-panel-tall-min}) {
-    @content;
-  }
+  @include fw.button-outline;
 }
 
 // Échantillon d'un camp : même disque et même anneau à motif que ses pions.
@@ -104,7 +71,7 @@
 @mixin card-back {
   box-sizing: border-box;
   border: 2px solid var(--text);
-  border-radius: $radius;
+  border-radius: fw.$radius-md;
   background: repeating-linear-gradient(
     45deg,
     var(--primary) 0 0.375rem,
@@ -122,7 +89,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: dense;
   justify-content: center;
-  gap: 0.5rem;
+  gap: fw.space(2);
 
   @container (width >= #{4 * $day-card-min-width + 1.5rem}) {
     grid-template-columns: repeat(4, minmax(0, #{$day-card-max-width}));

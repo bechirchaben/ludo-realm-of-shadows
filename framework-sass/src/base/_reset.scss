@@ -26,3 +26,9 @@ select,
 textarea {
   font-size: inherit;
 }
+
+// Un élément marqué hidden reste caché, même si un composant lui donne un
+// display (flex, grid…). !important : l'attribut doit toujours gagner.
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,127 @@
+@use "sass:map";
+
+// Réglages communs du framework : les mesures partagées par plusieurs
+// composants viennent d'ici. Une mesure propre à un seul composant est
+// nommée en haut de son fichier, avec un commentaire (jamais un nombre
+// écrit au hasard au milieu d'une règle).
+//
+// Chaque réglage a !default : une application le change au chargement,
+// comme les couleurs :
+//   @use "…/framework-sass/src/main" as fw with (
+//     $radius-md: 0.75rem,
+//     $focus-width: 3px
+//   );
+// puis l'utilise dans ses propres styles : fw.$radius-md, fw.space(4)…
+
+// --- Espacements ---
+// Une seule échelle pour les marges, les remplissages et les écarts (gap).
+// On l'utilise avec la fonction space() : space(4) donne 1rem.
+// Comme pour les couleurs, l'application ajoute ou remplace des clés sans
+// perdre les autres : with ($spaces: (8: 4rem)) garde les clés 0 à 7.
+$default-spaces: (
+  0: 0,
+  1: 0.25rem, // 4 px
+  2: 0.5rem, // 8 px
+  3: 0.75rem, // 12 px
+  4: 1rem, // 16 px
+  5: 1.5rem, // 24 px
+  6: 2rem, // 32 px
+  7: 3rem, // 48 px
+);
+$spaces: () !default;
+// Échelle finale (valeurs par défaut + configuration), lue par space() et
+// par les utilitaires d'espacement.
+$space-scale: map.merge($default-spaces, $spaces);
+
+// --- Arrondis des coins ---
+$radius-md: 0.5rem !default;
+// Assez grand pour arrondir complètement les deux bouts (forme de pilule).
+$radius-pill: 999rem !default;
+
+// --- Épaisseurs de bord ---
+$border-thin: 1px !default;
+$border-medium: 2px !default;
+$border-thick: 3px !default;
+
+// --- Ombres ---
+// La couleur est une variable CSS (--shadow-color), écrite dans base/_root.
+$shadow-color: rgb(0 0 0 / 0.15) !default;
+$shadow-md: 0 2px 8px var(--shadow-color) !default;
+$shadow-lg: 0 0.5rem 1.5rem var(--shadow-color) !default;
+
+// --- Durées d'animation ---
+// Coupées toutes les deux si l'utilisateur demande moins d'animations
+// (base/_motion).
+// Transitions (survol, changement de couleur) : variable CSS --duration-fast.
+$duration-fast: 0.3s !default;
+// Animations qui tournent en boucle (indicateur de chargement).
+$duration-slow: 1s !default;
+
+// --- Plans d'empilement (z-index) ---
+// Un nom par plan, utilisé avec la fonction z() : z("toast"). Une
+// application ajoute ses plans sans perdre ceux du framework :
+// with ($z-layers: ("menu": 500)). Une fenêtre <dialog> ouverte par
+// showModal() n'en a pas besoin : le navigateur la pose au-dessus de tout.
+$default-z-layers: (
+  // Notifications (.alert-stack), au-dessus de la page.
+  "toast": 1000,
+);
+$z-layers: () !default;
+// Plans finaux (valeurs par défaut + configuration), lus par z().
+$z-scale: map.merge($default-z-layers, $z-layers);
+
+// --- États ---
+// Fond d'un élément neutre au survol (bouton discret ou à contour, élément
+// de menu, option, onglet) : la surface teintée de 10 % de texte.
+$hover-background: color-mix(in oklch, var(--text) 10%, var(--surface)) !default;
+// Élément désactivé : atténué (un élément désactivé n'a pas de contraste
+// minimum, WCAG 1.4.3).
+$disabled-opacity: 0.6 !default;
+
+// --- Cibles cliquables ---
+// Taille minimale de toute zone cliquable : 24 px (WCAG 2.2, critère 2.5.8,
+// niveau AA).
+$target-min-size: 1.5rem !default;
+// Hauteur des champs de saisie et des boutons de choix : 44 px, confortable
+// au doigt sur un téléphone.
+$control-min-height: 2.75rem !default;
+
+// --- Contour de focus ---
+// Couleur, épaisseur et écart avec l'élément. $focus-halo : couleur d'un
+// liseré posé entre l'élément et le contour (null = pas de liseré). Il
+// garde le contour lisible quand l'élément est coloré, par exemple avec la
+// couleur du fond de page : $focus-halo: var(--background).
+$focus-color: var(--text) !default;
+$focus-width: 2px !default;
+$focus-offset: 2px !default;
+$focus-halo: null !default;
+
+// --- Points de rupture (tailles d'écran) ---
+// Utilisés par les mixins from() et until(), la grille et le conteneur.
+$breakpoints: (
+  "sm": 576px,
+  "md": 768px,
+  "lg": 992px,
+  "xl": 1200px,
+  "xxl": 1400px,
+) !default;
+
+// --- Grille et mises en page ---
+$grid-columns: 12 !default;
+$grid-gap: 1rem !default;
+// Grille automatique (.grid--auto) : largeur minimale d'une colonne.
+$grid-auto-min: 15rem !default;
+// Barre latérale (.sidebar-layout) : largeur souhaitée de la barre, et part
+// minimale du contenu avant que la barre passe dessous.
+$sidebar-width: 16rem !default;
+$sidebar-content-min: 50% !default;
+
+// --- Composants ---
+// Fenêtre modale : largeur normale et large ; part de noir sur la page
+// derrière elle.
+$dialog-width: 28rem !default;
+$dialog-wide-width: 44rem !default;
+$backdrop-opacity: 60% !default;
+// Couleur du bord d'un champ en erreur (le message écrit reste obligatoire :
+// jamais la couleur seule).
+$invalid-color: var(--danger) !default;

@@ -1,0 +1,30 @@
+@use "../abstracts" as ab;
+
+// Espacements ponctuels, pris dans l'échelle $spaces (clés 0 à 7) :
+//   .mt-4  marge au-dessus (1rem)        .mb-2  marge en dessous (0,5rem)
+//   .p-3   remplissage tout autour        .gap-5 écart entre les enfants
+//   .mx-auto  centre un bloc qui a une largeur
+// Marges logiques (block = haut et bas, inline = côtés) : elles suivent le
+// sens d'écriture de la page.
+// !important : un utilitaire est un choix explicite, il gagne toujours.
+@each $key, $value in ab.$space-scale {
+  .mt-#{$key} {
+    margin-block-start: $value !important;
+  }
+
+  .mb-#{$key} {
+    margin-block-end: $value !important;
+  }
+
+  .p-#{$key} {
+    padding: $value !important;
+  }
+
+  .gap-#{$key} {
+    gap: $value !important;
+  }
+}
+
+.mx-auto {
+  margin-inline: auto !important;
+}

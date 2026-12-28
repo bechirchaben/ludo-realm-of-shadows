@@ -1,0 +1,34 @@
+// Champs de formulaire : le reset retire leur bordure, on la rétablit pour
+// qu'ils restent repérables (contraste d'au moins 3:1 avec le fond, dans
+// les deux thèmes). Les cases à cocher, boutons radio, curseurs,
+// sélecteurs de couleur et boutons de formulaire gardent l'apparence du
+// navigateur : ils sont listés dans $-not-text-inputs.
+//
+// Poids de la règle : celui d'une classe et d'une balise (le :not() compte
+// comme un attribut). Une classe seule (.mon-champ) ne la remplace donc pas ;
+// le champ de .form-field précise sa balise pour l'emporter
+// (components/_form-field).
+$-not-text-inputs: (
+  '[type="checkbox"]',
+  '[type="radio"]',
+  '[type="range"]',
+  '[type="color"]',
+  '[type="button"]',
+  '[type="submit"]',
+  '[type="reset"]',
+  '[type="image"]'
+);
+
+input:not(#{$-not-text-inputs}),
+select,
+textarea {
+  padding: 0.25em 0.5em;
+  border: 1px solid color-mix(in oklch, var(--text) 65%, var(--surface));
+}
+
+// Texte d'exemple : atténué, mais lisible (au moins 4,5:1 avec le fond).
+// opacity: 1 car Firefox l'atténue en plus par défaut.
+::placeholder {
+  color: color-mix(in oklch, var(--text) 80%, var(--surface));
+  opacity: 1;
+}

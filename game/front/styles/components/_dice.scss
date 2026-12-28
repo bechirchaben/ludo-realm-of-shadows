@@ -1,5 +1,6 @@
 @use "sass:list";
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Dé : carré aux coins arrondis, grille 3 × 3 de points. La face vient de
 // l'attribut data-face (0 = pas encore lancé, aucun point visible).
@@ -83,7 +84,7 @@ $dice-pip-cells: (
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@include fw.motion-reduce {
   .dice--rolling {
     animation: none;
   }
@@ -91,7 +92,7 @@ $dice-pip-cells: (
 
 // Mode de contraste élevé de Windows : les fonds sont remplacés par le
 // système, les points reprennent la couleur du texte.
-@media (forced-colors: active) {
+@include fw.forced-colors {
   .dice__pip {
     background-color: CanvasText;
   }

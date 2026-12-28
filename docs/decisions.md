@@ -171,6 +171,45 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
 - **Pourquoi** : le plateau que tout le monde connaît en France ; plus aucun saut en diagonale.
 - **Remplace** le plateau de 52 cases des décisions précédentes.
 
+## 2026-12-28 — Compléter le framework SASS, puis l'utiliser dans tout le jeu
+
+- **Besoin** (Florian, responsable du framework SASS) : le framework SASS était très petit (couleurs, typographie,
+  bouton, menu, chargement, conteneur) ; le jeu avait refait lui-même des outils génériques (panneau, champ de saisie,
+  contour de focus, fenêtres). Florian veut que le jeu utilise **le framework SASS** pour tout ce qui est générique.
+- **Décision** : branche `feat/framework-sass-amelioration`, en deux étapes testées l'une après l'autre :
+  1. compléter le framework (réglages communs, mixins, grille, composants génériques, guide de style), sans mot du jeu ;
+  2. réécrire les styles du jeu pour qu'ils utilisent ces outils ; les styles du jeu ne gardent que ce qui est propre
+     au jeu (plateau, pions, camps, cartes du jeu).
+- **Pourquoi** : le sujet demande un framework SASS réutilisable (grille, mixins, composants) **utilisé** par le jeu ;
+  à l'oral, Florian doit pouvoir le montrer et l'expliquer.
+- **Condition** : l'apparence du jeu reste la même (photos avant/après), accessibilité AA gardée. Florian relit ensuite
+  la liste des changements (`framework-sass/CHANGELOG.md`, partie « Non publié »).
+- **Trois changements visibles acceptés pour l'étape 2** (Florian, 28/12/2026) : les champs de saisie prennent le style de
+  champ prévu par la charte : bord de 2 px de couleur `--text-secondary`, remplissage 0,5rem × 0,75rem (avant : bord de
+  1 px plus pâle et remplissage plus petit, à cause d'un sélecteur trop fort) ; les boutons à contour ont la
+  même hauteur que les boutons pleins ; un champ en erreur garde un bord de la couleur du texte (pas le rouge du
+  framework, absent de la charte), l'erreur étant déjà signalée par « ⚠ » et le message.
+
+## 2026-12-28 — Le gros trait violet est réservé au focus clavier
+
+- **Besoin** (Florian) : le contour du focus (Tab) est violet et fait 3 px. Plusieurs états avaient le même cadre
+  (« Alice (vous) », « À vous de jouer », pouvoir ou carte prêts, carte ou pouvoir ouvert). En faisant Tab, on croyait
+  être sur le joueur alors qu'on était sur le dé.
+- **Choix écarté** : changer la couleur du focus. Rouge, bleu, vert et rose (camps), orange (pièges) et violet sont
+  déjà pris ; le noir ressemblerait au contour des pièges sur le plateau.
+- **Décision** : un trait violet net et épais ne sert plus qu'au focus. Les états ont un cadre fin ; le joueur actif et
+  l'élément ouvert prennent le fond `--safe` (violet très clair). L'état reste écrit (badge « ▶ À vous », titre, statut,
+  choix affichés). En contraste élevé, où les fonds disparaissent, ces états ont un bord double de 3 px.
+- Reste hors de cette règle, pour l'instant : la liste de choix (bord violet 2 px) et les cartes de la fenêtre du Vol.
+
+## 2026-12-28 — Écran large : la page défile, le plateau reste visible
+
+- **Besoin** (Florian) : sur ordinateur, les colonnes de côté avaient leur propre barre de défilement. Au clavier (Tab),
+  on n'arrivait pas à faire descendre la colonne de droite jusqu'aux pouvoirs des héros (problème RGAA).
+- **Décision** : plus de défilement à l'intérieur des colonnes. C'est la page entière qui défile (molette ou Tab) ; le
+  plateau reste fixe au milieu de l'écran (toujours visible), et les colonnes de gauche (joueurs, journal, aides) et de
+  droite (tour, dé, cartes, pouvoirs, Quitter) montent et descendent autour de lui. Rien ne change sur téléphone.
+
 ## 2026-12-20 — Recharge des pouvoirs, Vol à la main pleine
 
 - **Besoin** (Florian) : certains pouvoirs sont trop forts s'ils servent à chaque tour (l'Échange à 10 cases surtout) ; le

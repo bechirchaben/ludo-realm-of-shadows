@@ -1,3 +1,12 @@
-@forward "button.scss";
-@forward "spinner.scss";
-@forward "menu.scss";
+// Composants : un fichier par composant, nommé comme sa classe (BEM).
+@forward "button";
+@forward "spinner";
+@forward "menu";
+@forward "panel";
+@forward "form-field";
+@forward "dialog";
+@forward "alert";
+@forward "badge";
+@forward "avatar";
+@forward "tabs";
+@forward "option-list";

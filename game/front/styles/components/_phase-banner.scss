@@ -1,25 +1,23 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Bandeau « La nuit tombe » / « Le jour se lève » (src/night/phaseBanner.js), posé sur le
 // haut du plateau. Sombre la nuit, clair le jour, quel que soit le thème du site (comme le
 // plateau, color-scheme recalcule les light-dark() du framework). Il apparaît en glissant
-// un peu, sauf sous « réduire les animations » (framework, base/motion).
+// un peu, sauf sous « réduire les animations » (framework, base/motion). Un panneau du
+// framework, bord de la couleur principale, qui brille.
 .phase-banner {
+  @include fw.panel($padding: fw.space(3) fw.space(4), $border-width: fw.$border-medium, $border-color: var(--primary));
+
   position: absolute;
   z-index: 6;
   top: 8%;
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  box-sizing: border-box;
+  gap: fw.space(3);
   width: min(90%, 30rem);
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--primary);
-  border-radius: $radius;
-  background-color: var(--surface);
   box-shadow: 0 0 1.25rem var(--primary);
-  color: var(--text);
   translate: -50% 0;
   animation: phase-banner-in $phase-banner-duration ease-out;
 
@@ -44,7 +42,7 @@
     gap: 0.125rem;
     min-width: 0;
     margin-block: 0;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
@@ -55,13 +53,11 @@
     line-height: 1.15;
   }
 
+  // « Fermer » : à contour, comme les boutons secondaires du framework.
   &__close {
-    @include outline-button(var(--text-secondary), var(--text));
-
     flex: none;
-    min-height: $control-min-height;
-    padding: 0.25rem 0.75rem;
-    border-radius: $radius;
+
+    @include compact-outline-button;
   }
 }
 

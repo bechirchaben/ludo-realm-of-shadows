@@ -1,0 +1,54 @@
+@use "../abstracts" as ab;
+
+// Fenêtre modale, sur un élément <dialog> natif du navigateur.
+//
+//   <dialog class="dialog" id="confirmer" aria-labelledby="confirmer-titre">
+//     <h2 class="dialog__title" id="confirmer-titre">Supprimer ce fichier ?</h2>
+//     <p class="dialog__text">Il ne pourra pas être récupéré.</p>
+//     <form class="dialog__actions" method="dialog">
+//       <button class="button button--outline" value="non">Annuler</button>
+//       <button class="button button--danger" value="oui">Supprimer</button>
+//     </form>
+//   </dialog>
+//
+// Ouverture par dialog.showModal() (en JavaScript), ou sans script par un
+// bouton : <button commandfor="confirmer" command="show-modal">.
+// Le navigateur fait le reste : le focus entre dans la fenêtre, le reste de
+// la page devient inerte, Échap ferme, et un bouton d'un formulaire
+// method="dialog" la ferme aussi. Au retour, le focus revient au bouton
+// qui l'a ouverte.
+//
+// Modificateurs : --wide (fenêtre large), --accent (bord de la couleur
+// principale).
+.dialog {
+  @include ab.dialog;
+
+  &--wide {
+    @include ab.dialog-width(ab.$dialog-wide-width);
+  }
+
+  &--accent {
+    border-color: var(--primary);
+  }
+
+  &__title {
+    @include ab.component-title;
+
+    text-align: center;
+  }
+
+  &__text {
+    margin-block: ab.space(3) 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  // Boutons du bas : ils se partagent la largeur, à parts égales.
+  &__actions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: ab.space(4);
+    margin-block-start: ab.space(5);
+  }
+}

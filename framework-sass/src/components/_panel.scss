@@ -1,0 +1,46 @@
+@use "../abstracts" as ab;
+
+// Panneau : une surface encadrée qui regroupe un contenu (formulaire,
+// liste, résumé). Une application qui garde ses propres classes utilise le
+// mixin : .ma-zone { @include fw.panel; }
+//
+//   <section class="panel" aria-labelledby="titre-profil">
+//     <header class="panel__header">
+//       <h2 class="panel__title" id="titre-profil">Profil</h2>
+//       <button class="button button--ghost button--sm" type="button">Modifier</button>
+//     </header>
+//     <p>Contenu du panneau.</p>
+//     <footer class="panel__footer">…</footer>
+//   </section>
+//
+// Modificateurs : --accent (bord épais de la couleur principale, pour le
+// panneau important du moment), --compact (moins de remplissage).
+.panel {
+  @include ab.panel;
+
+  // Titre et actions sur une ligne, séparés ; l'action passe dessous si la
+  // place manque.
+  &__header {
+    @include ab.cluster($justify: space-between);
+
+    margin-block-end: ab.space(3);
+  }
+
+  &__title {
+    @include ab.component-title;
+  }
+
+  &__footer {
+    @include ab.cluster($justify: end);
+
+    margin-block-start: ab.space(4);
+  }
+
+  &--accent {
+    border: ab.$border-thick solid var(--primary);
+  }
+
+  &--compact {
+    padding: ab.space(2);
+  }
+}

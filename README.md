@@ -39,6 +39,7 @@ Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml
 | Syntaxe d'un fichier PHP (Git Bash) | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php -l <fichier.php>` |
 | Syntaxe d'un module JS | `node --check <fichier.js>` |
 | Compilation Sass | voir `CLAUDE.md`, « Stack et commandes » (commande provisoire) |
+| Guide de style du framework SASS (Docker Desktop lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml run --rm --no-deps init sass --no-source-map framework-sass/src/main.scss framework-sass/dist/main.css`, puis ouvrir `framework-sass/design-guide.html` dans le navigateur (`dist/` n'est pas versionné) |
 | Règles du jeu (jeu lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php` |
 | API, parties complètes (jeu lancé, environ 3 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
 | JavaScript : framework et modules du jeu | `npm test` |

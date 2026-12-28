@@ -1,0 +1,32 @@
+@use "../abstracts" as ab;
+
+// Badge : une courte étiquette (état, nombre, catégorie), en forme de
+// pilule.
+//   <span class="badge">Brouillon</span>
+//   <span class="badge badge--primary">Nouveau</span>
+//
+// Sans modificateur : un contour de la couleur du texte. Avec une couleur
+// (--primary, --success…) : rempli de cette couleur, texte --on-nom.
+// Le texte du badge porte le sens : jamais la couleur seule.
+// Remplissage haut et bas : le badge reste plus bas qu'une ligne de texte.
+$-padding-block: 0.125rem;
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: ab.space(1);
+  padding: $-padding-block ab.space(2);
+  border: ab.$border-thin solid var(--text);
+  border-radius: ab.$radius-pill;
+  font-size: ab.$font-size-small;
+  font-weight: 700;
+  line-height: ab.$line-height-compact;
+
+  @each $name, $value in ab.$on-palette {
+    &--#{$name} {
+      border-color: var(--#{$name});
+      background-color: var(--#{$name});
+      color: var(--on-#{$name});
+    }
+  }
+}

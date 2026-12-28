@@ -1,0 +1,69 @@
+@use "../abstracts" as ab;
+
+// Liste de choix : des boutons de même taille, côte à côte, pour choisir
+// une option parmi plusieurs. Autant de colonnes que la largeur le permet
+// (chacune d'au moins 10rem, réglable par la variable CSS --option-min).
+//
+//   <div class="option-list" role="group" aria-label="Taille">
+//     <button class="option-list__option" type="button" aria-pressed="false">Petite</button>
+//     <button class="option-list__option" type="button" aria-pressed="true">Moyenne</button>
+//     <button class="option-list__option" type="button" disabled>Grande</button>
+//   </div>
+//
+// L'option choisie (aria-pressed="true") est remplie de la couleur
+// principale et précédée de « ✓ » : jamais la couleur seule.
+// Modificateur --row : toutes les options sur une seule rangée, à parts
+// égales (pour des choix très courts : des chiffres, des lettres).
+
+// Largeur minimale d'une option dans la grille.
+$-option-min: 10rem;
+
+.option-list {
+  @include ab.auto-grid(var(--option-min, #{$-option-min}), ab.space(2));
+
+  &--row {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  &__option {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: ab.$control-min-height;
+    padding: ab.space(1) ab.space(2);
+    border: ab.$border-medium solid var(--text);
+    border-radius: ab.$radius-md;
+    background-color: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    line-height: ab.$line-height-compact;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+      color var(--duration-fast),
+      background-color var(--duration-fast);
+
+    @include ab.hover-when-enabled {
+      background-color: ab.$hover-background;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      color: var(--on-primary);
+
+      // Même survol que le bouton principal.
+      @include ab.hover-when-enabled {
+        background-color: var(--primary-strong);
+      }
+
+      &::before {
+        content: "✓ " / "";
+      }
+    }
+
+    @include ab.disabled-state;
+  }
+}

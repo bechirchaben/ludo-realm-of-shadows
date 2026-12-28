@@ -1,12 +1,10 @@
-// Dimensions communes de l'interface du jeu.
+// Dimensions propres à l'interface du jeu. Les mesures communes (focus, arrondi,
+// hauteur des commandes, fenêtres) sont des réglages du framework, donnés dans
+// main.scss et lus avec fw. : fw.$radius-md, fw.$control-min-height…
 
 // Largeur d'un couloir, en cases du circuit. Réglage unique : toute la grille et
 // le centre du plateau en dépendent.
 $corridor-width: 1.6;
-
-// Contour de focus : épaisseur et écart avec l'élément.
-$focus-width: 3px;
-$focus-offset: 2px;
 
 // Trait entre les cases et cadre du plateau.
 $grid-line: 1px;
@@ -43,23 +41,17 @@ $action-panel-max-width: 24rem;
 $action-panel-share: 0.5;
 $info-panel-min-width: 16rem;
 
-// Écran large : hauteur d'une colonne de côté, au moins ; et celle sous laquelle
-// le tour et le dé sont resserrés (mixin low-side-column).
-$side-panel-min-height: 8rem;
-$side-panel-tall-min: 44rem;
-
-// Écran large mais bas (petit ordinateur portable) : bandeau du résultat resserré.
+// Écran large mais bas (petit ordinateur portable), d'au plus cette hauteur : le
+// bandeau du résultat, le tour et le dé sont resserrés (mixin low-wide-screen), pour
+// que les cartes suivent de près.
 $layout-low-max: 48rem;
 
-// Fenêtre de confirmation : largeur, et part de noir sur le reste de la page.
-$dialog-max-width: 28rem;
-$backdrop-opacity: 60%;
+// Écran large : marge entre le haut de la fenêtre et le plateau, quand il reste en
+// place pendant que la page défile (layout/_app.scss).
+$board-sticky-top: 0.5rem;
 
 // Largeur à partir de laquelle les deux formulaires de l'accueil se côtoient.
 $layout-forms-min: 45rem;
-
-// Hauteur minimale d'une commande (bouton, choix d'un personnage, champ).
-$control-min-height: 2.75rem;
 
 // Cartes Jour : largeur d'une carte dans la main (au moins, pour en mettre quatre sur
 // une rangée ; au plus, pour garder une forme de carte), d'une carte dans la fenêtre
@@ -88,9 +80,6 @@ $trap-mark-icon: 0.46;
 $dice-size: 5.5rem;
 $dice-border: 3px;
 
-// Arrondi des panneaux et des boutons.
-$radius: 0.5rem;
-
 // Animations décoratives, sans minuterie JS (les autres durées sont dans
 // src/config/constants.js) : retournement d'une carte dans la fenêtre des attaques et
 // décalage entre deux cartes ; lueur d'un pouvoir disponible : durée d'un aller ou
@@ -113,7 +102,6 @@ $cooldown-veil: 55%;
 $cooldown-icon-size: 2.75rem;
 $cooldown-counter-size: 2rem;
 
-// Vol à la main pleine (src/steal/stealDialog.js) : largeur de la fenêtre du choix, et
-// largeur d'une carte dedans.
-$steal-dialog-max-width: 44rem;
+// Vol à la main pleine (src/steal/stealDialog.js) : largeur d'une carte dans la fenêtre
+// (la fenêtre a la largeur large du framework, fw.$dialog-wide-width).
 $steal-card-min-width: 7.5rem;

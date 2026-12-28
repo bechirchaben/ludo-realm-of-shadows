@@ -139,7 +139,8 @@ et non 4 pions identiques. Un pion doit donc dire deux choses : **à qui il est*
 
 1. Contrastes ci-dessus respectés dans les deux thèmes.
 2. Jamais la couleur seule pour porter une information (joueur, type de case, état).
-3. Contour de focus visible sur tout élément interactif, dans les deux thèmes.
+3. Contour de focus visible sur tout élément interactif, dans les deux thèmes. Le trait violet net et épais lui est
+   réservé : un état (joueur actif, élément ouvert, élément prêt) n'a qu'un cadre fin, et le fond `--safe` si besoin.
 4. Animations du passage jour/nuit coupées si l'utilisateur a activé `prefers-reduced-motion`.
 5. Le thème du site suit `prefers-color-scheme` ; le Tour Nocturne assombrit le plateau quel que soit ce thème, et
    il est annoncé aux lecteurs d'écran (événement de partie).

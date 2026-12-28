@@ -32,18 +32,18 @@ export function EntryField({ formId, name, value, error }) {
   const id = `${formId}-${name}`;
   return {
     tag: "div",
-    props: { class: "field" },
+    props: { class: "form-field" },
     children: [
-      { tag: "label", props: { class: "field__label", for: id }, children: [label] },
+      { tag: "label", props: { class: "form-field__label", for: id }, children: [label] },
       {
         tag: "input",
         props: {
-          id, name, type: "text", class: `field__input field__input--${name}`, required: true, value,
+          id, name, type: "text", class: `form-field__input entry-form__${name}`, required: true, value,
           "aria-describedby": `${id}-help ${id}-error`, "aria-invalid": error ? "true" : null, ...attributes,
         },
       },
-      { tag: "p", props: { id: `${id}-help`, class: "field__help" }, children: [help] },
-      { tag: "p", props: { id: `${id}-error`, class: "field__error", dataError: name }, children: [error] },
+      { tag: "p", props: { id: `${id}-help`, class: "form-field__help" }, children: [help] },
+      { tag: "p", props: { id: `${id}-error`, class: "form-field__error", dataError: name }, children: [error] },
     ],
   };
 }

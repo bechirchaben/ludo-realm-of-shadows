@@ -1,18 +1,18 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
-// Formulaire de l'accueil (créer ou rejoindre une partie).
+// Formulaire de l'accueil (créer ou rejoindre une partie) : un panneau du framework,
+// ses champs (.form-field du framework : étiquette, saisie, aide, erreur) empilés,
+// puis le bouton plein, toujours en bas.
 .entry-form {
-  @include panel;
-
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  @include fw.panel;
+  @include fw.stack;
 
   &__title {
-    margin-block: 0;
-    line-height: 1.2;
+    @include fw.component-title;
   }
 
+  // Erreur du formulaire entier (serveur injoignable…), sous les champs.
   &__error {
     margin-block: 0;
     font-weight: 700;
@@ -23,60 +23,22 @@
   }
 
   &__submit {
-    min-height: $control-min-height;
     margin-block-start: auto;
-    border-radius: $radius;
-    font-weight: 700;
-    text-align: center;
-  }
-}
-
-// Champ : étiquette, saisie, aide, erreur.
-.field {
-  display: grid;
-  gap: 0.25rem;
-
-  &__label {
-    font-weight: 700;
   }
 
-  &__input {
-    @include control;
-
-    width: 100%;
-
-    // Champ en erreur : cadre épais, en plus du message écrit dessous.
-    &[aria-invalid="true"] {
-      border: 3px solid var(--text);
-    }
-
-    &--code {
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-    }
-  }
-
-  &__help,
-  &__error {
-    margin-block: 0;
-    font-size: 0.875rem;
+  // Aide et erreur des champs (.form-field du framework) : un interligne un peu plus
+  // aéré que celui du framework. Écrit dans .entry-form pour deux raisons : seuls les
+  // champs de ce formulaire changent, et le sélecteur (deux classes) l'emporte sur
+  // celui du framework (une classe), quel que soit l'ordre de chargement.
+  .form-field__help,
+  .form-field__error {
     line-height: 1.4;
   }
 
-  &__help {
-    color: var(--text-secondary);
-  }
-
-  &__error {
-    font-weight: 700;
-
-    &:empty {
-      display: none;
-    }
-
-    // Signe d'attention, décoratif : le texte suffit à comprendre.
-    &::before {
-      content: "⚠ " / "";
-    }
+  // Champ du code de la partie (la vue donne aussi entry-form__name au pseudo, sans
+  // style propre) : lettres espacées, en capitales, comme sur la salle d'attente.
+  &__code {
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
   }
 }

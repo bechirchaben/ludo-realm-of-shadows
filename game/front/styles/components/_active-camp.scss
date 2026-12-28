@@ -1,4 +1,5 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Camp qui joue (classes posées par src/board/boardView.js) : son écurie
 // s'illumine, son nom devient « ▶ Rouge joue » (ou « ▶ À vous ! ») et son chemin
@@ -98,7 +99,7 @@ $pulse-count: 3;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@include fw.motion-safe {
   .camp-base--active,
   .camp-base--active .camp-base__yard,
   .board__cell--active::before,

@@ -1,50 +1,46 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Choix d'une carte ou d'un pouvoir (src/ui/choiceList.js), ouverts juste après leur
 // carte ou leur tuile, sur toute la largeur de la grille : titre, « Fermer », puis des
-// boutons courts.
+// boutons courts. Un panneau du framework resserré, bord de la couleur principale.
 .choice-list {
+  @include fw.panel($padding: fw.space(2), $border-width: fw.$border-medium, $border-color: var(--primary));
+
   grid-column: 1 / -1;
   display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  border: 2px solid var(--primary);
-  border-radius: $radius;
-  background-color: var(--surface);
-  color: var(--text);
+  gap: fw.space(2);
 
+  // Le titre à gauche, « Fermer » à droite, toujours sur la même ligne : le titre se
+  // coupe plutôt que de pousser le bouton dessous.
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: fw.space(2);
   }
 
   &__title {
     min-width: 0;
     margin-block: 0;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: fw.$line-height-compact;
     overflow-wrap: anywhere;
   }
 
+  // « Fermer » : à contour, comme les boutons secondaires du framework.
   &__close {
-    @include outline-button(var(--text-secondary), var(--text));
-
     flex: none;
-    min-height: $control-min-height;
-    padding: 0.25rem 0.75rem;
-    border-radius: $radius;
     font-weight: 700;
     cursor: pointer;
+
+    @include compact-outline-button;
   }
 
   // Deux boutons par ligne quand ils tiennent (textes de deux lignes au plus), sinon un seul.
   &__options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 0.375rem;
+    @include fw.auto-grid(10rem, 0.375rem);
 
     // Les six faces du Dé pipé sur une seule rangée, même sur un téléphone de 320 px.
     &--compact {
@@ -52,24 +48,20 @@
     }
   }
 
+  // Un choix : bord de la couleur du texte, fond teinté au survol (framework).
   &__option {
     box-sizing: border-box;
     min-width: 0;
-    min-height: $control-min-height;
-    padding: 0.25rem 0.5rem;
-    border: 2px solid var(--text);
-    border-radius: $radius;
-    background-color: var(--surface);
-    color: var(--text);
+    min-height: fw.$control-min-height;
+    padding: fw.space(1) fw.space(2);
+    border-radius: fw.$radius-md;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: fw.$line-height-compact;
     text-align: center;
     overflow-wrap: anywhere;
     cursor: pointer;
 
-    &:not([aria-disabled="true"]):hover {
-      background-color: var(--safe);
-    }
+    @include fw.button-outline(var(--text));
 
     &[aria-disabled="true"] {
       cursor: not-allowed;

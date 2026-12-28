@@ -1,12 +1,19 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Carte Jour (src/cards/cardFace.js), dans la main et dans la fenêtre des attaques :
 // sa sorte en toutes lettres, son image, son nom, son effet, puis son état.
 // Trois sortes, jamais reconnues à la couleur seule : le mot (« Attaque », « Pour
 // vous », « Piège »), l'image, et le bord (double pour une attaque, plein pour soi,
 // ambre avec une bande rayée en haut, comme un ruban de chantier, pour un piège).
-//   jouable  : un bouton qui brille ; ouvert : ses choix sont juste après
+//   jouable  : un bouton qui brille ; ouvert : fond violet clair, ses choix sont juste après
 //   --off    : grisée, non cliquable, avec la raison écrite
+// Le gros trait violet net est réservé au focus clavier : une carte « Pour vous »
+// jouable a donc un bord fin, et une carte ouverte change de fond, pas de contour.
+
+// Bord double d'une carte « Attaque ».
+$attack-border-width: 5px;
+
 .day-card {
   // Couleurs de la sorte : fond et texte de l'étiquette et de l'image.
   --kind: var(--primary);
@@ -19,21 +26,21 @@
   gap: 0.375rem;
   box-sizing: border-box;
   min-width: 0;
-  min-height: $control-min-height;
-  padding: 0.5rem;
+  min-height: fw.$control-min-height;
+  padding: fw.space(2);
   border: 3px solid var(--kind);
-  border-radius: $radius;
+  border-radius: fw.$radius-md;
   background-color: var(--surface);
   color: var(--text);
   font: inherit;
-  line-height: 1.3;
+  line-height: fw.$line-height-compact;
 
   &--attack {
     --kind: var(--text);
     --on-kind: var(--surface);
 
     border-style: double;
-    border-width: 5px;
+    border-width: $attack-border-width;
   }
 
   // Piège : couleur ambre de la charte. Son étiquette garde le texte de la page sur la
@@ -64,7 +71,7 @@
     border-radius: 1rem;
     background-color: var(--kind);
     color: var(--on-kind);
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     font-weight: 700;
   }
 
@@ -72,7 +79,7 @@
     box-sizing: border-box;
     width: 2.75rem;
     height: 2.75rem;
-    padding: 0.5rem;
+    padding: fw.space(2);
     border-radius: 50%;
     background-color: var(--kind);
     color: var(--on-kind);
@@ -92,7 +99,7 @@
 
   &__text,
   &__status {
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     overflow-wrap: anywhere;
   }
 
@@ -103,7 +110,7 @@
   // En bas de la carte : ce qu'un clic fera, ou pourquoi elle attend.
   &__status {
     margin-block-start: auto;
-    padding-block-start: 0.25rem;
+    padding-block-start: fw.space(1);
     border-block-start: 1px solid var(--border);
     align-self: stretch;
     font-weight: 700;
@@ -124,16 +131,44 @@
     }
 
     &[aria-expanded="true"] {
-      outline: 3px solid var(--primary);
-      outline-offset: -1px;
+      background-color: var(--safe);
     }
 
-    // Le contour de focus de la charte passe devant celui de la carte ouverte.
+    // « Pour vous » : bord fin et plein au lieu du bord violet épais ; 2px de marge
+    // intérieure en plus gardent la carte à la même taille, et le dos de la pioche
+    // (::after) couvre ce bord plus fin.
+    &.day-card--self {
+      padding: calc(#{fw.space(2)} + #{fw.$border-thick - fw.$border-thin});
+      border: fw.$border-thin solid var(--text-secondary);
+
+      &[data-drawn]::after {
+        inset: -(fw.$border-thin);
+      }
+    }
+
+    // Contraste élevé : le fond violet disparaît. Une carte ouverte prend un bord double
+    // de 3px (différent du contour plein du focus) ; la marge intérieure change pour que
+    // la carte garde sa taille.
+    @include fw.forced-colors {
+      &[aria-expanded="true"] {
+        border-style: double;
+        border-width: fw.$border-thick;
+      }
+
+      &.day-card--self[aria-expanded="true"] {
+        padding: fw.space(2);
+      }
+
+      &.day-card--attack[aria-expanded="true"] {
+        padding: calc(#{fw.space(2)} + #{$attack-border-width - fw.$border-thick});
+      }
+    }
+
     &:focus-visible {
-      @include focus-ring;
+      @include fw.focus-ring;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
+    @include fw.motion-safe {
       transition: translate var(--duration-fast);
     }
   }
@@ -178,7 +213,7 @@
   }
 
   // Réduire les animations : rien ne bouge ni ne se retourne, la carte apparaît.
-  @media (prefers-reduced-motion: reduce) {
+  @include fw.motion-reduce {
     &[data-drawn] {
       animation: day-card-appear var(--appear-ms) ease-out;
 

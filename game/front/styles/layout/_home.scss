@@ -1,4 +1,5 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Accueil : les deux formulaires, l'un sous l'autre puis côte à côte.
 .home {
@@ -6,27 +7,27 @@
   box-sizing: border-box;
   width: min(100%, 60rem);
   margin-inline: auto;
-  padding: 1rem;
+  padding: fw.space(4);
 
   &__intro {
-    margin-block: 0.5rem 1.5rem;
+    margin-block: fw.space(2) fw.space(5);
     text-align: center;
   }
 
+  // Message important (partie introuvable…) : un panneau à bord épais de la couleur
+  // principale, comme le panneau --accent du framework.
   &__notice {
-    margin-block: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
-    border: 3px solid var(--primary);
-    border-radius: $radius;
-    background-color: var(--surface);
+    @include fw.panel($padding: fw.space(3) fw.space(4), $border-width: fw.$border-thick, $border-color: var(--primary));
+
+    margin-block: fw.space(2) fw.space(4);
     font-weight: 700;
   }
 
   &__forms {
     display: grid;
-    gap: 1rem;
+    gap: fw.space(4);
 
-    @media (min-width: $layout-forms-min) {
+    @include fw.from($layout-forms-min) {
       grid-template-columns: 1fr 1fr;
     }
   }

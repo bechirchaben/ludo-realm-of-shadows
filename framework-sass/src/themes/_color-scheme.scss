@@ -1,0 +1,16 @@
+// Forcer un thème sur toute la page ou sur une seule zone,
+// quel que soit le réglage de l'appareil :
+//   <html data-theme="dark">  ou  <section data-theme="dark">
+// Les couleurs light-dark() se recalculent dans la zone concernée.
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme] {
+  color: var(--text);
+  background-color: var(--surface);
+}

@@ -1,14 +1,16 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
-// Salle d'attente : code bien visible, lien d'invitation et lancement.
+// Salle d'attente : code bien visible, lien d'invitation et lancement. Un panneau du
+// framework.
 .waiting {
-  @include panel;
+  @include fw.panel;
 
   text-align: center;
 
   &__title {
-    margin-block: 0;
-    line-height: 1.2;
+    @include fw.component-title;
+
     text-align: center;
   }
 
@@ -16,7 +18,7 @@
   &__code-line,
   &__advice,
   &__message {
-    margin-block: 0.5rem;
+    margin-block: fw.space(2);
     text-align: center;
   }
 
@@ -24,44 +26,35 @@
     display: block;
     font-size: 2.5rem;
     letter-spacing: 0.15em;
-    line-height: 1.2;
+    line-height: fw.$line-height-tight;
     // Compense l'espace après la dernière lettre : le code reste centré.
     text-indent: 0.15em;
     text-align: center;
   }
 
   &__invite {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
+    @include fw.cluster(fw.space(2), center);
   }
 
-  &__link {
-    @include control;
+  // Le lien à copier : un champ du framework. La balise est précisée pour l'emporter
+  // sur le style de base des champs (framework, base/forms).
+  @at-root input#{&}__link {
+    @include fw.control;
 
     flex: 0 1 24rem;
     min-width: 0;
   }
 
-  // L'action principale du moment est un bouton plein (button--primary), l'autre
-  // un simple contour. Le bord est toujours là : passer de l'un à l'autre ne
-  // change pas la taille.
-  &__button {
-    min-height: $control-min-height;
-    border: 2px solid var(--primary);
-    border-radius: $radius;
-    font-weight: 700;
-    text-align: center;
-
-    &:not(.button--primary) {
-      @include outline-button(var(--primary), var(--primary));
-    }
+  // L'action principale du moment est un bouton plein (button--primary), l'autre un
+  // bouton à contour (button--outline), ici de la couleur principale. Les deux ont la
+  // même taille : passer de l'un à l'autre ne fait rien bouger.
+  &__button.button--outline {
+    border-color: var(--primary);
+    color: var(--primary);
   }
 
   &__advice {
-    margin-block-start: 1rem;
+    margin-block-start: fw.space(4);
   }
 
   // Assez large pour « Lancer la partie » comme pour « Lancement… ».

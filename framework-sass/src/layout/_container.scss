@@ -1,0 +1,16 @@
+@use "../abstracts" as ab;
+
+// Conteneur : centre le contenu de la page et limite sa largeur. À chaque
+// point de rupture, la largeur maximale grandit (taille de l'écran moins
+// 4rem de marge).
+//   <main class="container">…</main>
+.container {
+  padding-inline: ab.space(5);
+
+  @each $name, $size in ab.$breakpoints {
+    @include ab.from($name) {
+      margin-inline: auto;
+      max-width: calc(#{$size} - #{ab.space(6) * 2});
+    }
+  }
+}

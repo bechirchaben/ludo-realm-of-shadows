@@ -1,0 +1,37 @@
+@use "sass:map";
+@use "sass:meta";
+@use "settings";
+
+// Convertit des pixels en rem (1rem = 16 px par défaut) : rem(24) → 1.5rem.
+// Le rem suit la taille de texte choisie par l'utilisateur dans son navigateur.
+@function rem($pxVal) {
+  @return calc($pxVal / 16) * 1rem;
+}
+
+// Lit une valeur dans une map de réglages, ou arrête la compilation avec un
+// message clair si le nom n'existe pas (faute de frappe).
+@function -pick($map, $key, $what) {
+  @if not map.has-key($map, $key) {
+    @error "#{$what} inconnu : #{meta.inspect($key)}. Valeurs possibles : #{map.keys($map)}.";
+  }
+  @return map.get($map, $key);
+}
+
+// Espacement de l'échelle : space(4) → 1rem (voir $spaces).
+@function space($key) {
+  @return -pick(settings.$space-scale, $key, "Espacement");
+}
+
+// Plan d'empilement : z("toast") → 1000 (voir $z-layers).
+@function z($layer) {
+  @return -pick(settings.$z-scale, $layer, "Plan d'empilement");
+}
+
+// Largeur d'un point de rupture : breakpoint("md") → 768px.
+// Une longueur est rendue telle quelle : breakpoint(40rem) → 40rem.
+@function breakpoint($size) {
+  @if meta.type-of($size) == "number" {
+    @return $size;
+  }
+  @return -pick(settings.$breakpoints, $size, "Point de rupture");
+}

@@ -1,0 +1,86 @@
+@use "settings" as s;
+@use "functions" as f;
+@use "typography" as t;
+@use "mixins" as m;
+
+// Mixins des composants : le même style que les classes du framework (.panel,
+// .dialog, .button--outline, champ de .form-field), à poser sur les classes
+// d'une application quand elle garde ses propres noms :
+//   .mon-panneau { @include fw.panel; }
+// Chaque paramètre a la valeur du composant du framework : on ne donne que
+// ce qui change.
+
+// Panneau : une surface encadrée qui regroupe un contenu.
+@mixin panel(
+  $padding: f.space(4),
+  $border-width: s.$border-thin,
+  $border-color: var(--border),
+  $radius: s.$radius-md
+) {
+  box-sizing: border-box;
+  padding: $padding;
+  border: $border-width solid $border-color;
+  border-radius: $radius;
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+// Largeur d'une fenêtre : $max-width au plus, et toujours de la place
+// autour sur un petit écran (space(6) en tout, la moitié de chaque côté).
+@mixin dialog-width($max-width) {
+  width: min(#{$max-width}, 100% - #{f.space(6)});
+}
+
+// Fenêtre modale sur un élément <dialog>, au milieu de l'écran : un panneau
+// à bord épais, qui défile s'il est plus haut que l'écran. Le reste de la
+// page est assombri (::backdrop).
+@mixin dialog($max-width: s.$dialog-width, $border-color: var(--text)) {
+  @include panel($border-width: s.$border-thick, $border-color: $border-color);
+
+  // Le reset retire la marge qui centre un <dialog> : on la remet.
+  margin: auto;
+  @include dialog-width($max-width);
+  max-height: calc(100dvh - #{f.space(6)});
+  overflow-y: auto;
+
+  &::backdrop {
+    background-color: color-mix(in srgb, black s.$backdrop-opacity, transparent);
+  }
+}
+
+// Champ de saisie (input, select, textarea). Le texte reste à 16 px au
+// moins : en dessous, iOS agrandit la page quand on touche le champ. Bord :
+// au moins 3:1 avec la surface (--text-secondary).
+@mixin control {
+  box-sizing: border-box;
+  min-height: s.$control-min-height;
+  padding: f.space(2) f.space(3);
+  border: s.$border-medium solid var(--text-secondary);
+  border-radius: s.$radius-md;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+// Bouton à contour : un simple bord sur la surface, pour une action moins
+// importante que le bouton plein. Au survol, le fond se teinte.
+@mixin button-outline(
+  $border-color: var(--text-secondary),
+  $color: var(--text),
+  $hover-background: s.$hover-background
+) {
+  border: s.$border-medium solid $border-color;
+  background-color: var(--surface);
+  color: $color;
+
+  @include m.hover-when-enabled {
+    background-color: $hover-background;
+    color: var(--text);
+  }
+}
+
+// Titre d'un composant (panneau, fenêtre) : sans marge, interligne serré.
+@mixin component-title {
+  margin-block: 0;
+  line-height: t.$line-height-tight;
+}

@@ -1,0 +1,30 @@
+@use "../abstracts" as ab;
+
+// Texte : alignement, petite taille, couleur secondaire, coupure par « … ».
+// !important : un utilitaire est un choix explicite, il gagne toujours.
+.text-start {
+  text-align: start !important;
+}
+
+.text-center {
+  text-align: center !important;
+}
+
+.text-end {
+  text-align: end !important;
+}
+
+.text-small {
+  font-size: ab.$font-size-small !important;
+}
+
+// Au moins 4,5:1 sur la surface, dans les deux thèmes (--text-secondary).
+.text-secondary {
+  color: var(--text-secondary) !important;
+}
+
+// Une seule ligne, coupée par « … ». Donner le texte complet autrement
+// (attribut title, texte lu par les lecteurs d'écran) s'il est utile.
+.truncate {
+  @include ab.truncate($important: true);
+}

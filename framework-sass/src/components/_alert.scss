@@ -1,0 +1,115 @@
+@use "../abstracts" as ab;
+
+// Alerte (message dans la page) et pile de notifications (messages posés
+// au-dessus de la page, en bas de l'écran).
+//
+//   <div class="alert alert--success" role="status">
+//     <p><strong class="alert__title">Enregistré.</strong> Vos réglages sont gardés.</p>
+//   </div>
+//
+// Sorte de message : information (sans modificateur), --success, --warning
+// ou --danger. Chaque sorte a sa couleur ET son symbole (i, ✓, !, ✕) : la
+// couleur n'est jamais le seul indice. Le symbole est décoratif ; le texte
+// doit dire lui-même la sorte de message (« Erreur : … »).
+//
+// Pour qu'un lecteur d'écran annonce un message qui apparaît : role="status"
+// (message calme) ou role="alert" (urgent, il interrompt la lecture), posé
+// sur un élément déjà présent dans la page avant d'y écrire le message.
+
+// Sortes de message : couleur de la palette (avec sa couleur de texte
+// --on-nom) et symbole.
+$-kinds: (
+  "success": "✓",
+  "warning": "!",
+  "danger": "✕",
+);
+
+// Taille du disque qui porte le symbole, épaisseur de la bande colorée,
+// et largeur maximale d'une notification de la pile.
+$-symbol-size: 1.5rem;
+$-stripe-width: 0.5rem;
+$-stack-width: 24rem;
+
+// Symbole d'une sorte de message, et couleur de son disque (à poser dans
+// le ::before).
+@mixin -symbol($color, $symbol) {
+  content: $symbol / "";
+  background-color: var(--#{$color});
+  color: var(--on-#{$color});
+}
+
+// Une sorte de message : couleur de la bande et du disque, symbole.
+@mixin -kind($color, $symbol) {
+  border-inline-start-color: var(--#{$color});
+
+  &::before {
+    @include -symbol($color, $symbol);
+  }
+}
+
+.alert {
+  position: relative;
+  // À gauche, la place du symbole et de son écart avec le texte.
+  padding-block: ab.space(3);
+  // calc() fait l'addition dans le navigateur : elle marche même si les
+  // réglages mélangent les unités (rem, px).
+  padding-inline: calc(#{ab.space(4)} + #{$-symbol-size} + #{ab.space(3)}) ab.space(4);
+  border: ab.$border-thin solid var(--border);
+  // Sans modificateur : un message d'information, couleur principale.
+  border-inline-start: $-stripe-width solid var(--primary);
+  border-radius: ab.$radius-md;
+  background-color: var(--surface);
+  color: var(--text);
+
+  // Le symbole, dans un disque de la couleur de la sorte, à hauteur de la
+  // première ligne du texte.
+  &::before {
+    @include -symbol("primary", "i");
+
+    position: absolute;
+    inset-block-start: ab.space(3);
+    inset-inline-start: ab.space(4);
+    display: grid;
+    place-items: center;
+    width: $-symbol-size;
+    height: $-symbol-size;
+    border-radius: 50%;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  // Les paragraphes du message, sans marge en trop.
+  > * {
+    margin-block: 0;
+  }
+
+  > * + * {
+    margin-block-start: ab.space(1);
+  }
+
+  &__title {
+    font-weight: 700;
+  }
+
+  @each $kind, $symbol in $-kinds {
+    &--#{$kind} {
+      @include -kind($kind, $symbol);
+    }
+  }
+}
+
+// Pile de notifications : en bas à droite de l'écran, au-dessus de la page.
+//   <div class="alert-stack" role="status"> … des .alert … </div>
+.alert-stack {
+  position: fixed;
+  z-index: ab.z("toast");
+  inset-block-end: ab.space(4);
+  inset-inline-end: ab.space(4);
+  display: grid;
+  gap: ab.space(2);
+  width: min(#{$-stack-width}, 100% - #{ab.space(6)});
+
+  > .alert {
+    box-shadow: ab.$shadow-lg;
+  }
+}

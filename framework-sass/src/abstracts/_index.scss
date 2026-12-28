@@ -1,3 +1,12 @@
+// Outils du framework, sans aucun CSS produit : réglages, couleurs, polices,
+// fonctions et mixins. Transmis par main.scss : une application les règle
+// avec @use … with (…) et les utilise ensuite (fw.space(4), fw.from("md")…).
+//
+// Ordre : les fichiers de réglages d'abord, car les fonctions et les mixins
+// les lisent ; un module déjà chargé ne pourrait plus être configuré.
+@forward "settings";
+@forward "colors";
 @forward "typography";
 @forward "functions";
-@forward "variables";
+@forward "mixins";
+@forward "component-mixins";

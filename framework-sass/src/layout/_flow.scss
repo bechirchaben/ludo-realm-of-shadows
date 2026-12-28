@@ -1,0 +1,56 @@
+@use "../abstracts" as ab;
+
+// Mises en page en flex, sans point de rupture : elles s'adaptent seules à
+// la place qu'elles ont. L'écart se change avec un utilitaire : .gap-2…
+
+// Pile : les enfants les uns sous les autres, avec un écart régulier.
+//   <div class="stack">…</div>
+.stack {
+  @include ab.stack;
+}
+
+// Ligne : les enfants côte à côte ; ceux qui n'y tiennent plus passent à la
+// ligne suivante (boutons, badges, liens).
+//   <div class="cluster cluster--end">…</div>
+// Modificateurs : --center, --end, --between (aux deux bouts).
+.cluster {
+  @include ab.cluster;
+
+  &--center {
+    justify-content: center;
+  }
+
+  &--end {
+    justify-content: end;
+  }
+
+  &--between {
+    justify-content: space-between;
+  }
+}
+
+// Barre latérale : une colonne étroite à côté du contenu. Quand le contenu
+// aurait moins de $sidebar-content-min de la largeur, la barre passe
+// dessus (ou dessous) : aucun point de rupture à choisir.
+//   <div class="sidebar-layout">
+//     <nav class="sidebar-layout__side">…</nav>
+//     <div class="sidebar-layout__main">…</div>
+//   </div>
+// Pour une barre à droite, écrire __main avant __side.
+.sidebar-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: ab.$grid-gap;
+
+  &__side {
+    flex-grow: 1;
+    flex-basis: ab.$sidebar-width;
+  }
+
+  // Grandit bien plus vite que la barre : il prend toute la place libre.
+  &__main {
+    flex-grow: 999;
+    flex-basis: 0;
+    min-inline-size: ab.$sidebar-content-min;
+  }
+}

@@ -1,4 +1,5 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Lueur des chemins pendant le Tour Nocturne (voir .board--night), et départ du fondu
 // au passage : plateau ébloui quand la nuit tombe, sombre quand le jour se lève.
@@ -68,7 +69,7 @@ $shoulder-back: calc(100% - #{$shoulder});
 
       // L'arrivée a son propre contour, autour de toute sa forme.
       &:not(.board__cell--finish):focus-visible {
-        box-shadow: 0 0 0 $focus-offset var(--background), $neon-glow;
+        box-shadow: 0 0 0 fw.$focus-offset fw.$focus-halo, $neon-glow;
       }
     }
   }
@@ -218,7 +219,7 @@ $shoulder-back: calc(100% - #{$shoulder});
       box-shadow: none;
 
       .board__goal {
-        filter: thicken($focus-offset, var(--background)) thicken($focus-width, var(--focus));
+        filter: thicken(fw.$focus-offset, fw.$focus-halo) thicken(fw.$focus-width, fw.$focus-color);
       }
     }
   }

@@ -24,12 +24,6 @@ body {
     color var(--duration-fast);
 }
 
-// Un élément caché le reste, même si son composant lui donne un display.
-[hidden] {
-  display: none !important;
-}
-
-// Focus de la charte sur tout élément interactif.
-:focus-visible {
-  @include focus-ring;
-}
+// Le framework s'occupe du reste de la page : [hidden] toujours caché (base/reset),
+// contour de focus de la charte sur tout élément interactif (base/elements, réglé
+// dans main.scss).

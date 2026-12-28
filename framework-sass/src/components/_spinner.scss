@@ -1,0 +1,56 @@
+@use "sass:list";
+@use "../abstracts" as ab;
+
+// Indicateur de chargement : un cercle ouvert qui tourne. Il ne dit rien
+// seul : lui donner role="status" et un texte lu par les lecteurs d'écran.
+//   <span class="spinner" role="status">
+//     <span class="visually-hidden">Chargement…</span>
+//   </span>
+// Si l'utilisateur demande moins d'animations, il ne tourne pas
+// (base/_motion) ; le texte reste lu.
+// Tailles : diamètre et épaisseur du cercle (normal, petit, grand).
+$-size: 2rem;
+$-size-sm: 1rem;
+$-size-lg: 3rem;
+$-border-lg: 4px;
+
+// Couleurs sans modificateur : le texte (couleur par défaut), et les
+// couleurs de fond ou de bord, trop peu contrastées avec la surface (moins
+// de 3:1) pour un élément graphique.
+$-excluded: ("text", "surface", "border", "white");
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  box-sizing: border-box;
+  width: $-size;
+  aspect-ratio: 1;
+  border: ab.$border-thick solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: var(--text);
+  animation: spin ab.$duration-slow linear infinite;
+
+  &--sm {
+    width: $-size-sm;
+    border-width: ab.$border-medium;
+  }
+
+  &--lg {
+    width: $-size-lg;
+    border-width: $-border-lg;
+  }
+
+  @each $name, $value in ab.$palette {
+    @if not list.index($-excluded, $name) {
+      &--#{$name} {
+        color: var(--#{$name});
+      }
+    }
+  }
+}

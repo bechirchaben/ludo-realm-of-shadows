@@ -1,3 +1,9 @@
+// Variables CSS de toute la page (:root) : polices, interlignes, durée des
+// transitions, et pour chaque couleur de la palette :
+//   --nom          la couleur (light-dark() si elle change avec le thème)
+//   --nom-muted    une version plus claire
+//   --on-nom       la couleur du texte posé dessus (couleurs de $on-palette)
+//   --nom-strong   une version plus contrastée avec --on-nom (survol)
 @use "../abstracts" as ab;
 @use "sass:color";
 @use "sass:map";
@@ -69,10 +75,12 @@ $-strong-amount: 20%;
   --main-font: #{meta.inspect(ab.$font-body)};
   --heading-font: #{meta.inspect(ab.$font-heading)};
   --mono-font: #{meta.inspect(ab.$font-mono)};
-  --leading: 1.5;
-  --leading-heading: 1.5;
-  --duration-fast: 0.3s;
-  --shadow-color: rgb(0 0 0 / 0.15);
+  // Réglages lus par les styles en variables CSS (abstracts/_typography et
+  // abstracts/_settings).
+  --leading: #{ab.$line-height};
+  --leading-heading: #{ab.$line-height-heading};
+  --duration-fast: #{ab.$duration-fast};
+  --shadow-color: #{ab.$shadow-color};
 
   @each $name, $value in ab.$palette {
     @include -color-vars("", $name, $value);
@@ -84,21 +92,4 @@ $-strong-amount: 20%;
       @include -strong-var($name, map.get(ab.$palette, $name), $value);
     }
   }
-}
-
-// Forcer un thème sur toute la page ou sur une seule zone,
-// quel que soit le réglage de l'appareil :
-//   <html data-theme="dark">  ou  <section data-theme="dark">
-// Les couleurs light-dark() se recalculent dans la zone concernée.
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-}
-
-[data-theme] {
-  color: var(--text);
-  background-color: var(--surface);
 }

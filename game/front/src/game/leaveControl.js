@@ -26,7 +26,7 @@ export class LeaveButton extends Component {
     return {
       tag: "button",
       props: {
-        id: "leave-game", type: "button", class: "button app__leave", "aria-haspopup": "dialog",
+        id: "leave-game", type: "button", class: "button button--outline app__leave", "aria-haspopup": "dialog",
         onClick: this.props.onOpen,
         ref: (element) => { this.button = element; },
       },
@@ -130,7 +130,7 @@ export class LeaveDialog extends Component {
             {
               tag: "button",
               props: {
-                type: "button", class: "button confirm-dialog__confirm",
+                type: "button", class: "button button--outline confirm-dialog__confirm",
                 "aria-disabled": isSending, onClick: this.confirm,
               },
               children: ["Oui"],

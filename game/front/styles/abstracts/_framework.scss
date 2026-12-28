@@ -1,0 +1,7 @@
+// Pont vers le framework SASS : le seul fichier du jeu qui connaît son chemin.
+// main.scss le charge une fois avec les réglages de la charte (@use … with) ;
+// chaque partiel du jeu l'utilise ensuite avec le préfixe fw :
+//   @use "../abstracts/framework" as fw;
+//   .mon-panneau { @include fw.panel; }
+// Le framework n'est chargé qu'une fois : tous ont les mêmes réglages.
+@forward "../../../../framework-sass/src/main";

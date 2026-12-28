@@ -1,0 +1,159 @@
+@use "settings" as s;
+@use "functions" as f;
+
+// Mixins généraux : tailles d'écran, focus, mouvement, texte, mises en page.
+// Utilisés par le framework et par l'application : @include fw.from("md") { … }
+
+// --- Tailles d'écran ---
+// Styles réservés aux écrans d'au moins cette largeur (mobile d'abord) :
+//   @include from("md") { … }     ou     @include from(40rem) { … }
+@mixin from($size) {
+  @media (width >= #{f.breakpoint($size)}) {
+    @content;
+  }
+}
+
+// Styles réservés aux écrans plus étroits que cette largeur.
+@mixin until($size) {
+  @media (width < #{f.breakpoint($size)}) {
+    @content;
+  }
+}
+
+// Styles réservés aux écrans bas : d'au plus $max-height de haut, cette
+// hauteur comprise (petit ordinateur portable, téléphone tourné). Se combine
+// avec from() : @include from("lg") { @include short-screen(48rem) { … } }
+@mixin short-screen($max-height) {
+  @media (height <= #{$max-height}) {
+    @content;
+  }
+}
+
+// --- Focus ---
+// Contour de focus visible (RGAA, niveau AA). Sans paramètre : le réglage
+// du framework ($focus-color, $focus-width, $focus-offset, $focus-halo).
+// Avec un liseré ($halo), une ombre de la couleur du fond remplit l'écart
+// entre l'élément et le contour : le contour reste lisible sur un élément
+// coloré.
+@mixin focus-ring(
+  $color: s.$focus-color,
+  $width: s.$focus-width,
+  $offset: s.$focus-offset,
+  $halo: s.$focus-halo
+) {
+  outline: $width solid $color;
+  outline-offset: $offset;
+  @if $halo {
+    box-shadow: 0 0 0 $offset $halo;
+  }
+}
+
+// --- États ---
+// Survol d'un élément actif seulement : un élément désactivé (attribut
+// disabled ou aria-disabled="true") ne réagit pas.
+//   .mon-bouton { @include hover-when-enabled { background-color: … } }
+@mixin hover-when-enabled {
+  &:not(:disabled, [aria-disabled="true"]):hover {
+    @content;
+  }
+}
+
+// Apparence d'un élément désactivé : atténué, curseur « interdit ».
+// Attention : aria-disabled ne bloque pas le clic, l'application doit
+// l'ignorer elle-même (contrairement à l'attribut disabled).
+@mixin disabled-state {
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: s.$disabled-opacity;
+    cursor: not-allowed;
+    @content;
+  }
+}
+
+// --- Mouvement ---
+// Animation décorative jouée seulement si l'utilisateur n'a pas demandé
+// moins d'animations dans les réglages de son appareil.
+@mixin motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+// Styles pour les utilisateurs qui ont demandé moins d'animations.
+@mixin motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+// --- Contraste élevé ---
+// Mode de contraste élevé de Windows : le système remplace les couleurs et
+// retire les fonds. On y redonne une couleur système (CanvasText, ButtonText…)
+// à ce qui ne serait plus visible, par exemple un point dessiné par un fond.
+@mixin forced-colors {
+  @media (forced-colors: active) {
+    @content;
+  }
+}
+
+// --- Texte ---
+// Cache un élément à l'écran tout en le laissant lu par les lecteurs
+// d'écran. Ne pas utiliser display: none ni visibility: hidden, qui le
+// cachent aussi aux lecteurs d'écran. $important : pour un utilitaire, qui
+// doit l'emporter sur le style du composant auquel il est ajouté.
+@mixin visually-hidden($important: false) {
+  $flag: null;
+  @if $important {
+    $flag: !important;
+  }
+
+  position: absolute $flag;
+  width: 1px $flag;
+  height: 1px $flag;
+  padding: 0 $flag;
+  margin: -1px $flag;
+  overflow: hidden $flag;
+  clip-path: inset(50%) $flag;
+  white-space: nowrap $flag;
+  border: 0 $flag;
+}
+
+// Texte sur une seule ligne, coupé par « … » s'il est trop long. Penser à
+// donner le texte complet autrement (title, ou texte lu par les lecteurs
+// d'écran) s'il est utile. $important : comme pour visually-hidden.
+@mixin truncate($important: false) {
+  $flag: null;
+  @if $important {
+    $flag: !important;
+  }
+
+  overflow: hidden $flag;
+  white-space: nowrap $flag;
+  text-overflow: ellipsis $flag;
+}
+
+// --- Mises en page ---
+// Empile les enfants les uns sous les autres, avec un écart régulier.
+@mixin stack($gap: f.space(4)) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+// Aligne les enfants sur une ligne ; ceux qui n'y tiennent plus passent à la
+// ligne suivante. $justify : start, center, end ou space-between.
+@mixin cluster($gap: f.space(2), $justify: start) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: $justify;
+  gap: $gap;
+}
+
+// Grille qui met autant de colonnes que la largeur le permet, chacune d'au
+// moins $min (ou toute la largeur si elle est plus étroite que $min).
+@mixin auto-grid($min: s.$grid-auto-min, $gap: s.$grid-gap) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, #{$min}), 1fr));
+  gap: $gap;
+}

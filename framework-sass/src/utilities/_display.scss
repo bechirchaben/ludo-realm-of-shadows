@@ -1,0 +1,25 @@
+@use "../abstracts" as ab;
+
+// Affichage : .d-none, .d-block, .d-flex…, et leur version à partir d'une
+// taille d'écran : .d-md-none (caché dès l'écran « md »), .d-lg-flex…
+//   <p class="d-none d-md-block">Visible seulement sur grand écran.</p>
+// Un élément caché par display: none l'est aussi pour les lecteurs d'écran ;
+// pour le cacher seulement à l'écran : .visually-hidden.
+// !important : un utilitaire est un choix explicite, il gagne toujours.
+$-displays: (none, block, inline-block, flex, grid);
+
+@each $display in $-displays {
+  .d-#{$display} {
+    display: $display !important;
+  }
+}
+
+@each $name, $size in ab.$breakpoints {
+  @include ab.from($name) {
+    @each $display in $-displays {
+      .d-#{$name}-#{$display} {
+        display: $display !important;
+      }
+    }
+  }
+}

@@ -1,0 +1,113 @@
+@use "../abstracts" as ab;
+
+// Bouton : sur un <button> (action) ou un <a href> (lien qui ressemble à un
+// bouton).
+//   <button class="button button--primary" type="button">Enregistrer</button>
+//
+// Modificateurs : une couleur (--primary, --danger…), une taille (--sm,
+// --lg), une forme (--outline : contour ; --ghost : discret, sans fond ni
+// bord ; --block : toute la largeur). Ne pas mettre une couleur et une forme
+// sur le même bouton : la forme l'emporte.
+
+// Remplissage (haut et bas, puis côtés) moins l'épaisseur du bord
+// (--button-border) : avec ou sans bord, le bouton garde la même taille.
+@mixin -padding($block, $inline) {
+  padding: calc(#{$block} - var(--button-border)) calc(#{$inline} - var(--button-border));
+}
+
+.button {
+  // Épaisseur du bord : aucun pour un bouton plein ; les variantes à contour
+  // la changent.
+  --button-border: 0px;
+
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: ab.$target-min-size;
+  @include -padding(ab.rem(10), ab.rem(16));
+  border-radius: ab.$radius-md;
+  color: var(--surface);
+  background-color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast),
+    background-color var(--duration-fast);
+
+  // Survol (boutons actifs seulement, abstracts/_mixins).
+  @include ab.hover-when-enabled {
+    color: var(--surface-muted);
+    background-color: var(--text-muted);
+  }
+
+  // Tailles.
+  &--sm {
+    @include -padding(ab.rem(6), ab.rem(12));
+    font-size: ab.$font-size-small;
+  }
+
+  &--lg {
+    @include -padding(ab.rem(14), ab.rem(24));
+    font-size: 1.25rem;
+  }
+
+  // Toute la largeur de son parent.
+  &--block {
+    display: block;
+    width: 100%;
+  }
+
+  // Modificateurs de couleur : un par couleur qui a une couleur de texte
+  // associée dans $on-palette (sinon le texte du bouton serait indéfini).
+  // Survol : fond --nom-strong (plus contrasté avec le texte que le fond
+  // au repos) ; la couleur du texte est redonnée car le survol générique
+  // ci-dessus la change.
+  @each $name, $value in ab.$on-palette {
+    &--#{$name} {
+      background-color: var(--#{$name});
+      color: var(--on-#{$name});
+      @include ab.hover-when-enabled {
+        color: var(--on-#{$name});
+        background-color: var(--#{$name}-strong);
+      }
+    }
+  }
+
+  // Contour : action secondaire, à côté d'un bouton plein.
+  &--outline {
+    --button-border: #{ab.$border-medium};
+
+    @include ab.button-outline;
+  }
+
+  // Discret : ni fond ni bord, le fond se teinte au survol. Pour une action
+  // peu importante (fermer, annuler) ; son texte doit suffire à dire ce
+  // qu'il fait.
+  &--ghost {
+    background-color: transparent;
+    color: var(--text);
+
+    @include ab.hover-when-enabled {
+      background-color: ab.$hover-background;
+      color: var(--text);
+    }
+  }
+
+  // État désactivé : apparence atténuée, pas d'effet de survol.
+  @include ab.disabled-state;
+
+  // Contraste élevé de Windows : le système retire les fonds, un bouton plein
+  // ne se verrait plus. Il reçoit un bord fin de la couleur des boutons du
+  // système (ButtonText) ; --button-border réduit le remplissage d'autant :
+  // même taille. :where() garde le poids d'une seule classe : un bouton à
+  // contour, ou un bord donné par l'application, garde le sien.
+  @include ab.forced-colors {
+    &:where(:not(.button--outline)) {
+      --button-border: #{ab.$border-thin};
+
+      border: var(--button-border) solid ButtonText;
+    }
+  }
+}

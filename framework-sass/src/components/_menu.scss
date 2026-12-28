@@ -4,22 +4,27 @@
 // Chaque .menu__item doit être un <a href> ou un <button> pour être
 // atteignable au clavier :
 //   <ul class="menu"><li><a class="menu__item" href="…">…</a></li></ul>
+
+// Largeur du menu.
+$-width: 12rem;
+
 .menu {
-  padding: 0.5rem;
-  width: 12rem;
+  padding: ab.space(2);
+  width: $-width;
   background-color: var(--surface);
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 8px var(--shadow-color);
+  border-radius: ab.$radius-md;
+  box-shadow: ab.$shadow-md;
 
   &__item {
     // Bloc pleine largeur, même rendu sur <a> et sur <button>.
     display: block;
     box-sizing: border-box;
     width: 100%;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.375rem;
+    min-height: ab.$target-min-size;
+    padding: ab.space(2) ab.space(3);
+    border-radius: ab.$radius-md;
     color: var(--text);
-    font-size: 0.875rem;
+    font-size: ab.$font-size-small;
     text-align: start;
     text-decoration: none;
     cursor: pointer;
@@ -27,7 +32,7 @@
     // Le focus clavier a le même rendu que le survol.
     &:hover,
     &:focus-visible {
-      background-color: color-mix(in oklch, var(--text) 10%, var(--surface));
+      background-color: ab.$hover-background;
     }
   }
 

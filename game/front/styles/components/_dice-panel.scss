@@ -1,31 +1,26 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Panneau « Dé » : dé, bouton, dernier lancer, choix du personnage et message.
 // Le dé et le bouton sont côte à côte, pour laisser la place aux cartes et aux
-// pouvoirs dans la colonne d'action. Sur écran bas, tout est encore resserré.
+// pouvoirs dans la colonne d'action. Sur écran bas, tout est encore resserré. Un
+// panneau du framework ; « Lancer le dé » est un bouton plein du framework.
 .dice-panel {
-  @include panel;
+  @include fw.panel;
 
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: fw.space(2) fw.space(4);
 
   &__title {
+    @include fw.component-title;
+
     grid-column: 1 / -1;
-    margin-block: 0;
-    line-height: 1.2;
   }
 
   .dice {
     grid-row: span 2;
-  }
-
-  &__button {
-    min-height: $control-min-height;
-    border-radius: $radius;
-    font-weight: 700;
-    text-align: center;
   }
 
   &__result {
@@ -43,7 +38,7 @@
   // Mon tour, mais le dé attend (choix de la carte volée) : la raison, en gras.
   &__reason {
     margin-block: 0;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
@@ -52,7 +47,7 @@
     display: grid;
     // Deux colonnes au plus, et une seule si « Chevalier : » n'y tient pas (téléphone).
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.25rem, 50% - 0.25rem)), 1fr));
-    gap: 0.5rem;
+    gap: fw.space(2);
 
     &:empty {
       display: none;
@@ -74,73 +69,61 @@
   }
 
   // Écran bas : le titre n'est plus que lu, le dé se reconnaît.
-  @include low-side-column {
-    padding-block: 0.5rem;
+  @include low-wide-screen {
+    padding-block: fw.space(2);
 
     &__title {
-      position: absolute;
-      overflow: hidden;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
+      @include fw.visually-hidden;
     }
 
     &__button {
-      padding-inline: 0.5rem;
+      padding-inline: fw.space(2);
     }
 
     // Côte à côte si la colonne est assez large pour « Chevalier », sinon empilés.
     &__choices {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-      gap: 0.25rem;
+      gap: fw.space(1);
     }
 
     &__result,
     .choice {
-      font-size: 0.875rem;
-      line-height: 1.3;
+      font-size: fw.$font-size-small;
+      line-height: fw.$line-height-compact;
     }
 
     .choice {
-      gap: 0.5rem;
-      padding-inline: 0.5rem;
+      gap: fw.space(2);
+      padding-inline: fw.space(2);
     }
   }
 }
 
 // Bouton d'un personnage jouable (src/dice/choiceButton.js) :
-// pictogramme sur la couleur du camp, puis l'action en toutes lettres.
+// pictogramme sur la couleur du camp, puis l'action en toutes lettres. Même contour et
+// même survol qu'un bouton à contour du framework ; atténué pendant l'envoi.
 .choice {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: fw.space(3);
   box-sizing: border-box;
   width: 100%;
-  min-height: $control-min-height;
-  padding: 0.25rem 0.75rem;
-  border: 2px solid var(--text);
-  border-radius: $radius;
-  background-color: var(--surface);
-  color: var(--text);
+  min-height: fw.$control-min-height;
+  padding: fw.space(1) fw.space(3);
+  border-radius: fw.$radius-md;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: fw.$line-height-compact;
   cursor: pointer;
 
-  &:not([aria-disabled="true"]):hover {
-    background-color: var(--safe);
-  }
-
-  &[aria-disabled="true"] {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  @include fw.button-outline(var(--text));
+  @include fw.disabled-state;
 
   &__icon {
     flex: none;
     box-sizing: border-box;
     width: 1.75rem;
     height: 1.75rem;
-    padding: 0.25rem;
+    padding: fw.space(1);
     border-radius: 50%;
     background-color: var(--camp);
     color: var(--on-camp);

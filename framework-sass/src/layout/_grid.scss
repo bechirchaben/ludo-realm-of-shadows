@@ -1,0 +1,49 @@
+@use "../abstracts" as ab;
+
+// Grille de 12 colonnes ($grid-columns), pensée d'abord pour le téléphone :
+// chaque élément prend toute la largeur, puis on lui donne un nombre de
+// colonnes, pour tous les écrans ou à partir d'une taille d'écran.
+//
+//   <div class="grid">
+//     <div class="grid__item grid__item--md-6 grid__item--lg-4">…</div>
+//     <div class="grid__item grid__item--md-6 grid__item--lg-8">…</div>
+//   </div>
+//
+//   grid__item--6      6 colonnes sur tous les écrans
+//   grid__item--md-6   6 colonnes à partir de l'écran « md » (768 px)
+//
+// Grille automatique (.grid--auto) : autant de colonnes que la largeur le
+// permet, chacune d'au moins $grid-auto-min (15rem), ou de la valeur de la
+// variable CSS --grid-min si elle est donnée. Ses enfants n'ont pas besoin
+// de .grid__item.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(#{ab.$grid-columns}, minmax(0, 1fr));
+  gap: ab.$grid-gap;
+
+  &--auto {
+    @include ab.auto-grid(var(--grid-min, #{ab.$grid-auto-min}));
+  }
+
+  &__item {
+    grid-column: 1 / -1;
+  }
+
+  @for $span from 1 through ab.$grid-columns {
+    &__item--#{$span} {
+      grid-column: span $span;
+    }
+  }
+
+  // Écrits du plus petit écran au plus grand : à partir de sa taille, le
+  // réglage d'un écran plus large l'emporte.
+  @each $name, $size in ab.$breakpoints {
+    @include ab.from($name) {
+      @for $span from 1 through ab.$grid-columns {
+        &__item--#{$name}-#{$span} {
+          grid-column: span $span;
+        }
+      }
+    }
+  }
+}

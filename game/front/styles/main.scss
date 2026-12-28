@@ -1,14 +1,40 @@
 // Point d'entrée des styles du jeu (architecture 7-1).
-// 1. Configure le framework SASS avec la charte (couleurs, polices) ;
-//    il produit les variables CSS --nom de chaque couleur, jour et nuit.
-// 2. Charge les styles du jeu, du plus général au plus précis.
+// 1. Configure le framework SASS avec la charte (docs/identite.md) : couleurs,
+//    polices, focus, arrondis, tailles. Il produit ses styles de base (reset,
+//    éléments, champs, boutons…) et les variables CSS --nom de chaque couleur,
+//    jour et nuit.
+// 2. Charge les styles du jeu, du plus général au plus précis. Ils utilisent les
+//    outils du framework (fw.panel, fw.from…) avec ces mêmes réglages.
 @use "abstracts/colors";
 @use "abstracts/typography";
-@use "../../../framework-sass/src/main" as fw with (
+@use "abstracts/framework" as fw with (
   $colors: colors.$colors,
   $on-colors: colors.$on-colors,
   $font-body: typography.$font-body,
-  $font-heading: typography.$font-heading
+  $font-heading: typography.$font-heading,
+  // Focus de la charte : contour --focus de 3 px, séparé de l'élément par un
+  // liseré de la couleur du fond de page. Il est donc toujours posé sur
+  // --background, quelle que soit la couleur de l'élément : 5,3:1 en jour et
+  // 11:1 en nuit sur le fond neutre ; au moins 4,4:1 et 7,3:1 sur le fond aux
+  // couleurs du joueur.
+  $focus-color: var(--focus),
+  $focus-width: 3px,
+  $focus-offset: 2px,
+  $focus-halo: var(--background),
+  // Arrondi des panneaux, des boutons et des cartes.
+  $radius-md: 0.5rem,
+  // Boutons, champs et choix : au moins 44 px de haut, confortable au doigt.
+  $target-min-size: 2.75rem,
+  $control-min-height: 2.75rem,
+  // Survol d'un bouton ou d'un choix neutre : la couleur des cases sûres.
+  $hover-background: var(--safe),
+  // Champ en erreur : bord épais de la couleur du texte, le message dit l'erreur.
+  $invalid-color: var(--text),
+  // Fenêtres : confirmation (normale) et Vol à la main pleine (large), et part de
+  // noir sur le reste de la page.
+  $dialog-width: 28rem,
+  $dialog-wide-width: 44rem,
+  $backdrop-opacity: 60%
 );
 
 @use "base";

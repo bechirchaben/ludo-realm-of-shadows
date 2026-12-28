@@ -1,8 +1,10 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Panneau « Pouvoirs des héros » (src/powers/powerPanel.js) : une tuile par héros,
 // son image sur la couleur de mon camp, son nom, son pouvoir et son état écrit.
-//   --ready : un bouton, bord et lueur de la couleur principale
+//   --ready : un bouton, bord fin et lueur de la couleur principale ; ouvert, fond violet clair
+//             (le gros trait violet net est réservé au focus clavier)
 //   --off   : grisée, bord en tirets, la raison écrite
 //   --info  : le Saut du Cheval, expliqué (bord pointillé)
 //   --used  : le pouvoir que je viens d'utiliser (« Utilisé ce tour »)
@@ -11,18 +13,18 @@
 .power-panel {
   container-type: inline-size;
   display: grid;
-  gap: 0.5rem;
+  gap: fw.space(2);
 
   &__title {
-    margin-block: 0;
-    padding-block-end: 0.25rem;
+    @include fw.component-title;
+
+    padding-block-end: fw.space(1);
     border-block-end: 2px solid var(--text-secondary);
-    line-height: 1.2;
   }
 
   &__intro {
     margin-block: 0;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
   }
 
   // Même grille que la main : deux tuiles par rangée, ou les quatre.
@@ -43,14 +45,14 @@
   gap: 0.125rem 0.5rem;
   box-sizing: border-box;
   min-width: 0;
-  min-height: $control-min-height;
-  padding: 0.5rem;
+  min-height: fw.$control-min-height;
+  padding: fw.space(2);
   border: 2px solid var(--text-secondary);
-  border-radius: $radius;
+  border-radius: fw.$radius-md;
   background-color: var(--surface);
   color: var(--text);
   font: inherit;
-  line-height: 1.3;
+  line-height: fw.$line-height-compact;
   text-align: start;
 
   &__icon {
@@ -66,7 +68,7 @@
 
   &__hero {
     grid-area: hero;
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
   }
 
   &__name {
@@ -77,13 +79,16 @@
 
   &__status {
     grid-area: status;
-    margin-block-start: 0.25rem;
-    font-size: 0.875rem;
+    margin-block-start: fw.space(1);
+    font-size: fw.$font-size-small;
     overflow-wrap: anywhere;
   }
 
+  // Bord fin ; 1px de marge intérieure en plus rattrape le bord plus fin : le texte
+  // reste aligné sur celui des tuiles voisines.
   &--ready {
-    border: 3px solid var(--primary);
+    padding: calc(#{fw.space(2)} + #{fw.$border-medium - fw.$border-thin});
+    border-width: fw.$border-thin;
     box-shadow: 0 0 0.75rem color-mix(in srgb, var(--primary) 55%, transparent);
     cursor: pointer;
 
@@ -99,18 +104,28 @@
       cursor: progress;
     }
 
+    // Ouvert : ses choix sont affichés juste après.
     &[aria-expanded="true"] {
-      outline: 3px solid var(--primary);
-      outline-offset: -1px;
+      background-color: var(--safe);
+    }
+
+    // Contraste élevé : le fond violet disparaît. Ouverte, la tuile prend un bord double
+    // de 3px (différent du contour plein du focus), sans changer de taille.
+    @include fw.forced-colors {
+      &[aria-expanded="true"] {
+        padding: calc(#{fw.space(2)} - #{fw.$border-thick - fw.$border-medium});
+        border-style: double;
+        border-width: fw.$border-thick;
+      }
     }
 
     &:focus-visible {
-      @include focus-ring;
+      @include fw.focus-ring;
     }
 
     // Lueur qui respire doucement, quelques fois puis s'arrête (moins de 5 secondes),
     // seulement si les animations sont permises.
-    @media (prefers-reduced-motion: no-preference) {
+    @include fw.motion-safe {
       animation: power-glow $power-glow-duration ease-in-out $power-glow-count alternate;
     }
   }

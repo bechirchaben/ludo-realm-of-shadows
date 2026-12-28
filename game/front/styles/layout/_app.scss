@@ -1,7 +1,8 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Espace entre les colonnes.
-$gap: 1rem;
+$gap: fw.space(4);
 
 // Largeur d'une colonne de côté : sa part de la place que le plateau laisse, entre
 // son minimum et son maximum.
@@ -16,32 +17,23 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
 
 // Mise en page des écrans : en-tête en haut ; dessous, le plateau et ses panneaux.
 //
-// Écran de partie large : les colonnes de côté s'arrêtent en bas de l'écran, pas en
-// bas du plateau. « Quitter la partie » est donc visible sans défiler, sous les
-// panneaux, qui défilent dans leur colonne s'ils manquent de place. Le plateau, lui,
-// peut dépasser et faire défiler la page.
+// Écran de partie large : aucune colonne ne défile seule, c'est la page qui défile
+// (molette, Tab, flèches). Le plateau reste en place au milieu, toujours entier à
+// l'écran ; les colonnes de côté montent et descendent autour de lui. Au clavier,
+// le navigateur amène chaque élément qui reçoit le focus à l'écran, et rien de collant
+// ne peut le cacher : le plateau ne quitte pas sa colonne, l'en-tête défile avec la page.
 .app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 
-  @media (min-width: $layout-wide-min) {
-    &--game {
-      height: 100vh;
-      height: 100dvh;
-    }
-  }
-
   &__header {
     // Au-dessus de l'éclat du camp qui joue, qui déborde autour du plateau.
+    @include fw.cluster(fw.space(2) fw.space(4), space-between);
+
     position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
+    padding: fw.space(3) fw.space(4);
     border-block-end: 1px solid var(--border);
     background-color: var(--surface);
   }
@@ -50,7 +42,7 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   // un peu foncée : le titre blanc y garde au moins 4,5:1, même sur le rose. Il est
   // aussi plus bas, pour laisser la hauteur au plateau ($board-reserved-height).
   &[data-camp] &__header {
-    padding-block: 0.25rem;
+    padding-block: fw.space(1);
     background-color: light-dark(color-mix(in srgb, var(--camp) 85%, black), var(--camp));
     color: var(--on-camp);
   }
@@ -77,28 +69,27 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
     align-content: start;
     justify-content: center;
     gap: $gap;
-    padding: 0.5rem 1rem;
+    padding: fw.space(2) fw.space(4);
 
     // Plusieurs colonnes : pas d'espace entre les rangées, il resterait au-dessus du
-    // plateau quand il n'y a pas de bandeau. Les marges sont plus bas. min-height et
-    // $view : la grille a la hauteur de l'écran, quel que soit son contenu.
-    @media (min-width: $layout-wide-min) {
-      $view: minmax(#{$side-panel-min-height}, 1fr);
-
+    // plateau quand il n'y a pas de bandeau. Les marges sont plus bas. Le plateau
+    // (center) occupe toute la hauteur des colonnes ; à sa droite, les panneaux
+    // d'action, puis l'aide du plateau (help), puis « Quitter » (leave).
+    @include fw.from($layout-wide-min) {
       row-gap: 0;
-      min-height: 0;
-      align-content: stretch;
       align-items: start;
       grid-template:
         "top top" auto
-        "center panels" #{$view}
+        "center panels" auto
+        "center help" auto
         "center leave" auto
         / minmax(0, #{$board-width}) #{$action-width-alone};
 
-      @media (min-width: $layout-three-columns-min) {
+      @include fw.from($layout-three-columns-min) {
         grid-template:
           "top top top" auto
-          "info center actions" #{$view}
+          "info center actions" auto
+          "info center help" auto
           "info center leave" auto
           / #{$info-width} minmax(0, #{$board-width}) #{$action-width};
       }
@@ -111,7 +102,7 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
     // Au-dessus de l'éclat du camp qui joue, comme l'en-tête.
     position: relative;
     display: grid;
-    gap: 1rem;
+    gap: fw.space(4);
     justify-self: center;
     width: min(100%, #{$content-max-size});
 
@@ -120,7 +111,8 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
     }
   }
 
-  // Le plateau, puis l'aide. Sur mobile, l'aide passe après les panneaux.
+  // Le plateau (sa boîte). Sur mobile, ce n'est qu'un regroupement : l'aide du
+  // plateau, qui le suit, passe après les panneaux.
   &__center {
     display: contents;
   }
@@ -133,93 +125,89 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   // Plateau et case sélectionnée.
   // Relative : le bandeau du jour et de la nuit se pose sur le haut du plateau.
   &__board-area {
+    @include fw.stack(fw.space(2));
+
     position: relative;
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
     min-width: 0;
 
     // Mobile : le plateau va presque jusqu'aux bords de l'écran, ses cases sont plus
     // grandes. Reste la place du contour de focus.
-    @media (max-width: calc(#{$layout-wide-min} - 1px)) {
+    @include fw.until($layout-wide-min) {
       margin-inline: -0.75rem;
     }
   }
 
   // Colonne de panneaux.
   &__side {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    @include fw.stack;
+
     justify-self: center;
     width: min(100%, #{$content-max-size});
     min-width: 0;
   }
 
-  // Discret : un contour, jamais la couleur de l'action principale.
+  // Discret : un bouton à contour du framework (button--outline), jamais la couleur
+  // de l'action principale.
   &__leave {
-    @include outline-button(var(--text-secondary), var(--text));
-
     order: 2;
     justify-self: end;
-    min-height: $control-min-height;
-    border-radius: $radius;
-    font-weight: 700;
-    text-align: center;
   }
 
-  @media (min-width: $layout-wide-min) {
+  @include fw.from($layout-wide-min) {
     &__top {
       grid-area: top;
-      margin-block-end: 1rem;
+      margin-block-end: fw.space(4);
     }
 
-    // Peut dépasser en bas de l'écran : la marge du bas est la sienne.
+    // La boîte du plateau a toute la hauteur des colonnes de côté.
     &__center {
+      display: block;
       grid-area: center;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      padding-block-end: 0.5rem;
+      align-self: stretch;
     }
 
+    // Le plateau reste en place pendant que la page défile, du haut au bas de sa boîte :
+    // il reste donc entier à l'écran jusqu'en bas de la page. Il n'est jamais plus haut
+    // que la fenêtre ($board-width suit la hauteur de l'écran).
+    &__board-area {
+      position: sticky;
+      top: $board-sticky-top;
+    }
+
+    // L'aide du plateau, sous les panneaux d'action : sous le plateau, on ne la
+    // verrait qu'en le faisant sortir de l'écran.
+    &__help {
+      grid-area: help;
+    }
+
+    // « Quitter la partie » : en bas de la colonne d'action, au bord droit.
     &__leave {
       grid-area: leave;
-      margin-block-start: 0.5rem;
+      margin-block-start: fw.space(2);
     }
   }
 
-  // Deux colonnes : tous les panneaux à droite, dans la hauteur de l'écran.
-  @media (min-width: $layout-wide-min) and (max-width: calc(#{$layout-three-columns-min} - 1px)) {
-    &__panels {
-      @include side-column;
+  // Deux colonnes : tous les panneaux à droite du plateau, l'un sous l'autre.
+  @include fw.from($layout-wide-min) {
+    @include fw.until($layout-three-columns-min) {
+      &__panels {
+        @include fw.stack;
 
-      grid-area: panels;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    &__side {
-      flex: none;
+        grid-area: panels;
+      }
     }
   }
 
-  @media (min-width: $layout-three-columns-min) {
+  @include fw.from($layout-three-columns-min) {
     &__side--actions {
-      @include side-column;
-
       grid-area: actions;
     }
 
-    // Va jusqu'en bas de l'écran : la marge du bas est la sienne. « Quitter la partie »
-    // est sous la colonne d'action, au bord droit de l'écran.
+    // La colonne d'information va jusqu'en bas de la page : la marge du bas est la sienne.
     &__side--info {
-      @include side-column;
-
       grid-area: info;
-      padding-block-end: 0.5rem;
+      padding-block-end: fw.space(2);
     }
   }
 
@@ -227,11 +215,11 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   &__selection {
     max-width: $content-max-size;
     margin-block: 0;
-    padding-inline: 0.5rem;
-    border-radius: $radius;
+    padding-inline: fw.space(2);
+    border-radius: fw.$radius-md;
     // Le texte reste lisible même quand l'écurie du dessus est allumée.
     background-color: var(--background);
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     font-weight: 700;
     text-align: center;
   }
@@ -245,23 +233,22 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
     // Hors de portée de l'éclat des écuries du bas.
     padding-block-start: 1.25rem;
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: fw.$font-size-small;
     text-align: center;
   }
 
   // Message affiché avant le chargement du script (ou sans JavaScript).
   &__loading {
-    padding: 1rem;
+    padding: fw.space(4);
   }
 }
 
-// État de la connexion ou chargement.
+// État de la connexion ou chargement : un panneau du framework, bord en tirets.
 .status {
+  @include fw.panel($padding: fw.space(2) fw.space(4), $border-width: fw.$border-medium, $border-color: var(--text));
+
   margin-block: 0;
-  padding: 0.5rem 1rem;
-  border: 2px dashed var(--text);
-  border-radius: $radius;
-  background-color: var(--surface);
+  border-style: dashed;
   font-weight: 700;
   text-align: center;
 }

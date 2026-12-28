@@ -1,4 +1,5 @@
 @use "../abstracts" as *;
+@use "../abstracts/framework" as fw;
 
 // Base (écurie) d'un camp : un carré de --base-size × --base-size cases, de la
 // couleur du camp, avec au centre une cour où attendent ses personnages.
@@ -19,7 +20,7 @@
   &__yard {
     box-sizing: border-box;
     border: $motif-width var(--camp-ring) var(--text);
-    border-radius: $radius;
+    border-radius: fw.$radius-md;
     background-color: var(--surface);
   }
 
@@ -29,12 +30,12 @@
     grid-column: 1 / -1;
     place-self: center;
     padding-inline: 0.5em;
-    border-radius: $radius;
+    border-radius: fw.$radius-md;
     background-color: var(--surface);
     color: var(--text);
     font-size: clamp(0.875rem, calc(var(--cell) * 0.45), 1rem);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: fw.$line-height-tight;
   }
 
   // Emplacement d'un personnage : rond, le contour de focus suit le cercle.

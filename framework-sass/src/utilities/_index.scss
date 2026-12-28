@@ -1,1 +1,7 @@
-@forward "visually-hidden.scss";
+// Utilitaires : une seule propriété par classe, pour un réglage ponctuel.
+// Chargés en dernier (main.scss) et marqués !important : ils l'emportent sur
+// les composants.
+@forward "spacing";
+@forward "text";
+@forward "display";
+@forward "visually-hidden";

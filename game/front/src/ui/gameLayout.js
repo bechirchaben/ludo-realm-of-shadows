@@ -99,14 +99,16 @@ export function GameLayout({ store, campId, actions }) {
             { tag: WaitingPanel, props: waiting },
             { tag: ResultBanner, props: result },
           ]),
+          // Le plateau seul dans sa boîte : sur grand écran, il y reste en place pendant
+          // que la page défile, sans jamais descendre sur l'aide qui le suit.
           box("app__center", [
             box("app__board-area", [
               { tag: PhaseBanner, props: { store } },
               { tag: Board, props: board },
               { tag: NoticeLine, props: selection },
             ]),
-            { tag: "p", props: { id: "board-help", class: "app__help" }, children: [BOARD_HELP] },
           ]),
+          { tag: "p", props: { id: "board-help", class: "app__help" }, children: [BOARD_HELP] },
           box("app__panels", [
             box("app__side app__side--actions", [
               { tag: TurnPanel, props: { store, onLow: actions.warnLowTime } },

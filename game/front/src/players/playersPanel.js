@@ -37,9 +37,9 @@ function PlayerLine({ player, isYou, isActive, isPlaying }) {
     : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`),
       ...cardLines(player, isPlaying, isYou)];
   const badges = [];
-  if (player.rank !== null) badges.push(text("span", "player__badge", rankLabel(player.rank)));
+  if (player.rank !== null) badges.push(text("span", "badge player__badge", rankLabel(player.rank)));
   if (isActive) {
-    badges.push(text("span", "player__badge player__badge--turn", isYou ? "À vous" : "Joue"));
+    badges.push(text("span", "badge badge--primary player__badge player__badge--turn", isYou ? "À vous" : "Joue"));
   }
   return {
     tag: "li",
