@@ -402,3 +402,18 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
   comprise.
 - **Écarté** : l'application Laravel du TP (Laravel et Tailwind sont interdits par le sujet) et son `.env` (mots de
   passe). **À voir avec Bach** : garder ce dossier, ou en faire le `docker-compose.yml` de la racine avec n8n.
+
+## 2026-12-29 — Le serveur du jeu utilise les outils du framework PHP
+
+- **Besoin** (Florian) : le jeu doit se servir du framework PHP amélioré, pas d'outils écrits à côté.
+- **Décision** : le conteneur du framework fabrique les contrôleurs (`Services.php` lui dit seulement comment ouvrir la
+  base, au premier besoin, et quel hasard donner aux cartes). La connexion et les migrations viennent du framework ;
+  `game/api/bin/migrate.php` reste un relais, pour ne pas changer le Docker. Les requêtes simples passent par le
+  constructeur de requêtes.
+- **Gardé en SQL écrit à la main** : création de la partie (`ON CONFLICT`), verrous (`FOR UPDATE`), chargement avec
+  jointure, `save()` avec le verrouillage optimiste (`games.version`), dates `now()` de la base. Le constructeur de
+  requêtes ne sait pas les écrire, et ces requêtes protègent la partie.
+- **Écarté pour l'instant** : `Repository` (les dépôts du jeu touchent plusieurs tables, ses méthodes ne serviraient
+  pas) et `PlayerAuth` en middleware (la `Request` du framework ne peut pas transmettre le joueur au contrôleur : il
+  faudrait d'abord modifier le framework, puis les 5 contrôleurs).
+- **Règle** : le conteneur partage chaque objet pendant la requête ; un service du jeu ne doit garder aucun état.

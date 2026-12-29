@@ -2,16 +2,18 @@
 
 // Met la base à jour : php game/api/bin/migrate.php
 // Appelé à chaque lancement par framework-docker/docker/php/init.sh.
+// Simple relais : le travail est fait par le Migrator du framework, sur le dossier des
+// migrations du jeu (même table schema_migrations, donc rien n'est rejoué).
 
 declare(strict_types=1);
 
 require __DIR__ . '/../../../vendor/autoload.php';
 
-use Ludo\Database\ConnectionFactory;
-use Ludo\Database\Migrator;
+use App\Lib\Database\Database;
+use App\Lib\Database\Migrator;
 
 try {
-    $migrator = new Migrator(ConnectionFactory::fromEnvironment(), dirname(__DIR__) . '/migrations');
+    $migrator = new Migrator(Database::fromEnvironment(), dirname(__DIR__) . '/migrations');
     $applied = $migrator->run();
 } catch (\Throwable $exception) {
     fwrite(STDERR, 'Échec des migrations : ' . $exception->getMessage() . PHP_EOL);

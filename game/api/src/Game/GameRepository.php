@@ -74,7 +74,7 @@ final class GameRepository
      */
     public function setNextGame(int $gameId, int $nextGameId): void
     {
-        $this->db->run('UPDATE games SET next_game_id = ? WHERE id = ?', [$nextGameId, $gameId]);
+        $this->db->table('games')->where('id', '=', $gameId)->update(['next_game_id' => $nextGameId]);
     }
 
     /**
@@ -89,7 +89,7 @@ final class GameRepository
             'UPDATE games SET next_game_id = NULL, version = version + 1, updated_at = now() WHERE next_game_id = ?',
             [$gameId],
         );
-        $this->db->run('DELETE FROM games WHERE id = ?', [$gameId]);
+        $this->db->table('games')->where('id', '=', $gameId)->delete();
     }
 
     /**
@@ -216,7 +216,7 @@ final class GameRepository
     private function savePlayer(PlayerState $before, PlayerState $after): void
     {
         if ($after->rank !== $before->rank) {
-            $this->db->run('UPDATE players SET rank = ? WHERE id = ?', [$after->rank, $after->id]);
+            $this->db->table('players')->where('id', '=', $after->id)->update(['rank' => $after->rank]);
         }
 
         if ($after->left && !$before->left) {
@@ -226,20 +226,22 @@ final class GameRepository
         $cardsChanged = $after->hand !== $before->hand || $after->cursed !== $before->cursed;
 
         if ($cardsChanged || $after->skipNext !== $before->skipNext) {
-            $this->db->run(
-                'UPDATE players SET hand = ?::jsonb, cursed = ?, skip_next = ? WHERE id = ?',
-                [GameRows::cardsJson($after->hand), $after->cursed, $after->skipNext, $after->id],
-            );
+            // Pas de ::jsonb : PostgreSQL convertit le texte JSON en jsonb d'après la colonne (comme actions.data).
+            $this->db->table('players')->where('id', '=', $after->id)->update([
+                'hand' => GameRows::cardsJson($after->hand),
+                'cursed' => $after->cursed,
+                'skip_next' => $after->skipNext,
+            ]);
         }
 
         foreach ($after->pawns as $pawn => $progress) {
             $cooldown = $after->cooldowns[$pawn];
 
             if ($progress !== $before->pawns[$pawn] || $cooldown !== $before->cooldowns[$pawn]) {
-                $this->db->run(
-                    'UPDATE pawns SET progress = ?, cooldown = ? WHERE player_id = ? AND pawn = ?',
-                    [$progress, $cooldown, $after->id, $pawn],
-                );
+                $this->db->table('pawns')
+                    ->where('player_id', '=', $after->id)
+                    ->where('pawn', '=', $pawn)
+                    ->update(['progress' => $progress, 'cooldown' => $cooldown]);
             }
         }
     }

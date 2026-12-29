@@ -1,6 +1,7 @@
 <?php
 
-// Vérifie les règles du jeu (ce programme n'utilise ni le serveur web ni la base).
+// Vérifie les règles du jeu (ce programme n'utilise ni le serveur web ni PostgreSQL ; le groupe
+// wiring utilise SQLite en mémoire, extension pdo_sqlite).
 // Stack Docker lancée, depuis la racine du projet :
 //   docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php
 // Code de sortie 0 si tout est bon, 1 sinon.
@@ -21,6 +22,7 @@ $groups = [
     'traps-set', 'traps-trigger', 'traps-turns', 'powers-cooldown', 'steal-choice',
     'night-clock', 'night-moves', 'night-powers', 'night-view',
     'simulation', 'legacy-simulation', 'departure-simulation', 'power-simulation', 'card-simulation',
+    'wiring',
 ];
 
 // Des noms de groupes en arguments ne lancent que ceux-là : php run.php traps-set traps-turns

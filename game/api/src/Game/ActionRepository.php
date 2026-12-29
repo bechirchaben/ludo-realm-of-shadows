@@ -40,21 +40,17 @@ final class ActionRepository
             $secret['replay'] = (object) $secret['replay'];
             $secret['views'] = (object) $secret['views'];
 
-            $this->db->run(
-                'INSERT INTO actions (game_id, player_id, type, version, data, secret, automatic)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [
-                    $gameId,
-                    $event->playerId,
-                    $event->type->value,
-                    $version,
-                    // Jamais $event->data, qui peut contenir la vérité cachée : la version
-                    // la plus cachée (storedData). (object) : sans données, on veut {} et non [].
-                    json_encode((object) $event->storedData(), JSON_THROW_ON_ERROR),
-                    json_encode($secret, JSON_THROW_ON_ERROR),
-                    $event->isAutomatic(),
-                ],
-            );
+            $this->db->table('actions')->insert([
+                'game_id' => $gameId,
+                'player_id' => $event->playerId,
+                'type' => $event->type->value,
+                'version' => $version,
+                // Jamais $event->data, qui peut contenir la vérité cachée : la version
+                // la plus cachée (storedData). (object) : sans données, on veut {} et non [].
+                'data' => json_encode((object) $event->storedData(), JSON_THROW_ON_ERROR),
+                'secret' => json_encode($secret, JSON_THROW_ON_ERROR),
+                'automatic' => $event->isAutomatic(),
+            ]);
         }
     }
 
@@ -74,13 +70,15 @@ final class ActionRepository
         }
 
         // On prend les plus récents (DESC), puis on les remet dans l'ordre.
-        $rows = array_reverse($this->db->fetchAll(
-            'SELECT type, version, player_id, data, secret FROM actions
-             WHERE game_id = ? AND version > ? AND version <= ?
-             ORDER BY version DESC, id DESC
-             LIMIT ?',
-            [$gameId, $since, $until, self::MAX_EVENTS],
-        ));
+        $rows = array_reverse($this->db->table('actions')
+            ->select('type', 'version', 'player_id', 'data', 'secret')
+            ->where('game_id', '=', $gameId)
+            ->where('version', '>', $since)
+            ->where('version', '<=', $until)
+            ->orderBy('version', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(self::MAX_EVENTS)
+            ->get());
 
         return array_map(function (array $row) use ($readerId): array {
             $common = ['type' => $row['type'], 'version' => $row['version'], 'playerId' => $row['player_id']];

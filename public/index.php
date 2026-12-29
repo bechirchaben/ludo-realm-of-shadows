@@ -9,16 +9,19 @@ ini_set('display_errors', '0');
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use App\Lib\Database\Database;
 use App\Lib\Http\ErrorResponder;
 use App\Lib\Http\Request;
 use App\Lib\Http\Router;
-use Ludo\ControllerFactory;
+use Ludo\Services;
 
 try {
+    // Le conteneur fabrique le contrôleur de la route trouvée, avec ses dépendances.
+    $container = Services::container(Database::fromEnvironment(...));
     $router = new Router(
         Router::loadRoutes(...glob(__DIR__ . '/../game/api/routes/*.json')),
         'Ludo\\Controllers\\',
-        (new ControllerFactory())->create(...),
+        $container->get(...),
     );
     $response = $router->dispatch(new Request());
 } catch (\Throwable $exception) {

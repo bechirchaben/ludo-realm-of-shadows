@@ -27,13 +27,16 @@ final class PlayerRepository
     {
         $token = bin2hex(random_bytes(self::TOKEN_BYTES));
 
-        $playerId = $this->db->fetchOne(
-            'INSERT INTO players (game_id, seat, name, name_key, token_hash) VALUES (?, ?, ?, ?, ?) RETURNING id',
-            [$gameId, $seat, $name, self::nameKey($name), self::hash($token)],
-        )['id'];
+        $playerId = $this->db->table('players')->insert([
+            'game_id' => $gameId,
+            'seat' => $seat,
+            'name' => $name,
+            'name_key' => self::nameKey($name),
+            'token_hash' => self::hash($token),
+        ])['id'];
 
         foreach (array_keys(GameRules::CHARACTERS) as $pawn) {
-            $this->db->run('INSERT INTO pawns (player_id, pawn) VALUES (?, ?)', [$playerId, $pawn]);
+            $this->db->table('pawns')->insert(['player_id' => $playerId, 'pawn' => $pawn]);
         }
 
         return ['playerId' => $playerId, 'token' => $token];
@@ -44,20 +47,22 @@ final class PlayerRepository
      */
     public function findByToken(#[\SensitiveParameter] string $token): ?PlayerIdentity
     {
-        $row = $this->db->fetchOne(
-            'SELECT id, game_id FROM players WHERE token_hash = ? AND left_at IS NULL',
-            [self::hash($token)],
-        );
+        $row = $this->db->table('players')
+            ->select('id', 'game_id')
+            ->where('token_hash', '=', self::hash($token))
+            ->where('left_at', 'IS NULL')
+            ->first();
 
         return $row === null ? null : new PlayerIdentity($row['id'], $row['game_id']);
     }
 
     public function isNameTaken(int $gameId, string $name): bool
     {
-        $row = $this->db->fetchOne(
-            'SELECT id FROM players WHERE game_id = ? AND name_key = ?',
-            [$gameId, self::nameKey($name)],
-        );
+        $row = $this->db->table('players')
+            ->select('id')
+            ->where('game_id', '=', $gameId)
+            ->where('name_key', '=', self::nameKey($name))
+            ->first();
 
         return $row !== null;
     }

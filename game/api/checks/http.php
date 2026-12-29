@@ -10,16 +10,16 @@ declare(strict_types=1);
 
 require __DIR__ . '/support/bootstrap.php';
 
+use App\Lib\Database\Database;
 use Ludo\Checks\ApiClient;
 use Ludo\Checks\Checker;
 use Ludo\Checks\HttpWorld;
-use Ludo\Database\ConnectionFactory;
 
 $checker = new Checker();
 $world = new HttpWorld(
     // « nginx » est le nom du serveur web dans le réseau Docker.
     new ApiClient(getenv('API_URL') ?: 'http://nginx/api'),
-    ConnectionFactory::fromEnvironment(),
+    Database::fromEnvironment(),
     $checker,
 );
 

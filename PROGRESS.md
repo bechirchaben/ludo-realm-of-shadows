@@ -10,7 +10,7 @@ Dernière mise à jour : 18 décembre 2026 (sprint 1).
 | 1 | Frameworks fournis dans le dépôt | Fait (pas encore fusionné dans `main`) |
 | 2 | Lancement Docker | Fait pour le jeu (`framework-docker/`, 13/12/2026) ; n8n à ajouter, emplacement à valider par Bach |
 | 3 | Framework SASS v0.1.0 + charte | En cours — framework complété et utilisé par tout le jeu le 28/12/2026 (réglages, mixins, grille, 8 composants, utilitaires, guide de style) ; reste : tag `sass-v0.1.0` |
-| 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; défauts d'origine corrigés, conteneur, middlewares, événements, constructeur de requêtes, classes de données, migrations et CLI ajoutés le 29/12/2026 ; reste : le jeu utilise ces outils (étape 3), tag |
+| 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; défauts d'origine corrigés, conteneur, middlewares, événements, constructeur de requêtes, classes de données, migrations et CLI ajoutés le 29/12/2026 ; le jeu les utilise depuis le 29/12/2026 (étape 3) ; reste : tag |
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
@@ -41,10 +41,13 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
   focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
   Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Framework PHP, étape 3** (29/12/2026) : le serveur du jeu utilise le conteneur du framework (`game/api/src/Services.php`
+  remplace `ControllerFactory`), `Database::fromEnvironment()`, le `Migrator` du framework (`bin/migrate.php` reste un
+  relais pour Docker) et le constructeur de requêtes pour les requêtes simples. Règles et réponses de l'API inchangées.
 - **Framework PHP, étape 2b** (29/12/2026) : constructeur de requêtes (`$db->table(...)`, valeurs liées, noms et
   opérateurs vérifiés, `update`/`delete` sans `where` refusés), `Repository` abstrait, `Migrator` générique compatible avec
   celui du jeu, commande `php framework-php/bin/console` (`migrate`, `make:migration`, `routes`, `help`). Contrôles sur
-  SQLite et PostgreSQL, relancés par la CI. Le jeu ne s'en sert pas encore (étape 3).
+  SQLite et PostgreSQL, relancés par la CI.
 - **Framework PHP, étape 2a** (29/12/2026) : conteneur d'injection (Reflection, instances partagées, erreurs claires
   dont la dépendance circulaire), middlewares (chaîne globale et clé `"middlewares"` par route), répartiteur d'événements ;
   exemple dans `framework-php/src/index.php` ; contrôles `framework-php/tests/run.php` (40). Le jeu ne s'en sert pas encore
