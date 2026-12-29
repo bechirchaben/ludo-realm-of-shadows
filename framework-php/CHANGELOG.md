@@ -18,7 +18,25 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versions : 
   cette clé marchent comme avant.
 - (29/12) Répartiteur d'événements `App\Lib\Event\EventDispatcher` : `listen(Classe::class, $écouteur)` et
   `dispatch($événement)`, écouteurs appelés dans l'ordre d'inscription, événement rendu.
-- (29/12) Contrôles du framework : `tests/run.php` (conteneur, middlewares, événements), sans outil externe.
+- (29/12) Contrôles du framework : `tests/run.php` (conteneur, middlewares, événements, base de données, console),
+  sans outil externe ; SQLite en mémoire, et une vraie base PostgreSQL de test si `FRAMEWORK_PG_DSN` est donné.
+- (29/12) Constructeur de requêtes `App\Lib\Database\QueryBuilder` (`$db->table('items')`) : `select`, `where`
+  (opérateurs autorisés, `IS NULL`), `whereIn`, `orderBy`, `limit`, `get`, `first`, `count`, `insert` (rend la ligne,
+  `RETURNING *` : PostgreSQL, ou SQLite 3.35 et plus récent), `update`, `delete`, et `toSql()` (SQL et valeurs sans
+  exécuter). Valeurs toujours liées ; noms, opérateurs et valeurs vérifiés par `SqlGuard` ; `update` et `delete`
+  sans `where` refusés. Une seule table : ni jointure ni sous-requête. Noms non mis entre guillemets : un mot réservé
+  (`order`, `user`) comme nom de colonne demande du SQL écrit à la main.
+- (29/12) `App\Lib\Database\Repository` abstrait : `find`, `findBy`, `findAll`, `insert`, `update`, `delete` ; la
+  classe fille donne sa table (et sa clé primaire si ce n'est pas `id`) et peut redéfinir `fromRow()` pour rendre des
+  objets.
+- (29/12) `App\Lib\Database\Migrator` générique : même table `schema_migrations`, même nom de fichier
+  (`AAAAMMJJ_HHMM_description.sql`), même ordre, une transaction par fichier, verrou `pg_advisory_lock` réglable
+  (`null` le désactive). Refuse un dossier absent et un fichier sans instruction (vide ou seulement des commentaires `--` ou
+  `/* */`). Une migration ne doit pas contenir son propre `COMMIT`.
+- (29/12) Console `bin/console` (`App\Lib\Cli`) : `migrate <dossier>`, `make:migration <description> <dossier>`,
+  `routes <fichier.json>...`, `help` ; code de sortie 0 ou 1, erreurs sur STDERR.
+- (29/12) `Database::table()`, `Database::driver()` et `Database::fromEnvironment()` (`DB_DSN`, sinon PostgreSQL avec
+  `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
 - (29/12) Exemple : middleware global `AccessLog` (journal d'accès), middleware de route `RequireAuthorization`
   (401 sur `DELETE /contact` sans en-tête `Authorization`), événement `ContactCreated` journalisé ; contrôleurs
   de contacts fabriqués par le conteneur.
@@ -26,6 +44,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versions : 
   données reçues), partagés par les quatre contrôleurs de contacts.
 
 ### Modifié
+- (29/12) `Router::validateRoute()` devient publique et statique (vérification d'une route, partagée avec la
+  commande `routes`).
 - (29/12) Fabrique du routeur (`controllerFactory`) : type `Closure(string): object` (elle crée aussi les
   middlewares de route) ; si elle rend un objet du mauvais type, erreur claire (`\LogicException` « La fabrique
   n'a pas rendu un contrôleur / un middleware pour … »). La fabrique par défaut (`new` sans argument) ne convient

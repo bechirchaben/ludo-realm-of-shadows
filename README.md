@@ -42,6 +42,8 @@ Pour arrêter : `docker compose --env-file .env -f framework-docker/compose.yaml
 | Guide de style du framework SASS (Docker Desktop lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml run --rm --no-deps init sass --no-source-map framework-sass/src/main.scss framework-sass/dist/main.css`, puis ouvrir `framework-sass/design-guide.html` dans le navigateur (`dist/` n'est pas versionné) |
 | Règles du jeu (jeu lancé) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/run.php` |
 | API, parties complètes (jeu lancé, environ 3 min) | `docker compose --env-file .env -f framework-docker/compose.yaml exec php php game/api/checks/http.php` |
+| Framework PHP (SQLite en mémoire, Git Bash) | `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -w /app php:8.3-cli php framework-php/tests/run.php` |
+| Commandes du framework PHP (migrations, routes) | `php framework-php/bin/console help` (dans le conteneur `php`) |
 | JavaScript : framework et modules du jeu | `npm test` |
 | Framework JS dans un vrai navigateur (jeu lancé) | http://localhost:8080/framework-js/tests/index.html |
 | Page d'exemple du framework JS | `node framework-js/serve.js`, puis http://localhost:8140 |

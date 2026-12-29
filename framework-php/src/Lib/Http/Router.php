@@ -114,7 +114,7 @@ class Router
         $uriFoundFlag = false;
 
         foreach ($this->routes ?? self::loadRoutes(self::ROUTE_CONFIG_PATH) as $route) {
-            $this->validateConfig($route);
+            self::validateRoute($route);
             $params = $this->matchUri($request->getUri(), $route['uri']);
 
             if ($params === null) {
@@ -139,10 +139,12 @@ class Router
      * Une route a besoin de trois textes : uri, method et controller ; la clé
      * « middlewares », si elle est là, est une liste de textes.
      *
+     * Publique pour que d'autres outils (la commande « routes ») vérifient pareil.
+     *
      * @param mixed $route une route lue dans le fichier
      * @throws \LogicException si la route est mal écrite
      */
-    private function validateConfig(mixed $route): void
+    public static function validateRoute(mixed $route): void
     {
         if (!is_array($route)) {
             throw new \LogicException('Le fichier de routes est mal écrit (une route doit être un objet).');
@@ -202,7 +204,7 @@ class Router
      * travailler le contrôleur. Le contrôleur n'est fabriqué que si aucun
      * middleware n'a répondu à sa place.
      *
-     * @param array<string, mixed> $route déjà vérifiée par validateConfig
+     * @param array<string, mixed> $route déjà vérifiée par validateRoute
      * @param array<string, string> $params
      */
     private function runController(array $route, array $params, Request $request): Response

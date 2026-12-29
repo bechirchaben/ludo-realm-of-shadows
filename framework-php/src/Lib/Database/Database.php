@@ -19,6 +19,33 @@ class Database
     {
     }
 
+    /**
+     * Ouvre la connexion décrite par les variables d'environnement (aucun secret
+     * dans le code) :
+     * - DB_DSN, s'il est donné, est utilisé tel quel (« sqlite:/chemin/base.sqlite »),
+     *   avec DB_USER et DB_PASSWORD facultatifs ;
+     * - sinon, PostgreSQL avec DB_HOST, DB_PORT, DB_NAME, DB_USER et DB_PASSWORD.
+     *
+     * @throws \RuntimeException si une variable obligatoire manque
+     */
+    public static function fromEnvironment(): self
+    {
+        $dsn = self::environment('DB_DSN', false);
+
+        if ($dsn !== '') {
+            return self::connect($dsn, self::environment('DB_USER', false), self::environment('DB_PASSWORD', false));
+        }
+
+        $dsn = sprintf(
+            'pgsql:host=%s;port=%s;dbname=%s',
+            self::environment('DB_HOST'),
+            self::environment('DB_PORT'),
+            self::environment('DB_NAME'),
+        );
+
+        return self::connect($dsn, self::environment('DB_USER'), self::environment('DB_PASSWORD'));
+    }
+
     public static function connect(
         string $dsn,
         string $user,
@@ -31,6 +58,23 @@ class Database
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]));
+    }
+
+    /**
+     * Commence une requête construite pas à pas sur la table $table :
+     * $db->table('items')->where('id', '=', 3)->first().
+     */
+    public function table(string $table): QueryBuilder
+    {
+        return new QueryBuilder($this, $table);
+    }
+
+    /**
+     * Le type de base : « pgsql », « sqlite »… (pour ce qui n'existe que sur l'une d'elles).
+     */
+    public function driver(): string
+    {
+        return (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     }
 
     /**
@@ -114,5 +158,20 @@ class Database
 
             throw $exception;
         }
+    }
+
+    /**
+     * @param bool $required faux : une variable absente donne un texte vide
+     * @throws \RuntimeException si la variable obligatoire est absente ou vide
+     */
+    private static function environment(string $name, bool $required = true): string
+    {
+        $value = getenv($name);
+
+        if (($value === false || $value === '') && $required) {
+            throw new \RuntimeException("La variable d'environnement $name est absente.");
+        }
+
+        return $value === false ? '' : $value;
     }
 }

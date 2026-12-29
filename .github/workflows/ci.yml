@@ -35,11 +35,14 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer
+          extensions: pdo_sqlite
       - name: Vérification de syntaxe
         run: |
           files=$(git ls-files '*.php')
           if [ -z "$files" ]; then echo "Aucun fichier PHP pour l'instant."; exit 0; fi
           echo "$files" | xargs -n1 php -l
+      - name: Contrôles du framework PHP (SQLite en mémoire)
+        run: php framework-php/tests/run.php
       - name: PHPStan
         run: |
           if [ -f composer.json ]; then
