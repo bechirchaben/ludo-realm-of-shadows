@@ -15,12 +15,16 @@ use App\Lib\Http\Response;
  */
 class GetAllContactsController extends AbstractController
 {
+    // Donné par le conteneur, qui lit ce constructeur.
+    public function __construct(private readonly ContactStore $store)
+    {
+    }
+
     public function process(Request $request): Response
     {
-        $store = new ContactStore();
         $result = ContactInput::hasId()
-            ? $store->read(ContactInput::id($request))
-            : $store->all();
+            ? $this->store->read(ContactInput::id($request))
+            : $this->store->all();
 
         $response = new Response();
         $response->statusCode = 200;

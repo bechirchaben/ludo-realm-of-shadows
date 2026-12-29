@@ -5,10 +5,34 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versions : 
 ## [Non publié]
 
 ### Ajouté
+- (29/12) Conteneur d'injection `App\Lib\Container\Container` : `get()` fabrique une classe en lisant son
+  constructeur (dépendances fabriquées à leur tour, objets partagés), `set()` pour ce qui ne se devine pas
+  (interface, valeur simple, objet à paramètres), `has()` ; erreurs claires (`\LogicException`) pour une classe
+  inconnue, une interface non liée, un paramètre impossible à deviner et une dépendance circulaire (avec la
+  chaîne). Utilisable comme fabrique du routeur : `new Router($routes, $namespace, $container->get(...))`.
+- (29/12) Middlewares : contrat `App\Lib\Middleware\Middleware` (`process(Request, callable $next)`) et
+  `MiddlewareChain`, qui les enchaîne dans l'ordre d'ajout ; un middleware peut répondre sans appeler `$next`.
+- (29/12) Middlewares par route : clé facultative `"middlewares"` (liste de noms complets de classes) dans le JSON
+  des routes ; le contrôleur n'est fabriqué que si aucun d'eux n'a répondu. La fabrique passée au routeur
+  (`controllerFactory`) doit alors savoir créer aussi ces middlewares : le conteneur le fait. Les routes sans
+  cette clé marchent comme avant.
+- (29/12) Répartiteur d'événements `App\Lib\Event\EventDispatcher` : `listen(Classe::class, $écouteur)` et
+  `dispatch($événement)`, écouteurs appelés dans l'ordre d'inscription, événement rendu.
+- (29/12) Contrôles du framework : `tests/run.php` (conteneur, middlewares, événements), sans outil externe.
+- (29/12) Exemple : middleware global `AccessLog` (journal d'accès), middleware de route `RequireAuthorization`
+  (401 sur `DELETE /contact` sans en-tête `Authorization`), événement `ContactCreated` journalisé ; contrôleurs
+  de contacts fabriqués par le conteneur.
 - (29/12) Exemple des contacts : `ContactStore` (rangement des fichiers) et `ContactInput` (vérification des
   données reçues), partagés par les quatre contrôleurs de contacts.
 
 ### Modifié
+- (29/12) Fabrique du routeur (`controllerFactory`) : type `Closure(string): object` (elle crée aussi les
+  middlewares de route) ; si elle rend un objet du mauvais type, erreur claire (`\LogicException` « La fabrique
+  n'a pas rendu un contrôleur / un middleware pour … »). La fabrique par défaut (`new` sans argument) ne convient
+  qu'aux classes sans paramètre obligatoire.
+- (29/12) Exemple : les contrôleurs de contacts reçoivent leurs dépendances (`ContactStore`, `EventDispatcher`)
+  par leur constructeur ; `src/index.php` les fait fabriquer par le conteneur (`new Router()` seul ne suffit
+  plus pour ces routes).
 - (29/12) `Router::main()` répond aux routes inconnues (404) et aux mauvaises méthodes (405) au format d'erreur JSON
   unique d'`ErrorResponder`, au lieu de « route not found » et « invalid method » en texte brut. Il est gardé pour
   la compatibilité : préférer `Router::dispatch()`.

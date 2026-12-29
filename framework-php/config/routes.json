@@ -27,6 +27,7 @@
     {
         "uri": "/contact",
         "method": "DELETE",
-        "controller": "DeleteContactController"
+        "controller": "DeleteContactController",
+        "middlewares": ["App\\Middlewares\\RequireAuthorization"]
     }
 ]

@@ -41,6 +41,10 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
   focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
   Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Framework PHP, étape 2a** (29/12/2026) : conteneur d'injection (Reflection, instances partagées, erreurs claires
+  dont la dépendance circulaire), middlewares (chaîne globale et clé `"middlewares"` par route), répartiteur d'événements ;
+  exemple dans `framework-php/src/index.php` ; contrôles `framework-php/tests/run.php` (40). Le jeu ne s'en sert pas encore
+  (étape 3).
 - **Framework PHP, défauts d'origine corrigés** (29/12/2026, branche `feat/framework-php-amelioration`) : `strict_types`
   partout ; erreurs au format JSON unique (aussi `Router::main()` et l'exemple `src/index.php`), jamais de message interne au
   client ; `Request` robuste ; exemples de contacts en 415/422/404, nom de fichier aléatoire, identifiant vérifié, dossier

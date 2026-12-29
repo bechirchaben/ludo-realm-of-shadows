@@ -14,16 +14,20 @@ use App\Lib\Http\Response;
  */
 class UpdateContactController extends AbstractController
 {
+    // Donné par le conteneur, qui lit ce constructeur.
+    public function __construct(private readonly ContactStore $store)
+    {
+    }
+
     public function process(Request $request): Response
     {
         $id = ContactInput::id($request);
-        $store = new ContactStore();
-        $contact = $store->read($id);
+        $contact = $this->store->read($id);
         $data = ContactInput::fields($request, false);
 
         $contact = array_merge($contact, $data);
         $contact['dateOfLastUpdate'] = time();
-        $store->write($id, $contact);
+        $this->store->write($id, $contact);
 
         $response = new Response();
         $response->statusCode = 200;

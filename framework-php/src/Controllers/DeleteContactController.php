@@ -13,9 +13,14 @@ use App\Lib\Http\Response;
  */
 class DeleteContactController extends AbstractController
 {
+    // Donné par le conteneur, qui lit ce constructeur.
+    public function __construct(private readonly ContactStore $store)
+    {
+    }
+
     public function process(Request $request): Response
     {
-        (new ContactStore())->delete(ContactInput::id($request));
+        $this->store->delete(ContactInput::id($request));
 
         $response = new Response();
         $response->statusCode = 204;

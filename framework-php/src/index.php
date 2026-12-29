@@ -9,13 +9,35 @@ ini_set('display_errors', '0');
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use App\Events\ContactCreated;
+use App\Lib\Container\Container;
+use App\Lib\Event\EventDispatcher;
 use App\Lib\Http\ErrorResponder;
 use App\Lib\Http\Request;
 use App\Lib\Http\Router;
+use App\Lib\Middleware\MiddlewareChain;
+use App\Middlewares\AccessLog;
 
 try {
-    // Sans argument : routes de config/routes.json, contrôleurs de App\Controllers.
-    $response = (new Router())->dispatch(new Request());
+    // Le conteneur fabrique les contrôleurs et les middlewares de route avec leurs
+    // dépendances, en lisant leur constructeur.
+    $container = new Container();
+
+    // Un écouteur d'exemple : il journalise chaque message de contact créé.
+    $container->get(EventDispatcher::class)->listen(
+        ContactCreated::class,
+        static function (ContactCreated $event): void {
+            error_log("Contact créé : {$event->id}");
+        },
+    );
+
+    // Routes de config/routes.json, contrôleurs de App\Controllers fabriqués par le conteneur.
+    $router = new Router(controllerFactory: $container->get(...));
+
+    // Middlewares globaux, autour de toutes les routes, dans l'ordre d'ajout.
+    $middlewares = new MiddlewareChain([$container->get(AccessLog::class)]);
+
+    $response = $middlewares->handle(new Request(), $router->dispatch(...));
 } catch (\Throwable $exception) {
     // Toutes les erreurs ont le même format JSON ; le détail reste dans le journal.
     $response = (new ErrorResponder())->toResponse($exception);
