@@ -10,7 +10,7 @@ Dernière mise à jour : 18 décembre 2026 (sprint 1).
 | 1 | Frameworks fournis dans le dépôt | Fait (pas encore fusionné dans `main`) |
 | 2 | Lancement Docker | Fait pour le jeu (`framework-docker/`, 13/12/2026) ; n8n à ajouter, emplacement à valider par Bach |
 | 3 | Framework SASS v0.1.0 + charte | En cours — framework complété et utilisé par tout le jeu le 28/12/2026 (réglages, mixins, grille, 8 composants, utilitaires, guide de style) ; reste : tag `sass-v0.1.0` |
-| 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; reste dans « Problèmes connus » |
+| 4 | Frameworks PHP et JS v0.1.0 | En cours — PHP : routes avec paramètres, PDO et erreurs JSON faits ; défauts d'origine corrigés le 29/12/2026 ; reste : conteneur, constructeur de requêtes, classes de données, CLI |
 | 5 | Comptes | À faire |
 | 6 | Salon et salle d'attente | En partie — créer, rejoindre par code, salle d'attente, lancement par l'hôte, quitter, relancer ; reste : parties publiques, « prêt » |
 | 7 | Partie : tour, dé, déplacement, capture | Fait pour le Ludo classique de 2 à 4 joueurs (13/12/2026) |
@@ -41,6 +41,11 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
   focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
   Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Framework PHP, défauts d'origine corrigés** (29/12/2026, branche `feat/framework-php-amelioration`) : `strict_types`
+  partout ; erreurs au format JSON unique (aussi `Router::main()` et l'exemple `src/index.php`), jamais de message interne au
+  client ; `Request` robuste ; exemples de contacts en 415/422/404, nom de fichier aléatoire, identifiant vérifié, dossier
+  0750 ; `.htaccess` qui interdit `config/`, `var/`, `src/`… Le jeu ne change pas (299 et 107 contrôles). Non vérifié :
+  `.htaccess` sous Apache.
 - **Contour du focus noir le jour, blanc la nuit** (28/12/2026, RGAA, demande de Florian) : blanc aussi sur le plateau
   de nuit ; 12,8:1 au moins partout.
 - **Le gros trait violet ne sert plus qu'au focus** (28/12/2026, RGAA, demande de Florian) : « Alice (vous) », « À vous
@@ -255,7 +260,7 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   4,50:1 pile.
 - 11/12/2026 — `_to_delete/` (copie du dépôt, `.git` compris) n'est exclu que sur le poste de Florian
   (`.git/info/exclude`). Piste : le ranger hors du dépôt. (Les PDF sont maintenant ignorés par `.gitignore`.)
-- 11/12/2026 — Framework PHP, exemples d'origine à corriger à l'étape 4 : son `index.php` renvoie le message interne des
+- ~~11/12/2026 — Framework PHP, exemples d'origine à corriger à l'étape 4~~ (corrigé le 29/12/2026, sauf l'espace de noms `App\`, étape 2) : son `index.php` renvoie le message interne des
   erreurs 500 au client ; `Content-Type: application/json` envoyé avec du texte brut ; format d'erreur non uniforme
   et 400 au lieu de 422 ; nom de fichier des contacts construit avec l'e-mail (non vérifié), `mkdir 0777`,
   `return` en double ; pas de `declare(strict_types=1)` ; `.htaccess` ne protège pas `config/` ;

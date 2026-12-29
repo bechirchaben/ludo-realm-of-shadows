@@ -1,6 +1,6 @@
 <?php
 
-// app/src/Controllers/GetAllUsersController.php
+declare(strict_types=1);
 
 namespace App\Controllers;
 
@@ -12,9 +12,10 @@ class GetAllUsersController extends AbstractController
 {
     public function process(Request $request): Response
     {
+        // Exemple : pas encore de vraie liste, une liste vide au format JSON.
         $response = new Response();
         $response->statusCode = 200;
-        $response->content = 'liste des utilisateurs';
+        $response->content = json_encode(['users' => []], JSON_THROW_ON_ERROR);
         return $response;
     }
 }

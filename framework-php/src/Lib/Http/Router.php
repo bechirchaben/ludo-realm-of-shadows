@@ -1,22 +1,33 @@
 <?php
 
-// app/src/Lib/Http/Router.php
+declare(strict_types=1);
 
 namespace App\Lib\Http;
 
 use App\Lib\Controllers\AbstractController;
 
+/**
+ * Trouve la route qui correspond à la requête (adresse et méthode), puis fait
+ * travailler son contrôleur.
+ *
+ * Deux sortes d'erreurs :
+ * - erreur du client (adresse inconnue, mauvaise méthode) : HttpException 404 ou 405 ;
+ * - erreur de configuration (fichier de routes absent ou mal écrit, contrôleur
+ *   introuvable) : \RuntimeException ou \LogicException, qu'ErrorResponder
+ *   transforme en 500 sans en montrer le détail au client.
+ */
 class Router
 {
     private const string ROUTE_CONFIG_PATH = __DIR__ . '/../../../config/routes.json';
     private const string CONTROLLER_NAMESPACE = 'App\\Controllers\\';
+    private const array ROUTE_KEYS = ['uri', 'method', 'controller'];
 
     /**
-     * Sans argument : routes de config/routes.json et controllers de App\Controllers.
+     * Sans argument : routes de config/routes.json et contrôleurs de App\Controllers.
      *
      * @param array<int, array<string, string>>|null $routes routes de l'application (voir loadRoutes)
-     * @param string $controllerNamespace espace de noms ajouté devant le nom du controller
-     * @param (\Closure(string): AbstractController)|null $controllerFactory crée un controller à partir du nom de
+     * @param string $controllerNamespace espace de noms ajouté devant le nom du contrôleur
+     * @param (\Closure(string): AbstractController)|null $controllerFactory crée un contrôleur à partir du nom de
      *        sa classe, pour lui donner ses dépendances ; par défaut : new, sans argument
      */
     public function __construct(
@@ -30,17 +41,27 @@ class Router
      * Lit un ou plusieurs fichiers de routes JSON et les met bout à bout.
      *
      * @return array<int, array<string, string>>
+     * @throws \RuntimeException si un fichier est absent ou illisible
+     * @throws \LogicException si un fichier ne contient pas une liste de routes
+     * @throws \JsonException si un fichier n'est pas du JSON valide
      */
     public static function loadRoutes(string ...$paths): array
     {
         $routes = [];
 
         foreach ($paths as $path) {
-            if (file_exists($path) === false) {
-                throw new \Exception("Le fichier de config des routes n'a pas été trouvé", 500);
+            $json = is_file($path) ? file_get_contents($path) : false;
+
+            if ($json === false) {
+                throw new \RuntimeException("Fichier de routes introuvable ou illisible : $path");
             }
 
-            $fileRoutes = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            $fileRoutes = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+            if (!is_array($fileRoutes) || !array_is_list($fileRoutes)) {
+                throw new \LogicException("Le fichier de routes doit contenir une liste de routes : $path");
+            }
+
             $routes = array_merge($routes, $fileRoutes);
         }
 
@@ -48,25 +69,27 @@ class Router
     }
 
     /**
-     * Traite la requête ; route inconnue et mauvaise méthode donnent une réponse en texte simple.
+     * Gardée pour la compatibilité avec le code qui l'appelle déjà : préférer
+     * dispatch(), qui fait passer toutes les erreurs par le même endroit.
+     *
+     * Traite la requête. Route inconnue et mauvaise méthode donnent directement une
+     * réponse d'erreur JSON (404, 405), au même format qu'ErrorResponder. Les
+     * autres erreurs sont lancées : à attraper et à convertir avec ErrorResponder.
      */
     public function main(Request $request): Response
     {
         try {
             [$route, $params] = $this->findRoute($request);
         } catch (HttpException $exception) {
-            $response = new Response();
-            $response->statusCode = $exception->statusCode;
-            $response->content = $exception->statusCode === 405 ? 'invalid method' : 'route not found';
-            return $response;
+            return (new ErrorResponder())->toResponse($exception);
         }
 
         return $this->runController($route, $params, $request);
     }
 
     /**
-     * Comme main(), mais route inconnue et mauvaise méthode lancent une
-     * HttpException, à convertir avec ErrorResponder.
+     * Comme main(), mais route inconnue et mauvaise méthode lancent aussi une
+     * HttpException : toutes les erreurs passent par le même endroit (ErrorResponder).
      */
     public function dispatch(Request $request): Response
     {
@@ -77,6 +100,7 @@ class Router
 
     /**
      * @return array{0: array<string, string>, 1: array<string, string>} la route et les paramètres lus dans l'adresse
+     * @throws HttpException 404 si aucune route n'a cette adresse, 405 si aucune n'a aussi cette méthode
      */
     private function findRoute(Request $request): array
     {
@@ -104,11 +128,23 @@ class Router
         throw new HttpException(404, 'NOT_FOUND', 'Adresse inconnue.');
     }
 
-    private function validateConfig(array $route): void
+    /**
+     * Une route a exactement besoin de trois textes : uri, method et controller.
+     *
+     * @param mixed $route une route lue dans le fichier
+     * @throws \LogicException si la route est mal écrite
+     */
+    private function validateConfig(mixed $route): void
     {
-        foreach (['uri', 'method', 'controller'] as $key) {
-            if (array_key_exists($key, $route) === false) {
-                throw new \Exception('Le fichier de config est mal écrit (clé "' . $key . '" manquante)', 500);
+        if (!is_array($route)) {
+            throw new \LogicException('Le fichier de routes est mal écrit (une route doit être un objet).');
+        }
+
+        foreach (self::ROUTE_KEYS as $key) {
+            if (!is_string($route[$key] ?? null)) {
+                throw new \LogicException(
+                    "Le fichier de routes est mal écrit (clé « $key » manquante ou pas un texte)."
+                );
             }
         }
     }
@@ -148,24 +184,31 @@ class Router
         return $request->getMethod() === $method;
     }
 
+    /**
+     * @param array<string, string> $route
+     * @param array<string, string> $params
+     */
     private function runController(array $route, array $params, Request $request): Response
     {
-        // La factory : peu importe le controller, il a le même contrat (process -> Response)
+        // Peu importe le contrôleur, il a le même contrat : process(Request) renvoie une Response.
         $controllerInstance = $this->getValidControllerInstance($route['controller']);
 
         return $controllerInstance->process($request->withRouteParams($params));
     }
 
+    /**
+     * @throws \LogicException si la classe n'existe pas ou n'est pas un contrôleur
+     */
     private function getValidControllerInstance(string $routeController): AbstractController
     {
         $controllerName = $this->controllerNamespace . $routeController;
 
         if (class_exists($controllerName) === false) {
-            throw new \Exception('Controller ' . $controllerName . ' not found.', 500);
+            throw new \LogicException("Contrôleur introuvable : $controllerName");
         }
 
         if (is_subclass_of($controllerName, AbstractController::class) === false) {
-            throw new \Exception('Controller ' . $controllerName . ' must extend ' . AbstractController::class . '.', 500);
+            throw new \LogicException("Le contrôleur $controllerName doit hériter de " . AbstractController::class);
         }
 
         return $this->controllerFactory === null

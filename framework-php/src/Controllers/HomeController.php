@@ -1,6 +1,6 @@
 <?php
 
-// app/src/Controllers/HomeController.php
+declare(strict_types=1);
 
 namespace App\Controllers;
 
@@ -14,7 +14,7 @@ class HomeController extends AbstractController
     {
         $response = new Response();
         $response->statusCode = 200;
-        $response->content = 'success';
+        $response->content = json_encode(['message' => 'success'], JSON_THROW_ON_ERROR);
         return $response;
     }
 }

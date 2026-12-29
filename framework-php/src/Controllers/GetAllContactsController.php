@@ -1,52 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Lib\Controllers\AbstractController;
 use App\Lib\Http\Request;
 use App\Lib\Http\Response;
 
+/**
+ * GET /contact : la liste des messages.
+ * GET /contact?id=... : un seul message (404 s'il n'existe pas, 422 si l'id est invalide,
+ * même s'il n'est pas un texte : ?id[]=x).
+ */
 class GetAllContactsController extends AbstractController
 {
-    private const string CONTACTS_DIR = __DIR__ . '/../../var/contacts';
-
     public function process(Request $request): Response
     {
+        $store = new ContactStore();
+        $result = ContactInput::hasId()
+            ? $store->read(ContactInput::id($request))
+            : $store->all();
+
         $response = new Response();
-        $fileName = $request->getQueryParam('file');
-
-        if ($fileName !== null) {
-            $fileName = basename($fileName);
-            $path = self::CONTACTS_DIR . '/' . $fileName;
-
-            if (str_ends_with($fileName, '.json') === false || is_file($path) === false) {
-                $response->statusCode = 404;
-                $response->content = json_encode(['error' => 'Contact introuvable']);
-                return $response;
-            }
-
-            $response->statusCode = 200;
-            $response->content = json_encode(json_decode(file_get_contents($path), true));
-            return $response;
-        }
-
-        $contacts = [];
-
-        if (is_dir(self::CONTACTS_DIR) === true) {
-
-            $files = glob(self::CONTACTS_DIR . '/*.json');
-
-            foreach ($files as $file) {
-                $contact = json_decode(file_get_contents($file), true);
-
-                if (is_array($contact) === true) {
-                    $contacts[] = $contact;
-                }
-            }
-        }
-
         $response->statusCode = 200;
-        $response->content = json_encode($contacts);
+        $response->content = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         return $response;
     }
 }
