@@ -63,12 +63,22 @@ export function createEventPlayer(view) {
   async function playUpdate(update) {
     const { signal } = controller;
     const animated = view.canAnimate() && !isLate(update);
+    // Une animation ou un récit en erreur ne bloque ni les événements suivants (ils sont
+    // quand même racontés) ni les commandes : l'état du serveur est affiché à la fin.
     for (const event of update.events) {
       if (animated && !signal.aborted) {
-        await view.animate(event, update, signal);
+        try {
+          await view.animate(event, update, signal);
+        } catch (error) {
+          console.error(error);
+        }
         if (disposed) return;
       }
-      view.report(event, update);
+      try {
+        view.report(event, update);
+      } catch (error) {
+        console.error(error);
+      }
     }
     view.settle(update, queue.length === 0);
   }
@@ -80,7 +90,7 @@ export function createEventPlayer(view) {
       try {
         await playUpdate(queue.shift());
       } catch (error) {
-        // Une erreur d'affichage ne doit pas bloquer les mises à jour suivantes.
+        // Une erreur d'affichage de l'état ne doit pas bloquer les mises à jour suivantes.
         console.error(error);
       }
     }

@@ -27,7 +27,7 @@
     align-items: center;
     gap: fw.space(3) fw.space(4);
     padding: fw.space(3);
-    border: 2px dashed var(--text-secondary);
+    border: fw.$border-medium dashed var(--text-secondary);
     border-radius: fw.$radius-md;
 
     .steal-dialog__card {
@@ -41,8 +41,10 @@
     flex: 1 1 10rem;
   }
 
+  // Police du texte : en petit, celle des titres se lit mal (charte, section 5).
   &__subtitle {
     margin-block: fw.space(4) fw.space(2);
+    font-family: var(--main-font);
     font-size: 1rem;
     line-height: fw.$line-height-compact;
   }
@@ -52,9 +54,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, #{$steal-card-min-width}), 1fr));
     gap: fw.space(3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   &__mine {
@@ -90,20 +89,17 @@
     margin-block: fw.space(3) 0;
     font-weight: 700;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 
   // Sous l'intro : le temps restant se voit dès l'ouverture, sans faire défiler.
   &__timer {
     margin-block-end: fw.space(4);
     padding-block-end: fw.space(2);
-    border-block-end: 1px solid var(--border);
+    border-block-end: fw.$border-thin solid var(--border);
   }
 
   &__turn {
-    margin-block: 0 fw.space(1);
-    font-size: fw.$font-size-small;
+    @include timer-caption;
   }
 }

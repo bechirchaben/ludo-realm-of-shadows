@@ -45,7 +45,11 @@ final class GameEngine
             || $playerCount < GameRules::MIN_PLAYERS
             || $playerCount > GameRules::MAX_PLAYERS
         ) {
-            throw new \LogicException('Une partie commence une seule fois, avec 2 à 4 joueurs.');
+            throw new \LogicException(sprintf(
+                'Une partie commence une seule fois, avec %d à %d joueurs.',
+                GameRules::MIN_PLAYERS,
+                GameRules::MAX_PLAYERS,
+            ));
         }
 
         $next = $state->copy();

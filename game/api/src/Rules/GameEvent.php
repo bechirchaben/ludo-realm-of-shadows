@@ -112,7 +112,9 @@ final class GameEvent
     }
 
     /**
-     * Champs que ce joueur reçoit (sans type, version ni playerId).
+     * Champs que ce joueur reçoit (sans type, version ni playerId). Sert aux
+     * contrôles (checks) : il suit le même chemin que la production, qui range
+     * storedData() et storedSecret() puis les relit avec visible().
      *
      * @return array<string, mixed>
      */

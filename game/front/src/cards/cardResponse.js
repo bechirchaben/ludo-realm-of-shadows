@@ -6,17 +6,14 @@
 // (`choice`). Une carte que l'écran ne connaît pas est laissée de côté dans les
 // choix et les événements, sans refuser la réponse.
 
-import { DICE_FACES, HAND_MAX, HOME_FRONT } from "../config/constants.js";
+import { HAND_MAX } from "../config/constants.js";
 import {
-  areDistinct, arePawnRefs, expect, isPawnRef, readPawnRef, readPawnRefs,
+  areDistinct, arePawnRefs, expect, isCardName, isFace, isOnCircuit, isPawnRef, readPawnRef, readPawnRefs,
 } from "../api/readHelpers.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 import { readSquares } from "../traps/trapResponse.js";
 import { findCard } from "./cardList.js";
 
-const isFace = (value) => isInteger(value, 1, DICE_FACES);
-const isOnCircuit = (value) => isInteger(value, 0, HOME_FRONT);
-const isCardName = (value) => typeof value === "string" && value.length > 0;
 const hasKnownCard = (item) => findCard(item.card) !== undefined;
 
 /** Champs de cartes d'un joueur : nombre de cartes en main, Lancer maudit qui l'attend. */

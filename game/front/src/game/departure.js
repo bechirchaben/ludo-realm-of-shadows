@@ -5,6 +5,7 @@
 
 import { FINISH_PROGRESS } from "../config/constants.js";
 import { rankLabel } from "../players/playerStats.js";
+import { listOf } from "../utils/words.js";
 import { me, winner } from "./gameState.js";
 
 const UNKNOWN_GAME = "Vous ne pourrez plus revenir dans cette partie.";
@@ -49,8 +50,7 @@ export function isWonByDeparture(game) {
 /** « Bob a quitté la partie. », « Bob et Chloé ont quitté la partie. » */
 export function departuresText(names) {
   const verb = names.length > 1 ? "ont" : "a";
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names.at(-1)}` : names[0];
-  return `${list} ${verb} quitté la partie.`;
+  return `${listOf(names)} ${verb} quitté la partie.`;
 }
 
 /** Fin de partie : phrase de l'annonce, qui nomme le vainqueur s'il n'a pas pu finir. */

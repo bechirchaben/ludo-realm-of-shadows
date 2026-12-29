@@ -38,19 +38,33 @@ abstract class ApiController extends AbstractController
     }
 
     /**
-     * Note une demande refusée dans le journal du serveur, sans le jeton ni le
-     * corps reçu.
+     * Fait le travail demandé par ce joueur. S'il est refusé, le refus est noté
+     * dans le journal du serveur (sans le jeton ni le corps reçu), puis la même
+     * erreur est renvoyée au navigateur.
      *
+     * Règle commune : l'authentification (PlayerAuth::requireMember) se fait
+     * avant, hors de ce journal. Seules les demandes d'un joueur reconnu y sont
+     * notées.
+     *
+     * @template T
      * @param string $what début du message, par exemple « Action refusée »
+     * @param \Closure(): T $work
+     * @return T
      */
-    protected function logRefusal(string $what, HttpException $exception, ?PlayerIdentity $player): void
+    protected function logRefusals(string $what, PlayerIdentity $player, \Closure $work): mixed
     {
-        error_log(sprintf(
-            '%s : %s (partie %s, joueur %s)',
-            $what,
-            $exception->errorCode,
-            $player?->gameId ?? 'inconnue',
-            $player?->playerId ?? 'inconnu',
-        ));
+        try {
+            return $work();
+        } catch (HttpException $exception) {
+            error_log(sprintf(
+                '%s : %s (partie %s, joueur %s)',
+                $what,
+                $exception->errorCode,
+                $player->gameId,
+                $player->playerId,
+            ));
+
+            throw $exception;
+        }
     }
 }

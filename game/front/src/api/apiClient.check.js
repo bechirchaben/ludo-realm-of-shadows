@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { REQUEST_TIMEOUT_MS } from "../config/constants.js";
 import { createGame, fetchState, joinGame, leaveGame, rematchGame, sendAction, startGame } from "./apiClient.js";
-import { ApiError, NetworkError } from "./apiErrors.js";
+import { ApiError, ServerUnreachableError } from "./apiErrors.js";
 
 let passed = 0;
 async function check(description, test) {
@@ -54,10 +54,10 @@ const session = { gameId: 12, token: "abc" };
 
 // --- Contrôles --------------------------------------------------------------
 
-/** La demande échoue avec une NetworkError, envoyée une seule fois. */
-async function assertNetworkError(promise, message) {
+/** La demande échoue avec une ServerUnreachableError, envoyée une seule fois. */
+async function assertServerUnreachableError(promise, message) {
   await assert.rejects(promise, (error) => {
-    assert.ok(error instanceof NetworkError, `reçu : ${error}`);
+    assert.ok(error instanceof ServerUnreachableError, `reçu : ${error}`);
     assert.equal(error.message, message);
     assert.ok(error.cause, "la cause est gardée pour la console");
     return true;
@@ -131,7 +131,7 @@ await check("erreur sans le format de l'API : ApiError HTTP_…, la session est 
   }
 });
 
-await check("réponse 200 inutilisable : NetworkError", async () => {
+await check("réponse 200 inutilisable : ServerUnreachableError", async () => {
   const answers = [
     reply(200, "{ coupé"),
     reply(200, ""),
@@ -140,18 +140,18 @@ await check("réponse 200 inutilisable : NetworkError", async () => {
   ];
   for (const makeAnswer of answers) {
     serve(makeAnswer);
-    await assertNetworkError(fetchState(session, 1), UNREADABLE);
+    await assertServerUnreachableError(fetchState(session, 1), UNREADABLE);
   }
 });
 
-await check("réseau coupé : NetworkError, sans nouvel essai", async () => {
+await check("réseau coupé : ServerUnreachableError, sans nouvel essai", async () => {
   serve(() => Promise.reject(new TypeError("Failed to fetch")));
-  await assertNetworkError(fetchState(session, 1), NO_ANSWER);
+  await assertServerUnreachableError(fetchState(session, 1), NO_ANSWER);
   serve(() => Promise.reject(new TypeError("Failed to fetch")));
-  await assertNetworkError(createGame("Alice"), NO_ANSWER);
+  await assertServerUnreachableError(createGame("Alice"), NO_ANSWER);
 });
 
-await check("délai dépassé : NetworkError", async () => {
+await check("délai dépassé : ServerUnreachableError", async () => {
   const realTimeout = AbortSignal.timeout;
   const delays = [];
   // Le délai demandé est noté, mais il passe tout de suite.
@@ -163,21 +163,21 @@ await check("délai dépassé : NetworkError", async () => {
   };
   try {
     serve(silence);
-    await assertNetworkError(fetchState(session, 1), NO_ANSWER);
+    await assertServerUnreachableError(fetchState(session, 1), NO_ANSWER);
     assert.deepEqual(delays, [REQUEST_TIMEOUT_MS]);
   } finally {
     AbortSignal.timeout = realTimeout;
   }
 });
 
-await check("annulation par l'écran : NetworkError, avant ou pendant l'envoi", async () => {
+await check("annulation par l'écran : ServerUnreachableError, avant ou pendant l'envoi", async () => {
   const controller = new AbortController();
   serve(silence);
   const pending = createGame("Alice", controller.signal);
   controller.abort();
-  await assertNetworkError(pending, NO_ANSWER);
+  await assertServerUnreachableError(pending, NO_ANSWER);
   serve(silence);
-  await assertNetworkError(createGame("Alice", controller.signal), NO_ANSWER);
+  await assertServerUnreachableError(createGame("Alice", controller.signal), NO_ANSWER);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

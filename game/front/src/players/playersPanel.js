@@ -5,12 +5,10 @@
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
 import { CURSED_TEXT, handCountText } from "../cards/cardMessages.js";
-import { CAMPS, MAX_PLAYERS } from "../config/constants.js";
+import { CAMPS_BY_ID, MAX_PLAYERS } from "../config/constants.js";
 import { cooldownNotes } from "../powers/cooldown.js";
 import { SKIP_TEXT } from "../traps/trapMessages.js";
 import { countPawns, describeCounts, rankLabel } from "./playerStats.js";
-
-const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
 
 const text = (tag, className, content) => ({ tag, props: { class: className }, children: [content] });
 
@@ -31,7 +29,7 @@ function cardLines(player, isPlaying, isYou) {
 /** Composant : ligne d'un joueur. */
 function PlayerLine({ player, isYou, isActive, isPlaying }) {
   const name = isYou ? `${player.name} (vous)` : player.name;
-  const camp = `Camp ${campsById.get(player.camp).name}`;
+  const camp = `Camp ${CAMPS_BY_ID.get(player.camp).name}`;
   const details = player.left
     ? [text("p", "player__details", camp), text("p", "player__left", "A quitté la partie")]
     : [text("p", "player__details", `${camp} : ${describeCounts(countPawns(player.pawns))}`),

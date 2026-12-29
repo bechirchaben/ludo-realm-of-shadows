@@ -90,7 +90,10 @@ final class TrapPlacement
     private static function visibleRefusal(GameState $state, PlayerState $player, ?int $square): ?string
     {
         if ($square === null || $square < 0 || $square >= GameRules::CIRCUIT_LENGTH) {
-            return "Cette case n'existe pas : choisissez une case du circuit (0 à 55).";
+            return sprintf(
+                "Cette case n'existe pas : choisissez une case du circuit (0 à %d).",
+                GameRules::CIRCUIT_LENGTH - 1,
+            );
         }
 
         if (Board::isSafeSquare($square)) {

@@ -4,7 +4,7 @@
 // Panneau « Pouvoirs des héros » (src/powers/powerPanel.js) : une tuile par héros,
 // son image sur la couleur de mon camp, son nom, son pouvoir et son état écrit.
 //   --ready : un bouton, bord fin et lueur de la couleur principale ; ouvert, fond violet clair
-//             (le gros trait violet net est réservé au focus clavier)
+//             (le trait plein et épais, noir le jour et blanc la nuit, est réservé au focus clavier)
 //   --off   : grisée, bord en tirets, la raison écrite
 //   --info  : le Saut du Cheval, expliqué (bord pointillé)
 //   --used  : le pouvoir que je viens d'utiliser (« Utilisé ce tour »)
@@ -19,7 +19,7 @@
     @include fw.component-title;
 
     padding-block-end: fw.space(1);
-    border-block-end: 2px solid var(--text-secondary);
+    border-block-end: fw.$border-medium solid var(--text-secondary);
   }
 
   &__intro {
@@ -47,7 +47,7 @@
   min-width: 0;
   min-height: fw.$control-min-height;
   padding: fw.space(2);
-  border: 2px solid var(--text-secondary);
+  border: fw.$border-medium solid var(--text-secondary);
   border-radius: fw.$radius-md;
   background-color: var(--surface);
   color: var(--text);
@@ -119,8 +119,11 @@
       }
     }
 
+    // La lueur s'arrête au focus : elle cacherait le liseré du contour (box-shadow).
     &:focus-visible {
       @include fw.focus-ring;
+
+      animation: none;
     }
 
     // Lueur qui respire doucement, quelques fois puis s'arrête (moins de 5 secondes),
@@ -163,7 +166,7 @@
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background-color: color-mix(in srgb, black #{$cooldown-veil}, transparent);
+      background-color: color-mix(in srgb, $shade #{$cooldown-veil}, transparent);
       pointer-events: none;
     }
 
@@ -191,7 +194,7 @@
     font-size: $cooldown-counter-size;
     font-weight: 800;
     line-height: 1;
-    text-shadow: 0 0 0.25rem black;
+    text-shadow: 0 0 0.25rem $shade;
   }
 }
 

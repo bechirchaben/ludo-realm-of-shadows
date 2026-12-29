@@ -12,3 +12,14 @@ $font-heading-family: "Cormorant Garamond";
 // Familles transmises au framework, avec des polices de secours proches.
 $font-body: ($font-body-family, system-ui, "Segoe UI", sans-serif);
 $font-heading: ($font-heading-family, Garamond, Georgia, serif);
+
+// Interlignes propres au jeu, entre celui des petits textes du framework
+// (fw.$line-height-compact : 1,3) et celui du texte courant (1,5).
+// Petits textes de plusieurs lignes : journal, aides, effets du tour, aide des champs.
+$line-height-note: 1.4;
+// Textes serrés : bandeau de la nuit, liste des joueurs, pose d'un piège.
+$line-height-snug: 1.35;
+
+// Grand titre (nom du jeu, vainqueur) : de 1,5 rem (24 px, le minimum de la police des
+// titres) à 2,5 rem, selon la largeur de l'écran.
+$font-size-display: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);

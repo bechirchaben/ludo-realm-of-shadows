@@ -13,7 +13,7 @@ import { findPlayer } from "../game/gameState.js";
 const MOTION_MS = Object.freeze({ fall: TRAP_FALL_MS, shake: TRAP_SHAKE_MS, flash: TRAP_FLASH_MS });
 
 /** Mouvement du héros selon la carte du piège. */
-export const trapMotion = ({ card }) => (card === "pitTrap" ? "fall" : "shake");
+const trapMotion = ({ card }) => (card === "pitTrap" ? "fall" : "shake");
 
 /** Durée de ce mouvement (le recul d'une Case à pics est compté à part). */
 export const trapHitMs = (event) => (event.hidden ? 0 : MOTION_MS[trapMotion(event)]);

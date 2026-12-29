@@ -1,4 +1,5 @@
 @forward "board";
+@forward "icon";
 @forward "board-stop";
 @forward "blockade";
 @forward "camp-base";
@@ -7,8 +8,10 @@
 @forward "ward";
 @forward "dice";
 @forward "dice-panel";
+@forward "choice";
 @forward "choice-list";
 @forward "turn-panel";
+@forward "timer";
 @forward "players-panel";
 @forward "day-card";
 @forward "deck-pile";
@@ -27,3 +30,4 @@
 @forward "night-clock";
 @forward "phase-banner";
 @forward "steal-dialog";
+@forward "status";

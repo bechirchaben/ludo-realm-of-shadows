@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Ludo\Controllers;
 
-use App\Lib\Http\HttpException;
 use App\Lib\Http\Request;
 use App\Lib\Http\Response;
 use Ludo\Game\RematchService;
@@ -25,12 +24,10 @@ final class RematchGameController extends ApiController
     {
         $player = $this->auth->requireMember($request);
 
-        try {
-            return $this->json(200, $this->rematches->rematch($player));
-        } catch (HttpException $exception) {
-            $this->logRefusal('Relance refusée', $exception, $player);
-
-            throw $exception;
-        }
+        return $this->json(200, $this->logRefusals(
+            'Relance refusée',
+            $player,
+            fn (): array => $this->rematches->rematch($player),
+        ));
     }
 }

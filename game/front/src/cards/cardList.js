@@ -18,9 +18,11 @@
 //           (« Lancer maudit : choisissez l'adversaire ») ; null : le nom seul
 //   button  texte du bouton unique d'une carte sans choix ("none"). Les autres boutons
 //           disent la face, le joueur ou le résultat calculé par le serveur (cardMessages.js)
-//   copies  nombre d'exemplaires dans le Paquet Jour (règle 16)
 //
 // Le pictogramme de chaque carte porte son id (board/icons.js).
+
+import { FORCE_PUSH_DISTANCE, SPIKE_TRAP_DISTANCE } from "../config/constants.js";
+import { plural } from "../utils/words.js";
 
 /** Sortes de cartes : le mot écrit sur la carte, avec son pictogramme (jamais la couleur seule). */
 export const CARD_KINDS = Object.freeze({ attack: "Attaque", self: "Pour vous", trap: "Piège" });
@@ -36,7 +38,6 @@ export const CARDS = Object.freeze([
     choice: "face",
     prompt: "choisissez votre prochain lancer",
     button: null,
-    copies: 3,
   }),
   Object.freeze({
     id: "doubleSprint",
@@ -47,7 +48,6 @@ export const CARDS = Object.freeze([
     choice: "none",
     prompt: null,
     button: "Rejouer un tour complet après celui-ci",
-    copies: 2,
   }),
   Object.freeze({
     id: "cursedRoll",
@@ -58,19 +58,17 @@ export const CARDS = Object.freeze([
     choice: "player",
     prompt: "choisissez l'adversaire",
     button: null,
-    copies: 3,
   }),
   Object.freeze({
     id: "forcePush",
     name: "Poussée de force",
     kind: "attack",
-    short: "Un héros adverse recule de 2 cases.",
-    text: "un héros adverse, n'importe où sur le circuit, recule de 2 cases et capture qui il rejoint "
+    short: `Un héros adverse recule de ${plural(FORCE_PUSH_DISTANCE, "case")}.`,
+    text: `un héros adverse, n'importe où sur le circuit, recule de ${plural(FORCE_PUSH_DISTANCE, "case")} et capture qui il rejoint `
       + "(sauf étoile, départ ou Chevalier). Impossible la nuit.",
     choice: "pawn",
     prompt: "choisissez le héros à repousser",
     button: null,
-    copies: 3,
   }),
   Object.freeze({
     id: "pitTrap",
@@ -82,19 +80,17 @@ export const CARDS = Object.freeze([
     choice: "square",
     prompt: "choisissez la case du piège",
     button: null,
-    copies: 2,
   }),
   Object.freeze({
     id: "spikeTrap",
     name: "Case à pics",
     kind: "trap",
-    short: "Cachée sur une case : l'adversaire qui s'y arrête recule de 5 cases.",
+    short: `Cachée sur une case : l'adversaire qui s'y arrête recule de ${plural(SPIKE_TRAP_DISTANCE, "case")}.`,
     text: "cachée sur une case vide du circuit (ni étoile ni départ), vue de vous seul. Le héros adverse "
-      + "qui s'y arrête avec le dé recule de 5 cases, sans capturer personne.",
+      + `qui s'y arrête avec le dé recule de ${plural(SPIKE_TRAP_DISTANCE, "case")}, sans capturer personne.`,
     choice: "square",
     prompt: "choisissez la case du piège",
     button: null,
-    copies: 2,
   }),
 ]);
 

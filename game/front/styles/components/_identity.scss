@@ -5,10 +5,10 @@
 .identity {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: $gap-tight;
   margin-block: 0;
   padding-inline: fw.space(1) fw.space(4);
-  border-radius: 2rem;
+  border-radius: fw.$radius-pill;
   background-color: var(--surface);
   color: var(--text);
   font-size: 1.125rem;

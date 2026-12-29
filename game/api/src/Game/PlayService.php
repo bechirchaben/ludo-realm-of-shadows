@@ -35,8 +35,7 @@ final class PlayService
      */
     public function state(PlayerIdentity $player, ?int $since): array
     {
-        $this->applyTimer($player);
-        $game = $this->games->loadFor($player);
+        $game = $this->applyTimer($player) ?? $this->games->loadFor($player);
 
         if ($since === $game->version) {
             return ['changed' => false, 'version' => $game->version];
@@ -53,10 +52,13 @@ final class PlayService
      */
     public function play(PlayerIdentity $player, ?array $body): array
     {
-        $this->applyTimer($player);
+        $unchanged = $this->applyTimer($player);
 
-        return $this->db->transaction(function () use ($player, $body): array {
-            $game = $this->games->loadFor($player);
+        return $this->db->transaction(function () use ($player, $body, $unchanged): array {
+            // Lire la partie avant la transaction ou dedans revient au même : rien
+            // n'est verrouillé à la lecture, et c'est save() (WHERE version = ?) qui
+            // refuse le coup si quelqu'un a joué entre-temps.
+            $game = $unchanged ?? $this->games->loadFor($player);
 
             // L'ordre de ces contrôles est fixé par le contrat.
             try {
@@ -81,6 +83,9 @@ final class PlayService
 
             $this->actions->add($game->id, $game->version + 1, $outcome->events);
 
+            // Relu, et non fabriqué avec $outcome : la réponse est exactement ce qui
+            // est enregistré (ce que les autres joueurs liront). La ligne de la
+            // partie reste verrouillée par l'UPDATE de save() jusqu'à la fin.
             return $this->answer($player, $this->games->loadFor($player), $game->version);
         });
     }
@@ -91,14 +96,18 @@ final class PlayService
      * permanence, ce sont les demandes des navigateurs qui font avancer le
      * minuteur. Sa transaction est à part : le changement de tour est gardé même
      * si l'action demandée est ensuite refusée.
+     *
+     * @return GameRecord|null la partie lue si le temps n'est pas écoulé (rien n'a
+     *         changé, l'appelant s'en sert) ; null si le tour vient d'être terminé,
+     *         ici ou par un autre navigateur : l'appelant relit alors la partie
      */
-    private function applyTimer(PlayerIdentity $player): void
+    private function applyTimer(PlayerIdentity $player): ?GameRecord
     {
         $game = $this->games->loadFor($player);
         $nowMs = Clock::nowMs();
 
         if (!$this->engine->isTurnExpired($game->state, $nowMs)) {
-            return;
+            return $game;
         }
 
         $outcome = $this->engine->expireTurn($game->state, $nowMs);
@@ -110,6 +119,8 @@ final class PlayService
                 $this->actions->add($game->id, $game->version + 1, $outcome->events);
             }
         });
+
+        return null;
     }
 
     /**

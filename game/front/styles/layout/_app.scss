@@ -34,7 +34,7 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
 
     position: relative;
     padding: fw.space(3) fw.space(4);
-    border-block-end: 1px solid var(--border);
+    border-block-end: fw.$border-thin solid var(--border);
     background-color: var(--surface);
   }
 
@@ -43,14 +43,14 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   // aussi plus bas, pour laisser la hauteur au plateau ($board-reserved-height).
   &[data-camp] &__header {
     padding-block: fw.space(1);
-    background-color: light-dark(color-mix(in srgb, var(--camp) 85%, black), var(--camp));
+    background-color: light-dark(color-mix(in srgb, var(--camp) 85%, #{$shade}), var(--camp));
     color: var(--on-camp);
   }
 
   // Titre de la charte : Cormorant Garamond, jamais sous 1,5 rem (24 px).
   &__title {
     margin-block: 0;
-    font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);
+    font-size: $font-size-display;
     line-height: 1.1;
   }
 
@@ -241,14 +241,4 @@ $info-width: side-width(1 - $action-panel-share, $info-panel-min-width, $side-pa
   &__loading {
     padding: fw.space(4);
   }
-}
-
-// État de la connexion ou chargement : un panneau du framework, bord en tirets.
-.status {
-  @include fw.panel($padding: fw.space(2) fw.space(4), $border-width: fw.$border-medium, $border-color: var(--text));
-
-  margin-block: 0;
-  border-style: dashed;
-  font-weight: 700;
-  text-align: center;
 }

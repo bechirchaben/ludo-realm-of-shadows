@@ -35,7 +35,7 @@ Les rapports de contraste sont calculés selon WCAG 2.1. Minimum visé : **4,5:1
 | Rôle | Jour (clair) | Nuit (sombre) | Contraste jour / nuit |
 |---|---|---|---|
 | Fond de page | `#E9E7F5` | `#0E0C1F` | — |
-| Surface (panneaux, cases du chemin) | `#FFFFFF` | `#1B1838` | — |
+| Surface (panneaux) | `#FFFFFF` | `#1B1838` | — |
 | Texte principal | `#1A1733` | `#ECEAFB` | 14,2 / 16,2 sur le fond |
 | Texte secondaire | `#59547A` | `#A9A3D1` | 5,8 / 8,1 sur le fond |
 | Bordure décorative | `#C9C4E3` | `#3A3670` | décorative, pas de minimum |

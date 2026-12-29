@@ -23,7 +23,6 @@ use Ludo\Checks\StealInvariants;
 use Ludo\Checks\Table;
 use Ludo\Rules\GameState;
 use Ludo\Rules\GameStatus;
-use Ludo\Rules\RuleException;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 

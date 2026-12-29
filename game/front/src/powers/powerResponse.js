@@ -2,22 +2,22 @@
 // l'événement `powerUsed`). Module pur, vérifié par powerResponse.check.js.
 // L'écran montre ces pouvoirs et leurs résultats tels quels : il ne les recalcule
 // jamais. Un pouvoir que l'écran ne connaît pas (constants.js, POWERS) est laissé
-// de côté, sans refuser la réponse : le serveur en ajoutera avec les cartes.
+// de côté, sans refuser la réponse : un serveur plus récent pourrait en ajouter.
 // La nuit (règles 33 et 35) : Coup de bouclier à l'aveugle (`blind`, un côté au lieu
 // d'une cible) et Échange caché aux autres joueurs (`hidden`).
 
-import { BLIND_SIDES, HOME_FRONT, POWERS } from "../config/constants.js";
+import { BLIND_SIDES, POWERS } from "../config/constants.js";
 import {
-  areDistinct, arePawnRefs, expect, isPawn, isPawnRef, readPawnRef, readPawnRefs,
+  areDistinct, arePawnRefs, expect, isOnCircuit, isPawn, isPawnRef, readPawnRef, readPawnRefs,
 } from "../api/readHelpers.js";
-import { isInteger, isObject } from "../utils/checks.js";
+import { isObject } from "../utils/checks.js";
 
 const isKnownPower = (id) => POWERS.some((power) => power.id === id);
 
-/** Position sur le circuit (0 à 54) : un pouvoir ne concerne que des personnages du circuit. */
-const isOnCircuit = (value) => isInteger(value, 0, HOME_FRONT);
-
-/** Une cible, avec le résultat calculé par le serveur. */
+/**
+ * Une cible, avec le résultat calculé par le serveur. Un pouvoir ne concerne que des
+ * personnages du circuit (isOnCircuit).
+ */
 function readTarget(target, playerIds) {
   expect(isPawnRef(target) && playerIds.includes(target.playerId)
     && isOnCircuit(target.to) && isOnCircuit(target.targetTo)

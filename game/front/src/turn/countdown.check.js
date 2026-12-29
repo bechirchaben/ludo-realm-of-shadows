@@ -2,7 +2,7 @@
 //   node game/front/src/turn/countdown.check.js
 
 import assert from "node:assert/strict";
-import { isLow, remainingAt, remainingRatio, secondsLeft } from "./countdown.js";
+import { isLow, lowTimeText, remainingAt, remainingRatio, secondsLeft } from "./countdown.js";
 
 const start = { remainingMs: 48200, receivedAt: 1000 };
 
@@ -16,4 +16,8 @@ assert.deepEqual([10001, 10000, 0].map(isLow), [false, true, true]);
 assert.deepEqual([remainingRatio(30000, 60000), remainingRatio(61000, 60000), remainingRatio(0, 60000)], [0.5, 1, 0]);
 console.log("OK  secondes, seuil « bientôt fini » et part restante");
 
-console.log("\n2 vérifications réussies.");
+assert.equal(lowTimeText(1), "Plus que 1 seconde.");
+assert.equal(lowTimeText(5), "Plus que 5 secondes.");
+console.log("OK  alerte de fin de tour, au singulier comme au pluriel");
+
+console.log("\n3 vérifications réussies.");

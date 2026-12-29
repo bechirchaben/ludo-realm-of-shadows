@@ -45,6 +45,10 @@ export const CAMPS = Object.freeze([
   Object.freeze({ id: "pink", name: "rose", label: "Rose" }),
 ]);
 
+// Les mêmes camps, retrouvés par leur identifiant : CAMPS_BY_ID.get("blue").name.
+// À lire seulement, ne pas modifier (une Map ne peut pas être figée).
+export const CAMPS_BY_ID = new Map(CAMPS.map((camp) => [camp.id, camp]));
+
 // Nombre de cases du circuit entre deux cases de départ (56 / 4 = 14).
 export const CELLS_PER_CAMP = CIRCUIT_LENGTH / CAMPS.length;
 
@@ -63,6 +67,10 @@ export const CHARACTERS = Object.freeze([
   Object.freeze({ id: "mage", name: "Mage" }),
   Object.freeze({ id: "thief", name: "Voleur" }),
 ]);
+
+// Les mêmes personnages, retrouvés par leur identifiant : CHARACTERS_BY_ID.get("mage").name.
+// À lire seulement, ne pas modifier (une Map ne peut pas être figée).
+export const CHARACTERS_BY_ID = new Map(CHARACTERS.map((character) => [character.id, character]));
 
 // Emplacements des personnages dans une base, relatifs au coin haut-gauche de
 // la base ; chaque emplacement occupe un carré de SLOT_SIZE cases.
@@ -84,8 +92,8 @@ export const NO_FACE = 0;
 // Nombre maximal de 6 consécutifs dans un tour (le 3e arrête le tour).
 export const MAX_SIXES_IN_A_ROW = 3;
 
-// Étapes d'un tour : liste fermée des valeurs de `step` dans la version 1 du
-// contrat. Les cartes en ajouteront, avec les écrans qui vont avec.
+// Étapes d'un tour : liste fermée des valeurs de `step` (docs/api.md). Les cartes,
+// les pouvoirs et la nuit n'en ajoutent pas : la pioche est automatique.
 export const TURN_STEPS = Object.freeze(["roll", "move"]);
 
 // Pouvoirs des héros que l'écran sait montrer (docs/api.md, règles 11 à 14 et 23) :
@@ -108,6 +116,19 @@ export const JUMP_POWER = Object.freeze({ id: "jump", name: "Saut d'obstacle", c
 // à l'aide et à vérifier les réponses. Le Cheval n'a pas de recharge.
 export const POWER_COOLDOWNS = Object.freeze({ shieldBash: 2, swap: 3, steal: 3 });
 export const COOLDOWN_MAX = Math.max(...Object.values(POWER_COOLDOWNS));
+
+// Distances des règles, en cases, écrites dans les aides et sur les cartes. C'est le
+// serveur qui les applique (game/api/src/Rules/GameRules.php) : mêmes valeurs.
+// Protection arcanique : alliés du Mage à cette distance ou moins.
+export const ARCANE_SHIELD_RANGE = 3;
+// Coup de bouclier (de jour comme à l'aveugle) : recul de l'adversaire touché.
+export const SHIELD_BASH_PUSH = 3;
+// Échange téléporté et Vol à la tire : portée.
+export const SWAP_RANGE = 10;
+export const STEAL_RANGE = 4;
+// Poussée de force et Case à pics : recul du héros touché.
+export const FORCE_PUSH_DISTANCE = 2;
+export const SPIKE_TRAP_DISTANCE = 5;
 
 // --- Tour Nocturne (docs/api.md, règles 30 à 37) ---
 
@@ -134,10 +155,9 @@ export const DECK_LAYERS_MAX = 3;
 
 // Pioche : la carte sort du paquet, rejoint la main et se retourne. Durée totale, et
 // décalage entre deux cartes piochées ensemble. Sous « réduire les animations », la
-// carte apparaît simplement, en CARD_APPEAR_MS.
+// carte apparaît directement.
 export const CARD_DRAW_MS = 800;
 export const CARD_DRAW_STAGGER_MS = 150;
-export const CARD_APPEAR_MS = 200;
 
 // Fenêtre « Vous avez été touché ! » : nom de la mémoire de l'onglet (sessionStorage,
 // suivi du numéro de la partie) et nombre d'attaques déjà montrées qu'elle retient.

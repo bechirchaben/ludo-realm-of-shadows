@@ -1,8 +1,8 @@
 // Couleurs de la charte « Clair de lune » (docs/identite.md, section 3).
-// Seul endroit du jeu où une couleur est écrite en dur : elles sont transmises
+// Seul endroit du jeu où une couleur est écrite en dur. La palette est transmise
 // au framework SASS (main.scss), qui produit les variables CSS --nom,
 // recalculées selon le thème (jour = light, nuit = dark).
-// Les composants n'utilisent que ces variables : var(--nom).
+// Les composants n'utilisent que ces variables : var(--nom), et $shade (plus bas).
 
 $colors: (
   // Interface (charte 3.1).
@@ -43,3 +43,7 @@ $on-colors: (
   "camp-pink": (light: #ffffff, dark: #0e0c1f),
   "trap": (light: #ffffff, dark: #0e0c1f),
 );
+
+// Noir des voiles et des ombres, le même dans les deux thèmes : voile d'un pouvoir en
+// recharge, ombre de son compteur, en-tête aux couleurs du joueur un peu foncé le jour.
+$shade: black;

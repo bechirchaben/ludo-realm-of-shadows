@@ -3,9 +3,9 @@
 // serveur : c'est pour cela que le plateau garde ses propres places.
 //
 // Un personnage : { key, campId, pawn, characterId, place, arrival, isMoving, shielded }.
-//   place     sa case, ex. "circuit-12" (board/pawnPath.js)
+//   place     sa case, ex. "circuit-12" (board/pawnPath.js) ; null : adversaire caché
+//             par la nuit (règle 31), il n'est dessiné nulle part
 //   shielded  protégé par un Mage, dit par le serveur (docs/api.md, règle 15)
-//   place     null : adversaire caché par la nuit (règle 31), il n'est dessiné nulle part
 //   arrival   numéro d'arrivée sur sa case : le dernier arrivé est affiché en dernier
 //   isMoving  il se déplace : affiché au-dessus des autres
 // Aucune fonction ne modifie la liste reçue : elle en rend une autre.

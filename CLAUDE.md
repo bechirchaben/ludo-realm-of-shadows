@@ -101,7 +101,7 @@ vérifications à chaque pull request.
 
 | Partie | Responsabilités |
 |---|---|
-| `framework-php/` | Outils génériques du serveur : routeur, requête/réponse, conteneur, validation, accès aux données, CLI |
+| `framework-php/` | Outils génériques du serveur : routeur, requête/réponse, conteneur, middlewares, événements, accès aux données (constructeur de requêtes, migrations), CLI |
 | `framework-js/` | Outils génériques du navigateur : composants, DOM virtuel, routeur, client HTTP, vérification de types |
 | `framework-sass/` | Outils génériques de style : variables, mixins, grille, composants, guide de style |
 | `game/api/` | Le serveur du jeu en PHP : routes (un fichier par module), contrôleurs, règles, migrations et données SQL |

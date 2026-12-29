@@ -18,6 +18,8 @@ use Ludo\Rules\Powers\Power;
  *
  * Aucune version ne cite un personnage adverse resté caché : « resisted » ne
  * donne à chacun que ses propres Chevaliers (même à celui qui joue).
+ *
+ * L'aide veiled() sert aussi le jour, pour le Vol à la main pleine (StealChoice).
  */
 final class NightEvents
 {
@@ -77,7 +79,8 @@ final class NightEvents
 
     /**
      * Le même événement, avec la version de chaque joueur de la partie et celle de
-     * tout autre lecteur ($view reçoit null).
+     * tout autre lecteur ($view reçoit null). Sert aussi le jour, pour le choix du
+     * Vol à la main pleine (« stealResolved », StealChoice, règle 39).
      *
      * @param \Closure(int|null): array<string, mixed> $view champs vus par ce lecteur
      * @param array<string, mixed>|null $replay données de rejeu, si elles changent

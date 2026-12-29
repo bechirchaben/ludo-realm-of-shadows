@@ -65,8 +65,6 @@
   &__message {
     font-weight: 700;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 }

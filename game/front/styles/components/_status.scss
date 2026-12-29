@@ -1,0 +1,11 @@
+@use "../abstracts/framework" as fw;
+
+// État de la connexion ou chargement : un panneau du framework, bord en tirets.
+.status {
+  @include fw.panel($padding: fw.space(2) fw.space(4), $border-width: fw.$border-medium, $border-color: var(--text));
+
+  margin-block: 0;
+  border-style: dashed;
+  font-weight: 700;
+  text-align: center;
+}

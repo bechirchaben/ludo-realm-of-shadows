@@ -28,11 +28,14 @@ export class ApiError extends Error {
   }
 }
 
-/** Aucune réponse exploitable : réseau coupé, délai dépassé, réponse illisible. */
-export class NetworkError extends Error {
+/**
+ * Aucune réponse exploitable : réseau coupé, délai dépassé, réponse illisible. Plus
+ * large que NetworkError du framework (réseau coupé seulement), qui en est une des causes.
+ */
+export class ServerUnreachableError extends Error {
   constructor(message, cause) {
     super(message, { cause });
-    this.name = "NetworkError";
+    this.name = "ServerUnreachableError";
   }
 }
 
@@ -69,7 +72,7 @@ const MESSAGES = Object.freeze({
 
 /** Message d'une action refusée ou en échec ; null s'il n'y a rien à dire. */
 export function actionErrorMessage(error) {
-  if (error instanceof NetworkError) return NETWORK_MESSAGE;
+  if (error instanceof ServerUnreachableError) return NETWORK_MESSAGE;
   if (!(error instanceof ApiError)) return DEFAULT_MESSAGE;
   if (SILENT_CODES.includes(error.code)) return null;
   return Object.hasOwn(MESSAGES, error.code) ? MESSAGES[error.code] : DEFAULT_MESSAGE;
@@ -91,7 +94,7 @@ const FIELD_MESSAGES = Object.freeze({
  * @returns {{fields: {name?: string, code?: string}, form: string|null}}
  */
 export function entryErrorMessages(error) {
-  if (error instanceof NetworkError) return { fields: {}, form: NETWORK_MESSAGE };
+  if (error instanceof ServerUnreachableError) return { fields: {}, form: NETWORK_MESSAGE };
   if (error instanceof ApiError) {
     switch (error.code) {
       case "NAME_TAKEN":

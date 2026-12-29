@@ -7,7 +7,7 @@
 .night-clock {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: $gap-tight;
   margin-block: 0 fw.space(2);
   font-size: fw.$font-size-small;
   font-weight: 700;

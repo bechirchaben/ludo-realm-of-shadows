@@ -45,7 +45,7 @@ final class MoveRefusal
         $neededFace = Board::faceToAdvance($from);
 
         return match ($from) {
-            null => "Il faut un 6 pour sortir ce personnage de l'écurie.",
+            null => sprintf("Il faut un %d pour sortir ce personnage de l'écurie.", GameRules::EXIT_FACE),
             GameRules::HOME => 'Ce personnage est déjà arrivé.',
             GameRules::HOME - 1 => "Il faut un $neededFace pour arriver à la case $neededFace.",
             default => "Il faut un $neededFace pour avancer à la case $neededFace.",

@@ -2,12 +2,13 @@
 // héros font tout seuls (traits, blocage), puis les pouvoirs, un seul par tour.
 // Seulement ce qui est déjà en vigueur. Les cartes ont leur aide, juste après
 // (cards/cardsHelp.js).
-//
-// <details> s'ouvre au clavier et dit son état aux lecteurs d'écran, sans code. Il est
-// fermé au départ ; le framework ne touche pas à `open`, il reste donc comme on l'a laissé.
+// Fermée au départ (ui/helpList.js).
 
 import { Icon } from "../board/icons.js";
-import { HAND_MAX, POWER_COOLDOWNS, SHADOW_BONUS } from "../config/constants.js";
+import {
+  ARCANE_SHIELD_RANGE, HAND_MAX, POWER_COOLDOWNS, SHADOW_BONUS, SHIELD_BASH_PUSH, STEAL_RANGE, SWAP_RANGE,
+} from "../config/constants.js";
+import { helpDetails, helpList, helpNote } from "../ui/helpList.js";
 import { plural } from "../utils/words.js";
 
 const picture = (className, children, icon) =>
@@ -35,7 +36,7 @@ const TRAITS = [
   {
     image: ward,
     name: "Mage, protection arcanique",
-    text: "sur une étoile ou un départ, il protège des pouvoirs adverses ses alliés à 3 cases ou moins, "
+    text: `sur une étoile ou un départ, il protège des pouvoirs adverses ses alliés à ${plural(ARCANE_SHIELD_RANGE, "case")} ou moins, `
       + "et lui-même. Ils portent cette étincelle. Une capture reste possible.",
   },
   {
@@ -61,20 +62,20 @@ const POWERS = [
   {
     image: character("knight"),
     name: "Chevalier, coup de bouclier",
-    text: "avant le lancer, il repousse de 3 cases un adversaire juste devant ou derrière lui. "
+    text: `avant le lancer, il repousse de ${plural(SHIELD_BASH_PUSH, "case")} un adversaire juste devant ou derrière lui. `
       + "Le repoussé capture qui il rejoint, sauf sur une étoile ou un départ. La nuit, il frappe à l'aveugle, "
       + "devant ou derrière : un adversaire non protégé sur cette case recule, mais vous ne savez pas si vous avez touché.",
   },
   {
     image: character("mage"),
     name: "Mage, échange téléporté",
-    text: "avant le lancer, il échange sa place avec un héros à 10 cases ou moins, allié ou adverse, sans capture. "
+    text: `avant le lancer, il échange sa place avec un héros à ${plural(SWAP_RANGE, "case")} ou moins, allié ou adverse, sans capture. `
       + "La nuit, seulement avec vos héros.",
   },
   {
     image: character("thief"),
     name: "Voleur, vol à la tire",
-    text: "avant le lancer, il prend une carte au hasard à un adversaire dont un héros est à 4 cases ou moins. "
+    text: `avant le lancer, il prend une carte au hasard à un adversaire dont un héros est à ${plural(STEAL_RANGE, "case")} ou moins. `
       + `Seuls son joueur et le volé voient laquelle. Si vous avez déjà ${HAND_MAX}\u00a0cartes, vous choisissez : `
       + "jeter la carte volée, ou la garder en jetant une de vos cartes (sinon, à la fin du temps, elle est jetée). "
       + "Impossible la nuit.",
@@ -91,36 +92,16 @@ const COOLDOWN_NOTE = `Recharge\u00a0: après usage, un pouvoir revient au bout 
   + "La tuile du héros s'assombrit avec le nombre de tours qui restent. Un tour sauté compte, "
   + "pas le tour en plus d'un Sprint double. Dans la liste des joueurs, on voit aussi les recharges des autres.";
 
-/** Une liste d'images, de noms et de phrases. */
-const list = (items) => ({
-  tag: "ul",
-  props: { class: "traits__list" },
-  children: items.map(({ image, name, text }) => ({
-    tag: "li",
-    key: name,
-    props: { class: "traits__line" },
-    children: [
-      image,
-      { tag: "p", props: { class: "traits__text" }, children: [{ tag: "strong", children: [name] }, `\u00a0: ${text}`] },
-    ],
-  })),
-});
-
 const subtitle = (text) => ({ tag: "h3", props: { class: "traits__subtitle" }, children: [text] });
 
 /** Composant. */
 export function TraitsHelp() {
-  return {
-    tag: "details",
-    props: { id: "traits", class: "traits" },
-    children: [
-      { tag: "summary", props: { class: "traits__title" }, children: ["Traits et pouvoirs des héros"] },
-      subtitle("Traits : ils agissent tout seuls"),
-      list(TRAITS),
-      subtitle("Pouvoirs : un seul par tour, au choix"),
-      list(POWERS),
-      { tag: "p", props: { class: "traits__text traits__note" }, children: [POWERS_NOTE] },
-      { tag: "p", props: { class: "traits__text traits__note" }, children: [COOLDOWN_NOTE] },
-    ],
-  };
+  return helpDetails("traits", "Traits et pouvoirs des héros", [
+    subtitle("Traits : ils agissent tout seuls"),
+    helpList(TRAITS),
+    subtitle("Pouvoirs : un seul par tour, au choix"),
+    helpList(POWERS),
+    helpNote(POWERS_NOTE),
+    helpNote(COOLDOWN_NOTE),
+  ]);
 }

@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { readEntry, readEvents, readGame, readState } from "./responses.js";
-import { ApiError, NetworkError, actionErrorMessage, entryErrorMessages, toApiError } from "./apiErrors.js";
+import { ApiError, ServerUnreachableError, actionErrorMessage, entryErrorMessages, toApiError } from "./apiErrors.js";
 
 let passed = 0;
 function check(description, test) {
@@ -240,7 +240,7 @@ check("erreurs du serveur : code, session perdue, corps illisible", () => {
 check("messages d'une action : version périmée sans message, réseau et refus expliqués", () => {
   assert.equal(actionErrorMessage(new ApiError(409, "STALE_VERSION")), null);
   assert.equal(actionErrorMessage(new ApiError(403, "NOT_YOUR_TURN")), "Ce n'est plus votre tour.");
-  assert.match(actionErrorMessage(new NetworkError("x")), /ne répond pas/);
+  assert.match(actionErrorMessage(new ServerUnreachableError("x")), /ne répond pas/);
   for (const error of [new ApiError(500, "INTERNAL_ERROR"), new ApiError(500, "toString"), new Error("x"), null]) {
     assert.match(actionErrorMessage(error), /problème/);
   }
@@ -266,7 +266,7 @@ check("messages d'entrée en partie : sous le bon champ", () => {
   assert.deepEqual(fieldsOf(409, "GAME_FULL"), ["code"]);
   assert.deepEqual(fieldsOf(422, "INVALID_REQUEST", { fields: ["name", "code", "autre"] }), ["name", "code"]);
   assert.ok(entryErrorMessages(new ApiError(422, "INVALID_REQUEST", {})).form);
-  assert.ok(entryErrorMessages(new NetworkError("x")).form);
+  assert.ok(entryErrorMessages(new ServerUnreachableError("x")).form);
 });
 
 console.log(`\n${passed} vérifications réussies.`);

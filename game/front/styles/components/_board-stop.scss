@@ -99,9 +99,7 @@
       opacity var(--duration-fast),
       visibility var(--duration-fast);
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 
   // Près des bords, l'infobulle s'aligne sur la case pour rester à l'écran.

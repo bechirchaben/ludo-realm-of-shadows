@@ -11,7 +11,7 @@
   &__title {
     @include fw.component-title;
 
-    font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);
+    font-size: $font-size-display;
     text-align: center;
     overflow-wrap: anywhere;
   }
@@ -47,9 +47,7 @@
     text-align: center;
     overflow-wrap: anywhere;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 
   // Bouton plein du framework, assez large pour ses trois textes : il ne change pas de

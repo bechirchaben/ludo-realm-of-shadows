@@ -41,17 +41,21 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
   focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
   Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Nettoyage général** (29/12/2026) : tour de vérification des 3 frameworks et du jeu, puis corrections sans changer les
+  règles ni l'API : boutons qui ne restent plus bloqués si un affichage échoue, « Plus que 1 seconde. », bouton « Fermer »
+  de la nuit, focus d'un pouvoir prêt, une lecture de la partie au lieu de deux à chaque mise à jour, code mort retiré,
+  doublons mis en commun, variables du framework SASS dans les styles du jeu, documentation à jour, CI qui lance aussi
+  les contrôles des règles. Les frameworks n'ont pas changé.
 - **Framework PHP, étape 3** (29/12/2026) : le serveur du jeu utilise le conteneur du framework (`game/api/src/Services.php`
   remplace `ControllerFactory`), `Database::fromEnvironment()`, le `Migrator` du framework (`bin/migrate.php` reste un
   relais pour Docker) et le constructeur de requêtes pour les requêtes simples. Règles et réponses de l'API inchangées.
 - **Framework PHP, étape 2b** (29/12/2026) : constructeur de requêtes (`$db->table(...)`, valeurs liées, noms et
   opérateurs vérifiés, `update`/`delete` sans `where` refusés), `Repository` abstrait, `Migrator` générique compatible avec
   celui du jeu, commande `php framework-php/bin/console` (`migrate`, `make:migration`, `routes`, `help`). Contrôles sur
-  SQLite et PostgreSQL, relancés par la CI.
+  SQLite (relancés par la CI) et PostgreSQL (à la main).
 - **Framework PHP, étape 2a** (29/12/2026) : conteneur d'injection (Reflection, instances partagées, erreurs claires
   dont la dépendance circulaire), middlewares (chaîne globale et clé `"middlewares"` par route), répartiteur d'événements ;
-  exemple dans `framework-php/src/index.php` ; contrôles `framework-php/tests/run.php` (40). Le jeu ne s'en sert pas encore
-  (étape 3).
+  exemple dans `framework-php/src/index.php` ; contrôles `framework-php/tests/run.php` (40).
 - **Framework PHP, défauts d'origine corrigés** (29/12/2026, branche `feat/framework-php-amelioration`) : `strict_types`
   partout ; erreurs au format JSON unique (aussi `Router::main()` et l'exemple `src/index.php`), jamais de message interne au
   client ; `Request` robuste ; exemples de contacts en 415/422/404, nom de fichier aléatoire, identifiant vérifié, dossier
@@ -244,7 +248,7 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   permettrait (à proposer à Bach).
 - 15/12/2026 — Une partie arrêtée sur « choisissez un personnage » au moment de la mise à jour des règles peut n'avoir aucun
   choix permis (blocage) : le joueur attend la fin de ses 60 s. Un onglet ouvert avant la mise à jour doit être rechargé.
-- 15/12/2026 — Les actions refusées par le serveur ne sont pas journalisées (le cahier des charges le demande).
+- 15/12/2026 — Les actions refusées par le serveur sont écrites dans le journal du serveur (`error_log`), pas en base. À vérifier avec le cahier des charges : s'il demande un enregistrement en base, il reste à le faire.
 - 13/12/2026 — Durée des parties : la nouvelle arrivée les allonge d'environ 60 % (simulation à 5 s par tour, plateau de
   56 cases : 18 min à 2 joueurs, 30 min à 3, 44 min à 4), au-dessus de la cible de 20 à 30 minutes à 4. À mesurer avec de vrais joueurs, puis à trancher.
 - Le rebond des pions jouables (`game/front/styles/components/_pawn.scss`) tourne sans fin pendant le choix : à limiter à
@@ -265,15 +269,9 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
 - 11/12/2026 — Polices TTF variables : environ 1,8 Mo à charger (pas d'outil autorisé pour les convertir en woff2).
 - 11/12/2026 — Contradiction entre le `CLAUDE.md` de l'équipe et le cahier des charges : Tour Nocturne état ou
   indicateur, noms des tables (`actions` / `coups`, `games.version` / `parties.version_etat`). À trancher en équipe.
-- 11/12/2026 — Framework SASS, détails restants : sélecteur de `src/base/forms.scss` sur une seule longue ligne ;
-  partiels sans tiret bas (`button.scss` au lieu de `_button.scss`) ; une liste avec n'importe quelle classe perd ses
-  puces (choix voulu) ; boutons de formulaire sans classe sans style (future tâche formulaires) ; `primary` clair à
-  4,50:1 pile.
+- 11/12/2026 — Framework SASS : une liste avec n'importe quelle classe perd ses puces (choix voulu) ; boutons de
+  formulaire sans classe sans style (future tâche formulaires).
 - 11/12/2026 — `_to_delete/` (copie du dépôt, `.git` compris) n'est exclu que sur le poste de Florian
   (`.git/info/exclude`). Piste : le ranger hors du dépôt. (Les PDF sont maintenant ignorés par `.gitignore`.)
-- ~~11/12/2026 — Framework PHP, exemples d'origine à corriger à l'étape 4~~ (corrigé le 29/12/2026, sauf l'espace de noms `App\`, étape 2) : son `index.php` renvoie le message interne des
-  erreurs 500 au client ; `Content-Type: application/json` envoyé avec du texte brut ; format d'erreur non uniforme
-  et 400 au lieu de 422 ; nom de fichier des contacts construit avec l'e-mail (non vérifié), `mkdir 0777`,
-  `return` en double ; pas de `declare(strict_types=1)` ; `.htaccess` ne protège pas `config/` ;
-  pas encore de conteneur ni de validation ; espace de noms `App\` qui mélange outils et
-  exemples.
+- 11/12/2026 — Framework PHP : l'espace de noms `App\` mélange les outils (`App\Lib\…`) et les exemples (le reste des
+  défauts d'origine est corrigé depuis le 29/12/2026).

@@ -24,9 +24,7 @@
   &__error {
     font-weight: 700;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
 
     // Signe d'attention, décoratif : le texte suffit à comprendre.
     &::before {

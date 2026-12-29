@@ -17,9 +17,7 @@
     margin-block: 0;
     font-weight: 700;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 
   &__submit {
@@ -32,7 +30,7 @@
   // celui du framework (une classe), quel que soit l'ordre de chargement.
   .form-field__help,
   .form-field__error {
-    line-height: 1.4;
+    line-height: $line-height-note;
   }
 
   // Champ du code de la partie (la vue donne aussi entry-form__name au pseudo, sans

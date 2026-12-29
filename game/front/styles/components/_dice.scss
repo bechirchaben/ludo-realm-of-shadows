@@ -66,7 +66,7 @@ $dice-pip-cells: (
 
   // Lancer : le dé tourne sur lui-même (durée donnée par le JS, depuis
   // constants.js). Le JS n'ajoute pas cette classe si l'utilisateur a demandé
-  // de réduire les animations ; la règle ci-dessous le garantit aussi.
+  // de réduire les animations ; le framework les coupe aussi (base/motion).
   &--rolling {
     animation: dice-tumble var(--dice-roll-duration) ease-in-out;
   }
@@ -81,12 +81,6 @@ $dice-pip-cells: (
   100% {
     rotate: 360deg;
     scale: 1;
-  }
-}
-
-@include fw.motion-reduce {
-  .dice--rolling {
-    animation: none;
   }
 }
 

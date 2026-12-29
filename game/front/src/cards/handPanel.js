@@ -8,7 +8,7 @@
 // Information cachée : le serveur n'envoie que ma main (`hand`).
 
 import { Component, followStore } from "../../../../framework-js/src/framework.js";
-import { CARD_APPEAR_MS, CARD_DRAW_MS, CARD_DRAW_STAGGER_MS, HAND_MAX } from "../config/constants.js";
+import { CARD_DRAW_MS, CARD_DRAW_STAGGER_MS, HAND_MAX } from "../config/constants.js";
 import { cardReason } from "../game/availability.js";
 import { TrapPrompt } from "../traps/trapPrompt.js";
 import { ChoiceList } from "../ui/choiceList.js";
@@ -205,8 +205,8 @@ export class HandPanel extends Component {
         class: "hand-panel",
         "aria-labelledby": "hand-title",
         hidden: !isShown,
-        // Durées des animations de la pioche (config/constants.js), lues par le Sass.
-        style: `--draw-ms: ${CARD_DRAW_MS}ms; --appear-ms: ${CARD_APPEAR_MS}ms;`,
+        // Durée de l'animation de la pioche (config/constants.js), lue par le Sass.
+        style: `--draw-ms: ${CARD_DRAW_MS}ms;`,
         ref: (element) => { this.section = element; },
       },
       children: isShown ? [

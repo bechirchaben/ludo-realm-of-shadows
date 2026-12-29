@@ -41,8 +41,11 @@ jobs:
           files=$(git ls-files '*.php')
           if [ -z "$files" ]; then echo "Aucun fichier PHP pour l'instant."; exit 0; fi
           echo "$files" | xargs -n1 php -l
+          php -l framework-php/bin/console
       - name: Contrôles du framework PHP (SQLite en mémoire)
         run: php framework-php/tests/run.php
+      - name: Contrôles des règles du jeu (sans serveur, SQLite en mémoire)
+        run: php game/api/checks/run.php
       - name: PHPStan
         run: |
           if [ -f composer.json ]; then
@@ -88,7 +91,7 @@ jobs:
         run: |
           entries=$(git ls-files | grep -E '^(framework-sass|game/front/styles)/(.*/)?main\.scss$' || true)
           if [ -z "$entries" ]; then echo "Aucun main.scss pour l'instant."; exit 0; fi
-          for f in $entries; do npx --yes sass --no-source-map "$f" > /dev/null && echo "OK $f"; done
+          for f in $entries; do npx --yes sass@1.107.1 --no-source-map "$f" > /dev/null && echo "OK $f"; done
 
   secrets:
     name: Pas de secret commité

@@ -3,10 +3,9 @@
 // Le navigateur n'est jamais l'arbitre : la face et ses conséquences (relance,
 // tour arrêté…) sont décidées par le serveur, ici on les vérifie et on les lit.
 
-import { DICE_FACES, MAX_SIXES_IN_A_ROW } from "../config/constants.js";
+import { MAX_SIXES_IN_A_ROW } from "../config/constants.js";
+import { isFace } from "../api/readHelpers.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
-
-const isFace = (value) => isInteger(value, 1, DICE_FACES);
 
 /**
  * Champs propres à un événement `rolled`. `loaded` : face choisie par un Dé pipé ;

@@ -4,18 +4,16 @@
 // traps.check.js. Information cachée : `traps` ne contient que MES pièges, et
 // `trapSet` ne dit la carte et la case qu'à celui qui l'a posé.
 
-import { CIRCUIT_LENGTH, HOME_FRONT } from "../config/constants.js";
-import { areDistinct, expect, isPawn } from "../api/readHelpers.js";
+import { CIRCUIT_LENGTH } from "../config/constants.js";
+import { areDistinct, expect, isOnCircuit, isPawn } from "../api/readHelpers.js";
 import { findCard } from "../cards/cardList.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
 
 /** Case commune du circuit : 0 à 55, la même pour tous les joueurs. */
-export const isSquare = (value) => isInteger(value, 0, CIRCUIT_LENGTH - 1);
+const isSquare = (value) => isInteger(value, 0, CIRCUIT_LENGTH - 1);
 
 /** Vrai pour une carte piège connue de l'écran (cards/cardList.js). */
-export const isTrapCard = (id) => findCard(id)?.kind === "trap";
-
-const isOnCircuit = (value) => isInteger(value, 0, HOME_FRONT);
+const isTrapCard = (id) => findCard(id)?.kind === "trap";
 
 /** `skipNext` d'un joueur : il est tombé dans une Fosse piégée, son prochain tour sera sauté. */
 export function readSkipNext({ skipNext }) {

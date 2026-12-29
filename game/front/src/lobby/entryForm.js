@@ -12,7 +12,7 @@ export class EntryForm extends Component {
     submitText: "string",
     initialValues: "object", // champs du formulaire, dans l'ordre : { nom: valeur de départ }
     focusedField: { type: ["string", "null"], optional: true }, // champ qui reçoit le focus à l'arrivée
-    submit: "function", // (valeurs, signal) : envoi au serveur ; ApiError ou NetworkError en cas d'échec
+    submit: "function", // (valeurs, signal) : envoi au serveur ; ApiError ou ServerUnreachableError en cas d'échec
     onSuccess: "function", // reçoit la réponse du serveur
   };
 

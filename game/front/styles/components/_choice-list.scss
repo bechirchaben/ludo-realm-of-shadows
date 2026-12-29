@@ -32,15 +32,13 @@
   // « Fermer » : à contour, comme les boutons secondaires du framework.
   &__close {
     flex: none;
-    font-weight: 700;
-    cursor: pointer;
 
     @include compact-outline-button;
   }
 
   // Deux boutons par ligne quand ils tiennent (textes de deux lignes au plus), sinon un seul.
   &__options {
-    @include fw.auto-grid(10rem, 0.375rem);
+    @include fw.auto-grid(10rem, $gap-tight);
 
     // Les six faces du Dé pipé sur une seule rangée, même sur un téléphone de 320 px.
     &--compact {

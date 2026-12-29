@@ -1,6 +1,8 @@
 // Outils du Sass du jeu (aucun CSS produit ici).
 // Les couleurs (_colors) ne sont pas transmises : seul main.scss les lit,
-// pour configurer le framework ; les composants utilisent var(--nom).
+// pour configurer le framework ; les composants utilisent var(--nom). Seul
+// le noir des voiles et des ombres ($shade) leur est donné.
+@forward "colors" show $shade;
 @forward "typography";
 @forward "camps";
 @forward "sizes";

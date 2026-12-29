@@ -43,12 +43,13 @@
     min-width: 0;
     margin-block: 0;
     font-size: fw.$font-size-small;
-    line-height: 1.35;
+    line-height: $line-height-snug;
     overflow-wrap: anywhere;
   }
 
+  // Police du texte : en petit, celle des titres se lit mal (charte, section 5).
   &__title {
-    font-family: var(--heading-font);
+    font-family: var(--main-font);
     font-size: 1.375rem;
     line-height: 1.15;
   }

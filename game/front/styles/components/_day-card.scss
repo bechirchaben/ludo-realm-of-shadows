@@ -8,8 +8,9 @@
 // ambre avec une bande rayée en haut, comme un ruban de chantier, pour un piège).
 //   jouable  : un bouton qui brille ; ouvert : fond violet clair, ses choix sont juste après
 //   --off    : grisée, non cliquable, avec la raison écrite
-// Le gros trait violet net est réservé au focus clavier : une carte « Pour vous »
-// jouable a donc un bord fin, et une carte ouverte change de fond, pas de contour.
+// Le trait plein et épais, noir le jour et blanc la nuit, est réservé au focus clavier :
+// une carte « Pour vous » jouable a donc un bord fin, et une carte ouverte change de
+// fond, pas de contour.
 
 // Bord double d'une carte « Attaque ».
 $attack-border-width: 5px;
@@ -23,12 +24,12 @@ $attack-border-width: 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
+  gap: $gap-tight;
   box-sizing: border-box;
   min-width: 0;
   min-height: fw.$control-min-height;
   padding: fw.space(2);
-  border: 3px solid var(--kind);
+  border: fw.$border-thick solid var(--kind);
   border-radius: fw.$radius-md;
   background-color: var(--surface);
   color: var(--text);
@@ -60,7 +61,7 @@ $attack-border-width: 5px;
     background-size: 100% $trap-stripe-height;
 
     .day-card__kind {
-      border: 2px solid var(--trap);
+      border: fw.$border-medium solid var(--trap);
       background-color: var(--surface);
       color: var(--text);
     }
@@ -103,15 +104,15 @@ $attack-border-width: 5px;
     overflow-wrap: anywhere;
   }
 
-  &__text:empty {
-    display: none;
+  &__text {
+    @include hidden-when-empty;
   }
 
   // En bas de la carte : ce qu'un clic fera, ou pourquoi elle attend.
   &__status {
     margin-block-start: auto;
     padding-block-start: fw.space(1);
-    border-block-start: 1px solid var(--border);
+    border-block-start: fw.$border-thin solid var(--border);
     align-self: stretch;
     font-weight: 700;
   }
@@ -178,7 +179,7 @@ $attack-border-width: 5px;
     --stripe: var(--text-secondary);
 
     border-style: dashed;
-    border-width: 2px;
+    border-width: fw.$border-medium;
     border-color: var(--text-secondary);
 
     .day-card__kind,
@@ -200,10 +201,15 @@ $attack-border-width: 5px;
 
       content: "";
       position: absolute;
-      inset: -3px;
+      inset: -(fw.$border-thick);
       animation: day-card-back var(--draw-ms) linear var(--draw-delay, 0ms) backwards;
       opacity: 0;
       pointer-events: none;
+    }
+
+    // Une carte « Attaque » a un bord plus épais : son dos le couvre aussi.
+    &.day-card--attack::after {
+      inset: -$attack-border-width;
     }
   }
 
@@ -212,10 +218,11 @@ $attack-border-width: 5px;
     animation: day-card-reveal $card-reveal-duration ease-out calc(var(--reveal-index, 0) * #{$card-reveal-stagger}) backwards;
   }
 
-  // Réduire les animations : rien ne bouge ni ne se retourne, la carte apparaît.
+  // Réduire les animations : rien ne bouge ni ne se retourne, la carte apparaît
+  // directement (sans attendre son tour, ni montrer son dos).
   @include fw.motion-reduce {
     &[data-drawn] {
-      animation: day-card-appear var(--appear-ms) ease-out;
+      animation: none;
 
       &::after {
         display: none;
@@ -223,7 +230,7 @@ $attack-border-width: 5px;
     }
 
     &--revealed {
-      animation: day-card-appear $card-reveal-duration ease-out;
+      animation: none;
     }
   }
 }
@@ -266,11 +273,5 @@ $attack-border-width: 5px;
 
   to {
     transform: none;
-  }
-}
-
-@keyframes day-card-appear {
-  from {
-    opacity: 0;
   }
 }

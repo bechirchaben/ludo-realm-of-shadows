@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { createGameSync, nextDelay } from "./gameSync.js";
-import { ApiError, NetworkError } from "../api/apiErrors.js";
+import { ApiError, ServerUnreachableError } from "../api/apiErrors.js";
 import { FINISHED_POLL_INTERVAL_MS, RETRY_MAX_INTERVAL_MS } from "../config/constants.js";
 
 let passed = 0;
@@ -136,7 +136,7 @@ await check("lancer la partie : un seul envoi, puis l'état est redemandé tout 
 });
 
 await check("lancement refusé ou coupé : erreur transmise, état redemandé, nouvel essai possible", async () => {
-  for (const error of [new ApiError(409, "NOT_ENOUGH_PLAYERS"), new ApiError(409, "GAME_ALREADY_STARTED"), new NetworkError("x")]) {
+  for (const error of [new ApiError(409, "NOT_ENOUGH_PLAYERS"), new ApiError(409, "GAME_ALREADY_STARTED"), new ServerUnreachableError("x")]) {
     const { sync, log, pending } = await idle();
     const launched = sync.launch();
     pending.starts[0].reject(error);
@@ -192,8 +192,8 @@ await check("quitter : déjà parti (401), même appris par l'interrogation, n'e
 await check("quitter : échec transmis, état redemandé, nouvel essai possible ; réponse perdue reconnue", async () => {
   const { sync, log, pending } = await idle();
   const gone = sync.leave();
-  pending.leaves[0].reject(new NetworkError("x"));
-  await assert.rejects(gone, NetworkError);
+  pending.leaves[0].reject(new ServerUnreachableError("x"));
+  await assert.rejects(gone, ServerUnreachableError);
   assert.deepEqual([log.left, log.since], [0, [4, 4]]);
   const again = sync.leave();
   assert.equal(pending.leaves.length, 2);
@@ -255,10 +255,10 @@ await check("partie finie : le serveur est encore interrogé, moins souvent", as
 await check("réseau coupé : signalé une fois, reprise signalée une fois", async () => {
   const { sync, log, pending } = harness();
   sync.start(state(4));
-  pending.polls[0].reject(new NetworkError("x"));
+  pending.polls[0].reject(new ServerUnreachableError("x"));
   await tick();
   sync.refresh();
-  pending.polls[1].reject(new NetworkError("x"));
+  pending.polls[1].reject(new ServerUnreachableError("x"));
   await tick();
   assert.deepEqual(log.connection, [false]);
   sync.refresh();

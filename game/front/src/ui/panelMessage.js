@@ -3,7 +3,7 @@
 // répond pas, quand la connexion revient. Module pur, vérifié par
 // panelMessage.check.js.
 
-import { actionErrorMessage, NetworkError } from "../api/apiErrors.js";
+import { actionErrorMessage, ServerUnreachableError } from "../api/apiErrors.js";
 
 /**
  * @param {string} text
@@ -20,7 +20,7 @@ export const panelMessage = (text, version) => ({ text, version, reconnections: 
 export function errorMessage(error, version, reconnections) {
   const text = actionErrorMessage(error);
   if (!text) return null;
-  return { text, version, reconnections: error instanceof NetworkError ? reconnections : null };
+  return { text, version, reconnections: error instanceof ServerUnreachableError ? reconnections : null };
 }
 
 /** Texte à afficher maintenant, ou null si le message ne vaut plus. */

@@ -1,15 +1,13 @@
 // Noms des personnages dans les phrases de la partie : « votre Mage », « le Cheval
 // de Bob ». Module pur, partagé par moveMessages.js et powers/powerMessages.js.
 
-import { CHARACTERS } from "../config/constants.js";
+import { CHARACTERS_BY_ID } from "../config/constants.js";
 import { listOf, ofName } from "../utils/words.js";
 import { findPlayer, pawnOf } from "./gameState.js";
 
-const characterNames = new Map(CHARACTERS.map(({ id, name }) => [id, name]));
-
 /** Nom du personnage d'un joueur, ex. « Cheval ». */
 export const characterName = (player, pawnNumber) =>
-  characterNames.get(pawnOf(player, pawnNumber)?.character) ?? "personnage";
+  CHARACTERS_BY_ID.get(pawnOf(player, pawnNumber)?.character)?.name ?? "personnage";
 
 /**
  * « le Mage de Bob », ou « votre Mage ».

@@ -17,7 +17,7 @@ import { capitalize, plural } from "../utils/words.js";
 const powerNames = new Map(POWERS.map(({ id, name }) => [id, name]));
 
 /** Nom d'un pouvoir, ex. « Coup de bouclier ». */
-export const powerName = (power) => powerNames.get(power) ?? "pouvoir";
+const powerName = (power) => powerNames.get(power) ?? "pouvoir";
 
 /** Position actuelle d'un personnage désigné ({ playerId, pawn }). */
 const progressOf = (game, { playerId, pawn }) => pawnOf(findPlayer(game, playerId), pawn).progress;

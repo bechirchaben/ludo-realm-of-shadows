@@ -2,7 +2,7 @@
 //   node game/front/src/ui/panelMessage.check.js
 
 import assert from "node:assert/strict";
-import { ApiError, NetworkError } from "../api/apiErrors.js";
+import { ApiError, ServerUnreachableError } from "../api/apiErrors.js";
 import { errorMessage, messageText, panelMessage } from "./panelMessage.js";
 
 let passed = 0;
@@ -31,7 +31,7 @@ check("refus du serveur : garde son texte au retour de la connexion", () => {
 });
 
 check("panne : effacé au retour de la connexion", () => {
-  const message = errorMessage(new NetworkError("coupé"), 4, 2);
+  const message = errorMessage(new ServerUnreachableError("coupé"), 4, 2);
   assert.match(messageText(message, 4, 2), /ne répond pas/);
   assert.equal(messageText(message, 4, 3), null);
 });

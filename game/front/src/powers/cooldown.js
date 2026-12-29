@@ -2,12 +2,10 @@
 // sa lecture et ses phrases. Module pur, vérifié par steal/steal.check.js. Le serveur
 // compte ; l'écran montre le nombre reçu (3, 2, 1, puis de nouveau disponible).
 
-import { CHARACTERS, COOLDOWN_MAX } from "../config/constants.js";
+import { CHARACTERS_BY_ID, COOLDOWN_MAX } from "../config/constants.js";
 import { expect } from "../api/readHelpers.js";
 import { isInteger } from "../utils/checks.js";
 import { plural } from "../utils/words.js";
-
-const characterNames = new Map(CHARACTERS.map(({ id, name }) => [id, name]));
 
 /** `cooldown` d'un héros ; absent (serveur d'avant la recharge) : 0. */
 export function readCooldown(cooldown) {
@@ -31,4 +29,4 @@ export const cooldownLabel = (hero, powerName, turns) =>
 export const cooldownNotes = (player) => [...player.pawns]
   .sort((a, b) => a.pawn - b.pawn)
   .filter(({ cooldown }) => cooldown > 0)
-  .map(({ character, cooldown }) => `${characterNames.get(character)} : recharge ${cooldown}`);
+  .map(({ character, cooldown }) => `${CHARACTERS_BY_ID.get(character)?.name} : recharge ${cooldown}`);

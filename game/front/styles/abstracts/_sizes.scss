@@ -18,6 +18,10 @@ $board-min-size: 18rem;
 $board-reserved-height: 3.5rem;
 $board-width: min(#{$board-max-size}, max(#{$board-min-size}, 100dvh - #{$board-reserved-height}));
 
+// Petit écart entre des éléments serrés : image et texte d'une carte, d'une pile, de
+// l'étiquette du camp ou du compteur de la nuit ; badges d'un joueur ; options d'un choix.
+$gap-tight: 0.375rem;
+
 // Largeur maximale des bandeaux, des panneaux empilés et des textes d'aide.
 $content-max-size: 48rem;
 

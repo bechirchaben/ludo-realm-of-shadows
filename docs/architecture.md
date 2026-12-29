@@ -20,7 +20,7 @@ est dans `docs/api.md`.
 
 | Dossier | Responsabilité (une phrase) |
 |---|---|
-| `framework-php/` | Outils serveur génériques : routeur, requête/réponse, conteneur, validation, accès aux données, CLI |
+| `framework-php/` | Outils serveur génériques : routeur, requête/réponse, conteneur, middlewares, événements, accès aux données (constructeur de requêtes, migrations), CLI |
 | `framework-js/` | Outils navigateur génériques : composants, DOM virtuel, routeur, client HTTP, vérification de types |
 | `framework-sass/` | Outils de style génériques : variables, thèmes clair/sombre, mixins, grille, composants, guide de style |
 | `game/api/` | API du jeu : routes, contrôleurs, règles, migrations et données SQL |
@@ -57,6 +57,11 @@ modifie dans la page seulement ce qui a changé. Les informations circulent dans
 | `game/` | Synchronisation, file d'événements, store, commandes du joueur, phrases, quitter |
 | `board/` | Plateau : calcul des cases et des trajets, places des personnages, clavier, glissements |
 | `dice/`, `turn/`, `players/`, `journal/` | Un panneau chacun |
+| `cards/` | Main du joueur, cartes du jour, fenêtre des attaques reçues, aide des cartes |
+| `powers/` | Tuiles des pouvoirs des héros, recharge, choix de la cible |
+| `traps/` | Pose d'un piège, marques sur le plateau, animation quand on tombe dedans |
+| `night/` | Tour Nocturne : bandeau, compteur jour/nuit, aide de la nuit |
+| `steal/` | Fenêtre du Vol quand la main est pleine |
 | `lobby/` | Accueil, formulaires, salle d'attente |
 | `config/`, `utils/` | Réglages, petits outils |
 

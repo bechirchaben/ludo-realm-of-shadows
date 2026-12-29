@@ -22,11 +22,10 @@ import { readCooldown } from "../powers/cooldown.js";
 import { readStealChoice, STEAL_EVENT_READERS } from "../steal/stealResponse.js";
 import { readSkipNext, readTraps, TRAP_EVENT_READERS } from "../traps/trapResponse.js";
 import { isBoolean, isId, isInteger, isObject } from "../utils/checks.js";
-import { areDistinct, arePawnRefs, expect, isPawn, readPawnRefs } from "./readHelpers.js";
+import { areDistinct, arePawnRefs, expect, isPawn, isText, readPawnRefs } from "./readHelpers.js";
 
 const isProgress = (value) => value === null || isInteger(value, 0, FINISH_PROGRESS);
 const isRank = (value) => isInteger(value, 1, MAX_PLAYERS);
-const isText = (value) => typeof value === "string" && value.length > 0;
 const isDuration = (value) => Number.isFinite(value) && value >= 0;
 const isKnown = (list, id) => list.some((item) => item.id === id);
 

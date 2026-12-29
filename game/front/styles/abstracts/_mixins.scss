@@ -24,13 +24,28 @@
 // Petit bouton à contour du framework (fw.button-outline), aussi haut qu'une commande
 // mais moins large : « Fermer » d'une liste de choix ou du bandeau de la nuit,
 // « Annuler » de la pose d'un piège. Inclus en fin de bloc : il contient le survol
-// (une règle imbriquée), après laquelle Sass ne veut plus de déclaration.
+// (une règle imbriquée), et Sass avertit quand une déclaration suit une règle imbriquée.
 @mixin compact-outline-button {
   min-height: fw.$control-min-height;
   padding: fw.space(1) fw.space(3);
   border-radius: fw.$radius-md;
+  font-weight: 700;
+  cursor: pointer;
 
   @include fw.button-outline;
+}
+
+// Message vide (erreur, effet, consigne…) : il ne prend aucune place.
+@mixin hidden-when-empty {
+  &:empty {
+    display: none;
+  }
+}
+
+// Phrase au-dessus du minuteur d'une fenêtre (attaques, Vol à la main pleine).
+@mixin timer-caption {
+  margin-block: 0 fw.space(1);
+  font-size: fw.$font-size-small;
 }
 
 // Échantillon d'un camp : même disque et même anneau à motif que ses pions.
@@ -41,7 +56,7 @@
   width: 1.25rem;
   height: 1.25rem;
   margin: 0.375rem;
-  border: 2px solid var(--text);
+  border: fw.$border-medium solid var(--text);
   border-radius: 50%;
   outline: 4px var(--camp-ring) var(--camp);
   outline-offset: 1px;
@@ -70,7 +85,7 @@
 // qui sort du paquet (components/_deck-pile.scss, _day-card.scss).
 @mixin card-back {
   box-sizing: border-box;
-  border: 2px solid var(--text);
+  border: fw.$border-medium solid var(--text);
   border-radius: fw.$radius-md;
   background: repeating-linear-gradient(
     45deg,

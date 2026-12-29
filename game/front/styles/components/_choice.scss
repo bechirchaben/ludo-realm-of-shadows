@@ -1,0 +1,38 @@
+@use "../abstracts/framework" as fw;
+
+// Bouton d'un personnage jouable (src/dice/choiceButton.js) :
+// pictogramme sur la couleur du camp, puis l'action en toutes lettres. Même contour et
+// même survol qu'un bouton à contour du framework ; atténué pendant l'envoi.
+.choice {
+  display: flex;
+  align-items: center;
+  gap: fw.space(3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: fw.$control-min-height;
+  padding: fw.space(1) fw.space(3);
+  border-radius: fw.$radius-md;
+  font-weight: 700;
+  line-height: fw.$line-height-compact;
+  cursor: pointer;
+
+  @include fw.button-outline(var(--text));
+  @include fw.disabled-state;
+
+  &__icon {
+    flex: none;
+    box-sizing: border-box;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: fw.space(1);
+    border-radius: 50%;
+    background-color: var(--camp);
+    color: var(--on-camp);
+  }
+
+  // Une capture cite un joueur : un long nom est coupé au lieu de déborder.
+  &__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

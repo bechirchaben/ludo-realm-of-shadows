@@ -18,8 +18,8 @@
 }
 
 // Un joueur. Celui qui joue a un fond violet clair et un badge avec une flèche :
-// jamais la couleur seule. Son cadre reste fin : le gros trait violet est
-// réservé au focus clavier, pour qu'on ne les confonde pas.
+// jamais la couleur seule. Son cadre reste fin : le trait plein et épais, noir le
+// jour et blanc la nuit, est réservé au focus clavier, pour qu'on ne les confonde pas.
 // Colonne étroite : les badges passent sous le texte plutôt que de l'écraser.
 .player {
   display: flex;
@@ -29,7 +29,7 @@
   box-sizing: border-box;
   min-height: 3.75rem;
   padding: fw.space(2) fw.space(3);
-  border: 1px solid var(--border);
+  border: fw.$border-thin solid var(--border);
   border-radius: fw.$radius-md;
 
   &--active {
@@ -72,7 +72,7 @@
   &__cursed,
   &__skip {
     margin-block: 0;
-    line-height: 1.35;
+    line-height: $line-height-snug;
     overflow-wrap: anywhere;
   }
 
@@ -104,7 +104,7 @@
   // Rang et « À vous » : des badges du framework (.badge, rempli de la couleur
   // principale pour le tour : .badge--primary), le tour précédé de sa flèche.
   &__badge--turn {
-    gap: 0.375rem;
+    gap: $gap-tight;
 
     &::before {
       @include turn-arrow;

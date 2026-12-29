@@ -3,8 +3,8 @@
 
 // Panneau « Tour » : à qui de jouer, consigne et temps restant. Bande de la
 // couleur et du motif du camp actif ; quand c'est mon tour, couleurs inversées
-// sur le titre (le cadre reste fin : le gros trait violet est réservé au focus
-// clavier). Un panneau du framework.
+// sur le titre (le cadre reste fin : le trait plein et épais, noir le jour et blanc
+// la nuit, est réservé au focus clavier). Un panneau du framework.
 .turn-panel {
   @include fw.panel;
 
@@ -32,24 +32,20 @@
     margin-block: 0 fw.space(2);
     font-size: fw.$font-size-small;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: $line-height-note;
     overflow-wrap: anywhere;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
   }
 
   // Répète le journal, trop bas sur mobile ; inutile quand il est à côté.
   &__highlight {
     margin-block: fw.space(2) 0;
     font-size: fw.$font-size-small;
-    line-height: 1.4;
+    line-height: $line-height-note;
     overflow-wrap: anywhere;
 
-    &:empty {
-      display: none;
-    }
+    @include hidden-when-empty;
 
     @include fw.from($layout-wide-min) {
       display: none;
@@ -69,37 +65,5 @@
     border-radius: fw.$radius-md;
     background-color: var(--primary);
     color: var(--on-primary);
-  }
-}
-
-// Temps restant : texte et barre. La barre se vide vers la gauche.
-.timer {
-  &__value {
-    margin-block: 0 fw.space(1);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__track {
-    overflow: hidden;
-    height: 0.625rem;
-    border: 1px solid var(--text-secondary);
-    border-radius: 1rem;
-  }
-
-  &__bar {
-    height: 100%;
-    background-color: var(--primary);
-    transform-origin: 0 50%;
-    transition: scale 0.25s linear;
-  }
-
-  // Bientôt fini : texte plus grand et barre rayée, en plus de la couleur.
-  &--low &__value {
-    font-size: 1.25rem;
-  }
-
-  &--low &__bar {
-    background: repeating-linear-gradient(135deg, var(--trap) 0 0.5rem, var(--text) 0.5rem 0.75rem);
   }
 }

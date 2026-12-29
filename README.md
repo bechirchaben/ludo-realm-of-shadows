@@ -6,7 +6,7 @@ Le projet repose sur **trois frameworks maison**, indépendants du jeu :
 
 | Framework | Rôle | Responsable |
 |---|---|---|
-| [`framework-php`](framework-php/) | routeur, conteneur, Request/Response, PDO, validation, CLI | @bechirchaben |
+| [`framework-php`](framework-php/) | routeur, conteneur, middlewares, événements, Request/Response, PDO, constructeur de requêtes, migrations, CLI | @bechirchaben |
 | [`framework-js`](framework-js/) | composants, DOM virtuel, store, routeur, client HTTP, type_checker | @OTCHO00 |
 | [`framework-sass`](framework-sass/) | tokens, mixins, fonctions, grille, composants | @Florian-lu |
 
@@ -53,7 +53,7 @@ La CI refait ces vérifications à chaque pull request (`.github/workflows/ci.ym
 ## Arborescence
 
 ```
-/framework-php     routeur, conteneur, Request/Response, PDO, validation, CLI
+/framework-php     routeur, conteneur, middlewares, événements, Request/Response, PDO, migrations, CLI
 /framework-js      composants, DOM virtuel, store, routeur, client HTTP, type_checker
 /framework-sass    tokens, mixins, fonctions, grille, composants
 /framework-docker  lancement du jeu : Nginx, PHP, PostgreSQL, compilation Sass

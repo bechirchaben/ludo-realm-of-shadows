@@ -2,10 +2,9 @@
 // (`turn.stealChoice`) et l'événement `stealResolved`. Module pur, vérifié par
 // steal.check.js. Tolérant : un serveur d'avant cette règle n'envoie ni l'un ni l'autre.
 
-import { expect } from "../api/readHelpers.js";
+import { expect, isCardName } from "../api/readHelpers.js";
 import { isBoolean, isObject } from "../utils/checks.js";
 
-const isCardName = (value) => typeof value === "string" && value.length > 0;
 const cardOrNull = (value) => value === null || isCardName(value);
 
 /**

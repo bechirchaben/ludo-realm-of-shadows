@@ -63,7 +63,7 @@ Ce sont ces fichiers qui créent les conflits. Règles spéciales :
 
 | Fichier partagé | Règle |
 |---|---|
-| **Routes de l'API** | **un fichier par module** : `game/api/routes/auth.php`, `lobby.php`, `game.php`, `chat.php`, `admin.php`. Jamais un seul gros `routes.php`. |
+| **Routes de l'API** | **un fichier par module** : `game/api/routes/lobby.json`, `play.json`, `leave-rematch.json` (plus tard `auth.json`, `chat.json`…). Jamais un seul gros fichier de routes. |
 | **Migrations SQL** | un fichier **par changement**, préfixé par date-heure : `20261215_1430_create_games.sql`. On **ne modifie jamais** une migration déjà fusionnée : on en crée une nouvelle. |
 | **Contrat OpenAPI** | un fichier par groupe de routes dans `docs/openapi/paths/` (ex. `auth.yaml`, `games.yaml`), assemblés par `docs/openapi/openapi.yaml`. |
 | **SASS** | un partiel par composant (`_button.scss`, `_card.scss`…). Le fichier `main.scss` ne contient que des `@use` : on ajoute **une ligne** à la fin, on ne réordonne pas. |

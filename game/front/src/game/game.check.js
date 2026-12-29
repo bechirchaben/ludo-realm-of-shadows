@@ -80,4 +80,32 @@ await check("onglet caché pendant une animation : la suite n'est plus animée",
   assert.deepEqual(log, ["début", "anime a", "dit a", "dit b", "état 1 final"]);
 });
 
+await check("animation ou récit en erreur : la suite est racontée, l'état affiché", async () => {
+  const log = [];
+  const errors = [];
+  const consoleError = console.error;
+  console.error = (error) => errors.push(error.message);
+  try {
+    const player = createEventPlayer({
+      canAnimate: () => true,
+      begin: () => log.push("début"),
+      animate: async (event) => { if (event.id === "a") throw new Error("animation cassée"); },
+      report: (event) => {
+        if (event.id === "c") throw new Error("récit cassé");
+        log.push(`dit ${event.id}`);
+      },
+      settle: (update, isLatest) => log.push(`état ${update.game.version}${isLatest ? " final" : ""}`),
+    });
+    player.push(update(1, "a", "b"));
+    player.push(update(2, "c", "d"));
+    for (let i = 0; i < 8; i++) await tick();
+  } finally {
+    console.error = consoleError;
+  }
+  // L'animation de « a » échoue : « a » puis « b » sont quand même racontés ; le récit
+  // de « c » échoue : « d » est quand même raconté.
+  assert.deepEqual(log, ["début", "dit a", "dit b", "état 1", "début", "dit d", "état 2 final"]);
+  assert.deepEqual(errors, ["animation cassée", "récit cassé"]);
+});
+
 console.log(`\n${passed} vérifications réussies.`);

@@ -14,9 +14,9 @@
 
   &__line {
     padding-block: fw.space(1);
-    border-block-start: 1px solid var(--border);
+    border-block-start: fw.$border-thin solid var(--border);
     font-size: fw.$font-size-small;
-    line-height: 1.4;
+    line-height: $line-height-note;
     overflow-wrap: anywhere;
 
     &:first-child {

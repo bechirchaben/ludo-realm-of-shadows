@@ -8,6 +8,7 @@ use Ludo\Rules\Cards\Card;
 use Ludo\Rules\EventType;
 use Ludo\Rules\GameEvent;
 use Ludo\Rules\GameState;
+use Ludo\Rules\Night\NightEvents;
 use Ludo\Rules\PlayerState;
 use Ludo\Rules\RuleException;
 
@@ -105,10 +106,11 @@ final class StealChoice
             'stolen' => $pending->card->value,
             'automatic' => $automatic,
         ];
-        $playerIds = array_map(fn (PlayerState $player) => $player->id, array_values($state->players));
 
-        return (new GameEvent(EventType::StealResolved, $thief->id, $truth))->withViews(
-            $playerIds,
+        // Le jour comme la nuit, chaque joueur reçoit sa version (même aide que la nuit).
+        return NightEvents::veiled(
+            $state,
+            new GameEvent(EventType::StealResolved, $thief->id, $truth),
             fn (?int $reader) => array_replace($truth, [
                 'dropped' => $reader === $thief->id ? $truth['dropped'] : null,
                 'stolen' => in_array($reader, [$thief->id, $pending->victimId], true) ? $truth['stolen'] : null,

@@ -3,7 +3,7 @@
 //   node game/front/src/game/turnControls.check.js
 
 import assert from "node:assert/strict";
-import { ApiError, NetworkError } from "../api/apiErrors.js";
+import { ApiError, ServerUnreachableError } from "../api/apiErrors.js";
 import { createGameStore } from "./gameStore.js";
 import { createTurnControls } from "./turnControls.js";
 
@@ -123,7 +123,7 @@ await check("panne arrivée après un nouvel état : message rattaché à cet é
   controls.resume(toRoll(4));
   controls.roll();
   controls.resume(toRoll(6));
-  sent[0].reject(new NetworkError("coupé"));
+  sent[0].reject(new ServerUnreachableError("coupé"));
   await tick();
   assert.equal(shown().message.version, 6);
 });

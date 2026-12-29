@@ -5,16 +5,15 @@
 // Le plateau lui-même ne change pas pendant une partie : seul le contenu de
 // chaque arrêt (les personnages présents) change, et son nom avec (stopLabel).
 
-import { CAMPS, CHARACTERS, HOME_PATH_LENGTH, HOME_PATH_START } from "../config/constants.js";
+import {
+  CAMPS, CAMPS_BY_ID, CHARACTERS, CHARACTERS_BY_ID, HOME_PATH_LENGTH, HOME_PATH_START,
+} from "../config/constants.js";
 import { blockadeCamps } from "./boardState.js";
 import { basePlace, circuitPlace, homeNumber, homePlace, squareNumber } from "./pawnPath.js";
 
-const campsById = new Map(CAMPS.map((camp) => [camp.id, camp]));
-const charactersById = new Map(CHARACTERS.map((character) => [character.id, character]));
-
 /** Nom complet d'un pion, ex. « Voleur, camp bleu ». */
-export function pawnName(characterId, campId) {
-  return `${charactersById.get(characterId).name}, camp ${campsById.get(campId).name}`;
+function pawnName(characterId, campId) {
+  return `${CHARACTERS_BY_ID.get(characterId).name}, camp ${CAMPS_BY_ID.get(campId).name}`;
 }
 
 /**
@@ -30,7 +29,7 @@ export const pawnLabel = (pawn) =>
  * Mage, jouable) ».
  * @param {Array<{characterId: string, campId: string, shielded?: boolean, movable?: boolean}>} pawns
  */
-export function describeContents(pawns) {
+function describeContents(pawns) {
   if (pawns.length === 0) {
     return "vide";
   }
@@ -43,7 +42,7 @@ export function describeContents(pawns) {
 
 /** Blocages d'une case, ex. ["blocage du camp bleu"]. Presque toujours un au plus. */
 export const blockadeNames = (stop, pawns) =>
-  blockadeCamps(stop, pawns).map((campId) => `blocage du camp ${campsById.get(campId).name}`);
+  blockadeCamps(stop, pawns).map((campId) => `blocage du camp ${CAMPS_BY_ID.get(campId).name}`);
 
 /**
  * Nom complet d'un arrêt du plateau, avec son contenu actuel.
@@ -77,7 +76,7 @@ function circuitCells(geometry) {
     const isSafe = safeIndexes.has(cell.index);
     // Le numéro de la case du circuit est sa case commune (docs/api.md, « Le plateau »).
     const parts = [`Case ${squareNumber(cell.index)}`];
-    if (campId) parts.push(`départ du camp ${campsById.get(campId).name}`);
+    if (campId) parts.push(`départ du camp ${CAMPS_BY_ID.get(campId).name}`);
     if (isSafe) parts.push("case sécurisée");
     return {
       kind: "circuit",
@@ -102,7 +101,7 @@ function homeCellName(campId, number) {
   const cell = number === HOME_PATH_LENGTH
     ? `case ${number}, arrivée dans la Zone de Victoire`
     : `case ${number} sur ${HOME_PATH_LENGTH}`;
-  return `Couloir du camp ${campsById.get(campId).name}, ${cell}, à atteindre avec ${need}`;
+  return `Couloir du camp ${CAMPS_BY_ID.get(campId).name}, ${cell}, à atteindre avec ${need}`;
 }
 
 /** Cases des chemins de finition (les couloirs), numérotées de 1 à 6. */
@@ -148,10 +147,10 @@ function bases(geometry) {
     const yardEnd = Math.max(...slots.map((slot) => slot.localRow + slot.size));
     return {
       campId: camp.id,
-      campLabel: campsById.get(camp.id).label,
+      campLabel: CAMPS_BY_ID.get(camp.id).label,
       ...base,
       yard: { row: yardRow, col: yardCol, size: yardEnd - yardRow },
-      label: `Écurie du camp ${campsById.get(camp.id).name} : ${characterNames}`,
+      label: `Écurie du camp ${CAMPS_BY_ID.get(camp.id).name} : ${characterNames}`,
       slots,
     };
   });

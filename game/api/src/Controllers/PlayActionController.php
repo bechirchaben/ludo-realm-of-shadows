@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Ludo\Controllers;
 
-use App\Lib\Http\HttpException;
 use App\Lib\Http\Request;
 use App\Lib\Http\Response;
 use Ludo\Game\PlayService;
@@ -23,16 +22,12 @@ final class PlayActionController extends ApiController
 
     public function process(Request $request): Response
     {
-        $player = null;
+        $player = $this->auth->requireMember($request);
 
-        try {
-            $player = $this->auth->requireMember($request);
-
-            return $this->json(200, $this->play->play($player, $request->getJsonBody()));
-        } catch (HttpException $exception) {
-            $this->logRefusal('Action refusée', $exception, $player);
-
-            throw $exception;
-        }
+        return $this->json(200, $this->logRefusals(
+            'Action refusée',
+            $player,
+            fn (): array => $this->play->play($player, $request->getJsonBody()),
+        ));
     }
 }

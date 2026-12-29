@@ -14,7 +14,7 @@ import { capitalize, ofName, plural } from "../utils/words.js";
 export const SKIP_TEXT = "Perdra son prochain tour (Fosse piégée)";
 
 /** Message du serveur (422 ILLEGAL_CARD, docs/api.md règle 25) : un autre joueur a déjà caché un piège sur la case. */
-export const TRAP_TAKEN_SERVER_TEXT = "Un piège est déjà caché sur cette case.";
+const TRAP_TAKEN_SERVER_TEXT = "Un piège est déjà caché sur cette case.";
 
 /** Ce que l'écran affiche alors : la même chose, et quoi faire. */
 export const TRAP_TAKEN_TEXT = "Un piège est déjà caché sur cette case. Choisissez-en une autre.";

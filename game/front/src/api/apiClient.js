@@ -1,11 +1,11 @@
 // Demandes à l'API du jeu (docs/api.md), envoyées par le client HTTP du framework.
-// Tout échec devient une ApiError (refus du serveur) ou une NetworkError (aucune
+// Tout échec devient une ApiError (refus du serveur) ou une ServerUnreachableError (aucune
 // réponse exploitable). Les réponses sont vérifiées avant d'être rendues
 // (api/responses.js). Vérifié par apiClient.check.js.
 
 import { HttpClient, ResponseError } from "../../../../framework-js/src/framework.js";
 import { API_ROOT, REQUEST_TIMEOUT_MS } from "../config/constants.js";
-import { NetworkError, toApiError } from "./apiErrors.js";
+import { ServerUnreachableError, toApiError } from "./apiErrors.js";
 import { readEntry, readState } from "./responses.js";
 
 const http = new HttpClient({
@@ -24,9 +24,9 @@ async function request(method, path, { token, body, signal } = {}) {
     return await http.request(method, path, { headers, body, signal });
   } catch (error) {
     // Réseau coupé, délai dépassé ou demande annulée.
-    if (!(error instanceof ResponseError)) throw new NetworkError("Le serveur n'a pas répondu.", error);
+    if (!(error instanceof ResponseError)) throw new ServerUnreachableError("Le serveur n'a pas répondu.", error);
     // Le framework signale ainsi un JSON illisible, même si le serveur a dit oui.
-    if (isSuccess(error.status)) throw new NetworkError("Réponse du serveur hors contrat.", error);
+    if (isSuccess(error.status)) throw new ServerUnreachableError("Réponse du serveur hors contrat.", error);
     throw toApiError(error.status, error.body);
   }
 }
@@ -36,7 +36,7 @@ function checked(read, content) {
   try {
     return read(content);
   } catch (error) {
-    throw new NetworkError("Réponse du serveur hors contrat.", error);
+    throw new ServerUnreachableError("Réponse du serveur hors contrat.", error);
   }
 }
 
@@ -70,7 +70,10 @@ export async function rematchGame({ gameId, token }, signal) {
   return checked(readEntry, await request("POST", `/games/${gameId}/rematch`, { token, signal }));
 }
 
-/** @param {{type: "roll"|"move", version: number, pawn?: number}} action */
+/**
+ * @param {{type: "roll"|"move"|"power"|"card"|"stealChoice", version: number}} action
+ *   avec les champs propres à chaque type (docs/api.md, « Actions »)
+ */
 export async function sendAction({ gameId, token }, action, signal) {
   const path = `/games/${gameId}/actions`;
   return checked(readState, await request("POST", path, { token, body: action, signal }));

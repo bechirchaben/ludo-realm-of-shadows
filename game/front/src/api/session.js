@@ -4,8 +4,7 @@
 
 import { SESSION_KEY } from "../config/constants.js";
 import { isId, isObject } from "../utils/checks.js";
-
-const isText = (value) => typeof value === "string" && value.length > 0;
+import { isText } from "./readHelpers.js";
 
 /** @returns {{gameId: number, playerId: number, token: string, code: string}|null} */
 export function loadSession() {
