@@ -190,6 +190,14 @@ authentification, SGBD…) sont des **ADR** dans `docs/adr/`.
   même hauteur que les boutons pleins ; un champ en erreur garde un bord de la couleur du texte (pas le rouge du
   framework, absent de la charte), l'erreur étant déjà signalée par « ⚠ » et le message.
 
+## 2026-12-28 — Contour du focus noir le jour, blanc la nuit
+
+- **Besoin** (Florian) : même seul, le contour violet du Tab ne se voyait pas assez.
+- **Décision** : contour noir en thème clair, blanc en thème sombre (12,8:1 au moins partout). Sur le plateau de nuit,
+  il est blanc même si le site est en clair. Épaisseur (3 px) et écart (2 px) inchangés.
+- Le contour se distingue de la marque d'un piège par la forme (tour complet de la case, angles vifs, liseré) et non
+  par la couleur. Si besoin plus tard : marque du piège en ambre (`--trap`).
+
 ## 2026-12-28 — Le gros trait violet est réservé au focus clavier
 
 - **Besoin** (Florian) : le contour du focus (Tab) est violet et fait 3 px. Plusieurs états avaient le même cadre

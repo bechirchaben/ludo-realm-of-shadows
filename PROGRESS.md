@@ -41,6 +41,8 @@ Tenu par l'agent principal (règle : `CLAUDE.md`, section 5). Un fichier ne peut
   `game/front/styles/abstracts/_framework.scss`) pour les panneaux, champs, fenêtres, boutons, badges, tailles d'écran,
   focus et mouvement réduit ; ils ne gardent que ce qui est propre au jeu. Seuls changements visibles (acceptés par
   Florian) : champs au style de la charte, boutons à contour de même hauteur que les boutons pleins.
+- **Contour du focus noir le jour, blanc la nuit** (28/12/2026, RGAA, demande de Florian) : blanc aussi sur le plateau
+  de nuit ; 12,8:1 au moins partout.
 - **Le gros trait violet ne sert plus qu'au focus** (28/12/2026, RGAA, demande de Florian) : « Alice (vous) », « À vous
   de jouer », pouvoirs et cartes prêts ou ouverts ont un cadre fin (fond `--safe` si actif ou ouvert ; bord double en
   contraste élevé), pour ne plus être confondus avec le contour du Tab.

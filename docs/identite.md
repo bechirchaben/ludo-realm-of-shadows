@@ -41,7 +41,7 @@ Les rapports de contraste sont calculés selon WCAG 2.1. Minimum visé : **4,5:1
 | Bordure décorative | `#C9C4E3` | `#3A3670` | décorative, pas de minimum |
 | Bouton principal (fond) | `#5B4BC4` | `#C9BBFF` | — |
 | Bouton principal (texte) | `#FFFFFF` | `#0E0C1F` | 6,5 / 11,0 |
-| Contour de focus | `#5B4BC4` | `#C9BBFF` | 5,3 / 11,0 sur le fond |
+| Contour de focus | `#000000` | `#FFFFFF` | 12,8:1 au moins sur tous les fonds (choix de Florian, 28/12/2026) |
 
 **Pendant une partie, l'écran prend la couleur du joueur** (demande de Florian, 13/12/2026) : le fond de page est
 teinté et l'en-tête porte la couleur du camp, avec « Vous êtes Rouge » et l'anneau à motif. L'accueil reste neutre.
@@ -139,8 +139,8 @@ et non 4 pions identiques. Un pion doit donc dire deux choses : **à qui il est*
 
 1. Contrastes ci-dessus respectés dans les deux thèmes.
 2. Jamais la couleur seule pour porter une information (joueur, type de case, état).
-3. Contour de focus visible sur tout élément interactif, dans les deux thèmes. Le trait violet net et épais lui est
-   réservé : un état (joueur actif, élément ouvert, élément prêt) n'a qu'un cadre fin, et le fond `--safe` si besoin.
+3. Contour de focus visible sur tout élément interactif, dans les deux thèmes. Le trait plein et épais (noir le jour, blanc
+   la nuit et sur le plateau de nuit) lui est réservé : un état (joueur actif, élément ouvert, élément prêt) n'a qu'un cadre fin, et le fond `--safe` si besoin.
 4. Animations du passage jour/nuit coupées si l'utilisateur a activé `prefers-reduced-motion`.
 5. Le thème du site suit `prefers-color-scheme` ; le Tour Nocturne assombrit le plateau quel que soit ce thème, et
    il est annoncé aux lecteurs d'écran (événement de partie).

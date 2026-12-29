@@ -12,11 +12,13 @@
   $on-colors: colors.$on-colors,
   $font-body: typography.$font-body,
   $font-heading: typography.$font-heading,
-  // Focus de la charte : contour --focus de 3 px, séparé de l'élément par un
-  // liseré de la couleur du fond de page. Il est donc toujours posé sur
-  // --background, quelle que soit la couleur de l'élément : 5,3:1 en jour et
-  // 11:1 en nuit sur le fond neutre ; au moins 4,4:1 et 7,3:1 sur le fond aux
-  // couleurs du joueur.
+  // Focus de la charte : contour --focus de 3 px (noir le jour, blanc la nuit),
+  // séparé de l'élément par un liseré de la couleur du fond de page. Il est donc
+  // toujours posé sur --background, quelle que soit la couleur de l'élément :
+  // 17,2:1 en jour et 19,3:1 en nuit sur le fond neutre ; au moins 14,3:1 et
+  // 12,8:1 sur le fond aux couleurs du joueur. Les deux couleurs sont des
+  // light-dark() : sur le plateau de nuit (color-scheme: dark), le contour
+  // devient blanc et le liseré sombre, même quand le site est en clair.
   $focus-color: var(--focus),
   $focus-width: 3px,
   $focus-offset: 2px,
